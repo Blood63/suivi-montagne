@@ -1456,12 +1456,12 @@ function FIXTURE() {
       r.n12 = o(12).note; r.n8 = o(8).note; r.n13 = o(13).verifiedAt; r.cnt = OBJECTIFS.length;
       openSummitNoPush(1); r.page1 = document.getElementById('safeBlock').textContent; r.src1 = Array.from(document.querySelectorAll('#view a[href], #safeBlock a, a')).map(a => a.href).join(' ');
       openSummitNoPush(6); r.page6 = document.body.innerText; return r; });
-    ok(R.ver[0] === '2026-11-16' && R.ver[2] === '2026-11-02' && R.ver[4] === '2026-11-16' && R.ver[5] === '2026-11-16', '« Vérifié le » = 16/11/2026 sur Muletiers n°1 (v37), 02/11/2026 sur La Rhune n°4 ; 16/11/2026 sur Pic du Midi 6 et 7 (v36)', R.ver);
+    ok(R.ver[0] === '2026-11-27' && R.ver[2] === '2026-11-27' && R.ver[4] === '2026-11-27' && R.ver[5] === '2026-11-27', '« Vérifié le » = 27/11/2026 sur Muletiers n°1, La Rhune n°4, Pic du Midi 6 et 7 (v40)', R.ver);
     ok(R.ver[1] === '2026-11-09' && R.ver[3] === '2026-11-09', '« Vérifié le » = 09/11/2026 sur les fiches Sancy 3 et 5 (v33)', R.ver);
-    ok(R.autres === '2:2026-11-16,8:2026-11-10,9:2026-11-16,10:2026-10-20,11:2026-10-20,12:2026-10-20,13:2026-10-27', 'fiches hors veille du 02/11 : Barrhorn n°8 et Grande Sassière n°9 au 10/11/2026 (v35), les autres inchangées', R.autres);
+    ok(R.autres === '2:2026-11-27,8:2026-11-10,9:2026-11-16,10:2026-10-20,11:2026-10-20,12:2026-10-20,13:2026-10-27', 'fiches hors veille du 02/11 : n°2 au 27/11/2026 (v40), Barrhorn n°8 et Sassière n°9 inchangés', R.autres);
     ok(!/5 au 16\/10|travaux/.test(R.n1.note) && /verglas/.test(R.n1.note) && /neige/.test(R.n1.note), 'Puy de Dôme n°1 : plus de mention des travaux du 5 au 16/10, alerte verglas/neige', R.n1.note);
     ok(!R.n1.urls.some(u => /puy-de-dome\.ffrandonnee\.fr/.test(u)) && R.n1.urls.includes('https://volcan.puy-de-dome.fr/infos-pratiques/acces-au-sommet.html') && R.n1.urls.includes('https://www.puydedome-tourisme.com/randonnees/etat-chemins-randonnee/'), 'Puy de Dôme n°1 : lien FFRandonnée mort retiré, sources valides présentes', R.n1.urls);
-    ok(R.cl.c1 === 4, 'Puy de Dôme n°1 : historique des fermetures passées conservé + 2 bandeaux Panoramique (additif)', R.cl.c1);
+    ok(R.cl.c1 === 6, 'Puy de Dôme n°1 : historique conservé + bandeaux Panoramique découpés (hiver / Hivernales / suite, v40)', R.cl.c1);
     ok(/domaine skiable du Mont-Dore/.test(R.n3.note) && /19\/12\/2026/.test(R.n3.note) && /21\/03\/2027/.test(R.n3.note) && /sous réserve de neige/.test(R.n3.note) && R.n3.urls.includes('https://www.puydedome-tourisme.com/randonnees/etat-chemins-randonnee/') && R.n3.urls.includes('https://www.sancy.com/fr/fiche/domaine-skiable/station-de-ski-du-mont-dore-mont-dore_TFO4768380/') && R.cl.c3 === 2, 'Sancy n°3 : dates domaine skiable 19/12/2026–21/03/2027, sources, téléphérique + interdiction à pied (v35)', R.n3);
     ok(/domaine skiable du Mont-Dore/.test(R.n5.note) && /19\/12\/2026/.test(R.n5.note) && /21\/03\/2027/.test(R.n5.note) && /sous réserve de neige/.test(R.n5.note) && /Grande Cascade interdite du 15\/11 au 01\/04/.test(R.n5.note) && /crêtes du Sancy non praticables/.test(R.n5.note) && R.n5.urls.includes('https://www.puydedome-tourisme.com/randonnees/etat-chemins-randonnee/') && R.n5.urls.includes('https://www.sancy.com/fr/fiche/domaine-skiable/station-de-ski-du-mont-dore-mont-dore_TFO4768380/'), 'Sancy n°5 : dates domaine skiable, Grande Cascade, source ski', R.n5);
     ok(R.cl.c5.length === 3 && R.cl.c5[0].from === '2026-11-15' && R.cl.c5[1].block && R.cl.c5[1].from === '2026-12-19' && R.cl.c5[1].to === '2027-03-21' && R.cl.c5[2].to === '2027-04-01', 'Sancy n°5 : Cascade + interdiction à pied (block) + Cascade fin', R.cl.c5);
@@ -1471,7 +1471,7 @@ function FIXTURE() {
       ok(['https://picdumidi.com/fr/horaires-periodes', 'https://picdumidi.com/fr/page/rando', 'https://inforoute.ha-py.fr/'].every(u => nt.urls.includes(u)), 'Pic du Midi n°' + n + ' : trois sources ajoutées', nt.urls); }
     ok(/Petit train fermé depuis le 01\/11\/2026 jusqu’à la saison 2027/.test(R.n4.note) && !/Descente possible en petit train/.test(R.n4.note), 'La Rhune n°4 : petit train fermé depuis le 01/11 jusqu’à la saison 2027', R.n4.note);
     ok(R.cnt === 13 && R.cl.c8 === undefined && R.cl.c12 === undefined && !/Laquets|verglas|Petit train|domaine skiable/.test(R.n12 + R.n8), 'Barrhorn, Taillon et autres fiches : aucune fermeture ni note ajoutée', [R.cnt, R.n8, R.n12]);
-    ok(/verglas/.test(R.page1) && /16\/11\/2026/.test(R.page1), 'fiche affichée (Puy de Dôme n°1) : alerte et « Vérifié le 16/11/2026 » (v37)', R.page1.slice(0, 300));
+    ok(/verglas/.test(R.page1) && /27\/11\/2026/.test(R.page1), 'fiche affichée (Puy de Dôme n°1) : alerte et « Vérifié le 27/11/2026 » (v40)', R.page1.slice(0, 300));
     ok(/Laquets/.test(R.page6), 'fiche affichée (Pic du Midi n°6) : mention des Laquets', R.page6.slice(0, 200));
     ok(!/PREFIX \+ 'v30'/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8')) && !/PREFIX \+ 'v33'/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8')) && !/PREFIX \+ 'v34'/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8')) && /PREFIX \+ 'v35'/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8')) === false && SWV >= 37, 'cache du service worker changé (' + SWC + ')');
     ok(p.errs.length === 0, 'veille sommets : aucune erreur JS', p.errs); await ctx.close(); }
@@ -1492,7 +1492,7 @@ function FIXTURE() {
     ok(/19\/12\/2026/.test(R.n3) && /21\/03\/2027/.test(R.n3) && /sous réserve de neige/.test(R.n3) && /domaine skiable du Mont-Dore/.test(R.n3), 'Sancy n°3 : note avec dates du domaine skiable', R.n3);
     ok(/19\/12\/2026/.test(R.n5) && /21\/03\/2027/.test(R.n5) && /sous réserve de neige/.test(R.n5) && /Grande Cascade interdite du 15\/11 au 01\/04/.test(R.n5), 'Sancy n°5 : note avec dates + Grande Cascade conservée', R.n5);
     ok(R.u3.includes(skiUrl) && R.u5.includes(skiUrl), 'Sancy n°3 et n°5 : source station de ski du Mont-Dore ajoutée', [R.u3, R.u5]);
-    ok(R.autres === '1:2026-11-16,2:2026-11-16,4:2026-11-02,6:2026-11-16,7:2026-11-16,8:2026-11-10,9:2026-11-16,10:2026-10-20,11:2026-10-20,12:2026-10-20,13:2026-10-27', 'hors Sancy : Barrhorn n°8 et Grande Sassière n°9 au 10/11/2026 (v35), les autres dates inchangées', R.autres);
+    ok(R.autres === '1:2026-11-27,2:2026-11-27,4:2026-11-27,6:2026-11-27,7:2026-11-27,8:2026-11-10,9:2026-11-16,10:2026-10-20,11:2026-10-20,12:2026-10-20,13:2026-10-27', 'hors Sancy : fiches 1,2,4,6,7 au 27/11/2026 (v40) ; 8 et 9 inchangés', R.autres);
     ok(!/19\/12\/2026|21\/03\/2027|domaine skiable du Mont-Dore \(prévu/.test(R.n8 + R.n9), 'Barrhorn et Grande Sassière : notes inchangées', [R.n8, R.n9]);
     ok(/09\/11\/2026/.test(R.page3) && /19\/12\/2026/.test(R.page3), 'fiche affichée n°3 : date vérifiée et dates ski', R.page3.slice(0, 400));
     ok(/09\/11\/2026/.test(R.page5) && /21\/03\/2027/.test(R.page5), 'fiche affichée n°5 : date vérifiée et dates ski', R.page5.slice(0, 400));
@@ -1657,14 +1657,14 @@ function FIXTURE() {
       openSummitNoPush(2); r.page2 = (document.getElementById('view') || document.body).innerText;
       openSummitNoPush(6); r.page6 = (document.getElementById('view') || document.body).innerText; return r; });
     const man = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.webmanifest'), 'utf8'));
-    ok(R.v.every(x => x === '2026-11-16'), '« Vérifié le » = 16/11/2026 sur Puy de Dôme n°2, Pic du Midi n°6/7 et Grande Sassière n°9', R.v);
+    ok(R.v[0] === '2026-11-27' && R.v[1] === '2026-11-27' && R.v[2] === '2026-11-27' && R.v[3] === '2026-11-16', '« Vérifié le » = 27/11/2026 sur n°2/6/7 (v40) ; Sassière n°9 reste au 16/11/2026', R.v);
     ok(/16 au 20\/11\/2026/.test(R.n2) && /10 h à 17 h/.test(R.n2) && /17 h 30/.test(R.n2) && /lundis et mardis/.test(R.n2) && R.u2.includes('https://www.panoramiquedesdomes.fr/fermeture-maintenance-annuelle/'), 'Puy de Dôme n°2 : maintenance 16–20/11, horaires d’hiver, source Panoramique', R.n2);
-    ok(R.c2.length === 2 && R.c2.every(c => c.info && !c.block) && R.c2[0].from === '2026-11-16' && R.c2[0].to === '2026-11-20' && !R.block2, 'Puy de Dôme n°2 : bandeaux informatifs (train), la marche n’est pas bloquée', R.c2);
+    ok(R.c2.length === 4 && R.c2.every(c => c.info && !c.block) && R.c2[0].from === '2026-11-16' && R.c2[0].to === '2026-11-20' && !R.block2, 'Puy de Dôme n°2 : bandeaux informatifs (train, horaires découpés v40), la marche n’est pas bloquée', R.c2);
     ok(/ℹ️/.test(R.s2) && !/⛔/.test(R.s2) && /ℹ️/.test(R.card2) && /17 h 30/.test(R.card2), 'Puy de Dôme n°2 : bandeaux ℹ️ (pas ⛔)', [R.s2, R.card2]);
     for (const [n, nt] of [[6, R.n6], [7, R.n7]]) ok(!/à venir/.test(nt) && /fermée pour l’hiver/.test(nt) && /Inforoute 65/.test(nt) && /05\/12\/2026/.test(nt) && /11\/04\/2027/.test(nt), 'Pic du Midi n°' + n + ' : route du Tourmalet fermée pour l’hiver, réouverture du site 05/12/2026–11/04/2027', nt);
     ok([R.c6, R.c7].every(c => c.length === 2 && c[0].to === '2026-12-04' && !/bientôt/.test(c[0].txt) && c[1].info && c[1].from === '2026-12-05' && c[1].to === '2027-04-11') && /ℹ️/.test(R.card6) && R.u6.includes('https://picdumidi.com/fr/horaires-periodes') && /Inforoute 65/.test(R.acc6), 'Pic du Midi : maintenance conservée + réouverture informative ; source horaires', [R.c6, R.card6]);
     ok(/23\/10\/2026/.test(R.n9) && R.c9.length === 2 && R.c9[1].from === '2026-10-23' && !R.c9[1].block && R.u9.includes('https://station.illiwap.com/fr/public/73296/actu/fermeture-route-de-la-sassiere-2'), 'Grande Sassière n°9 : route de la Sassière fermée depuis le 23/10/2026 (source mairie)', R.c9);
-    ok(/16 au 20\/11\/2026/.test(R.page2) && /16\/11\/2026/.test(R.page2) && /05\/12\/2026/.test(R.page6), 'fiches affichées n°2 et n°6 à jour', [R.page2.slice(0, 200)]);
+    ok(/16 au 20\/11\/2026/.test(R.page2) && /27\/11\/2026/.test(R.page2) && /05\/12\/2026/.test(R.page6), 'fiches affichées n°2 et n°6 à jour (vérifié le 27/11, v40)', [R.page2.slice(0, 200)]);
     ok(man.name === 'Suivi Montagne' && man.short_name === 'Suivi Montagne' && !/emilien|émilien/i.test(JSON.stringify(man)) && man.start_url === './index.html', 'manifeste : nom sans prénom, reste inchangé', man);
     ok(R.focus, 'focus clavier visible (button:focus-visible)');
     { const a = await p.evaluate(() => { show('obj'); show('journal'); return {n:document.querySelectorAll('#objList [data-k]').length, unl:Array.from(document.querySelectorAll('#objList [data-k]')).filter(e => !e.getAttribute('aria-label')).length, flt:document.getElementById('fltType').getAttribute('aria-label')}; });
@@ -1703,9 +1703,9 @@ function FIXTURE() {
     ok(!R.p2m && R.p2w && R.p2day && !R.p2mix, 'plan « Journée longue » : muscu exclue, marches du même jour additionnées', [R.p2m, R.p2w, R.p2day, R.p2mix]);
     ok(R.dt.dur === 150 && R.dt.durEnd === 100, 'dayTotals : durée totale gardée (journal) + durée d’endurance hors muscu', R.dt);
     ok(/hors musculation/.test(R.expl), 'légende : critère C « hors musculation »', R.expl.slice(0, 400));
-    ok(R.v1 === '2026-11-16' && /16 au 20\/11\/2026/.test(R.n1) && /17 h 30/.test(R.n1) && /lundis et mardis/.test(R.n1) && R.u1.includes('https://www.panoramiquedesdomes.fr/fermeture-maintenance-annuelle/'), 'Muletiers n°1 : horaires d’hiver du Panoramique, source, vérifié le 16/11/2026', R.n1);
-    ok(R.c1.length === 4 && R.c1.slice(2).every(c => c.info && !c.block) && R.c1[2].from === '2026-11-16' && R.c1[2].to === '2026-11-20' && !R.block1, 'Muletiers n°1 : 2 bandeaux informatifs ajoutés, historique conservé, rien de bloquant', R.c1);
-    ok(/ℹ️/.test(R.s1) && !/⛔/.test(R.s1) && /17 h 30/.test(R.card1) && /16\/11\/2026/.test(R.page1), 'Muletiers n°1 : bandeaux ℹ️ et fiche affichée à jour', [R.s1.slice(0, 200), R.card1]);
+    ok(R.v1 === '2026-11-27' && /16 au 20\/11\/2026/.test(R.n1) && /17 h 30/.test(R.n1) && /lundis et mardis/.test(R.n1) && R.u1.includes('https://www.panoramiquedesdomes.fr/fermeture-maintenance-annuelle/'), 'Muletiers n°1 : horaires d’hiver du Panoramique, source, vérifié le 27/11/2026 (v40)', R.n1);
+    ok(R.c1.length === 6 && R.c1.slice(2).every(c => c.info && !c.block) && R.c1[2].from === '2026-11-16' && R.c1[2].to === '2026-11-20' && !R.block1, 'Muletiers n°1 : bandeaux informatifs découpés (v40), historique conservé, rien de bloquant', R.c1);
+    ok(/ℹ️/.test(R.s1) && !/⛔/.test(R.s1) && /17 h 30/.test(R.card1) && /27\/11\/2026/.test(R.page1), 'Muletiers n°1 : bandeaux ℹ️ et fiche affichée à jour (v40)', [R.s1.slice(0, 200), R.card1]);
     ok(R.v === 4, 'DATA_VERSION inchangé (4)', R.v);
     ok(SWV >= 37, 'cache SW = ' + SWC + ' (≥ v37)');
     ok(p.errs.length === 0, 'v37 : aucune erreur JS', p.errs); await ctx.close(); }
@@ -2191,6 +2191,97 @@ function FIXTURE() {
     ok(r.blocks === 1 && r.infos === 1 && r.form && r.n3block, 'v39.1 TEST-2 : CLOSURES[99] logique + forme des vraies données', r);
     ok(/cache:\s*'reload'/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v39.1 PWA-2 : addAll avec cache reload', (sw.match(/cache:\s*'reload'/g)||[]).length);
     ok(p.errs.length === 0, 'v39.1 TEST-2 : aucune erreur JS', p.errs); await ctx.close(); }
+
+
+  // ---------- 40. v40 : STO-2, TEST-5, CONT-1/2/3 ----------
+  out.push('40. v40 : normalizeDB/gpxRef, fiches, cache SW');
+  ok(SWV >= 40, 'cache SW = ' + SWC + ' (≥ v40)');
+
+  // 40a. STO-2 unitaire : normalizeDB ne supprime gpxRef que si o.gpx est présent
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    const r = await p.evaluate(() => {
+      const d = {sessions:[], objectifs:{1:{statut:'Prêt', gpxRef:{h:'abc:12'}, updatedAt:999}}};
+      normalizeDB(d);
+      const d2 = {sessions:[], objectifs:{1:{statut:'Prêt', gpx:{pts:[[45.77,2.96,1100],[45.78,2.97,1200],[45.79,2.98,1300]], dist:3.2, dplus:200, n0:3}, gpxRef:{h:'x'}, updatedAt:1}}};
+      normalizeDB(d2);
+      return {kept:!!(d.objectifs[1].gpxRef && d.objectifs[1].updatedAt===999), stripped:!d2.objectifs[1].gpxRef && !!d2.objectifs[1].gpx, v:DATA_VERSION};
+    });
+    ok(r.kept && r.stripped && r.v === 4, 'v40 STO-2 : normalizeDB garde gpxRef sans gpx, le retire si gpx présent', r);
+    ok(p.errs.length === 0, 'v40 STO-2 unitaire : aucune erreur JS', p.errs); await ctx.close(); }
+
+  // 40b. TEST-5 : vrai démarrage load() → normalizeDB → save() → second boot (reprise de sto1-check.js)
+  { const ctx = await b.createBrowserContext();
+    const mk = async (init) => {
+      const p = await ctx.newPage(); await p.setViewport({width:390,height:844});
+      p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+      await p.setBypassServiceWorker(true);
+      await p.setRequestInterception(true); p.on('request', r => /api\.github|open-meteo/.test(r.url()) ? r.abort() : r.continue());
+      if (init) await p.evaluateOnNewDocument(init);
+      return p;
+    };
+    const GPX = '<?xml version="1.0"?><gpx xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>' + Array.from({length:30}, (_,i)=>`<trkpt lat="${45.77+i*0.001}" lon="${2.96+i*0.001}"><ele>${1100+i*10}</ele></trkpt>`).join('') + '</trkseg></trk></gpx>';
+    const ready = async pg => { await pg.waitForFunction("typeof DB!=='undefined'&&!!DB&&(typeof appReady==='undefined'||appReady)", {timeout:8000}).catch(()=>{}); };
+    const p = await mk();
+    await p.goto(BASE + '/index.html', {waitUntil:'networkidle0'}); await ready(p);
+    await p.evaluate(async () => { localStorage.clear(); await new Promise(r => { const d = indexedDB.deleteDatabase('suiviMontagne'); d.onsuccess = d.onerror = d.onblocked = r; }); });
+    await p.reload({waitUntil:'networkidle0'}); await ready(p); await W(800);
+    await p.evaluate(() => { DB.sessions.push({id:'s1', date:todayISO(), type:'Marche', dist:1, updatedAt:Date.now()}); save(); }); await W(400);
+    await p.reload({waitUntil:'networkidle0'}); await ready(p); await W(1500);
+    await p.evaluate(g => { DB.objectifs[1] = Object.assign(objState(1), {gpx:parseGpx(g), statut:'Prêt', updatedAt:Date.now()}); save(); }, GPX); await W(1500);
+    const avant = await p.evaluate(() => ({mode:STORE.mode, lsHasRef:/gpxRef/.test(localStorage.getItem(KEY)||''), hasGpx:!!(DB.objectifs[1]&&DB.objectifs[1].gpx), ua:DB.objectifs[1]&&DB.objectifs[1].updatedAt}));
+    await p.close();
+    const p2 = await mk(() => { IDBFactory.prototype.open = function () { return {set onsuccess(f){}, set onerror(f){}, set onupgradeneeded(f){}, set onblocked(f){}}; }; });
+    await p2.goto(BASE + '/index.html', {waitUntil:'networkidle0'}); await W(1500); await ready(p2); await W(500);
+    const down = await p2.evaluate(() => ({mode:STORE.mode, idbDown:STORE.idbDown, lsHasRef:/gpxRef/.test(localStorage.getItem(KEY)||''), hasGpx:!!(DB.objectifs[1]&&DB.objectifs[1].gpx), hasRef:!!(DB.objectifs[1]&&DB.objectifs[1].gpxRef), ua:DB.objectifs[1]&&DB.objectifs[1].updatedAt}));
+    await p2.evaluate(() => { DB.prefs = DB.prefs || {}; DB.prefs.stepGoal = {v:9000, updatedAt:Date.now()}; save(); }); await W(500);
+    const afterSave = await p2.evaluate(() => { const o = (JSON.parse(localStorage.getItem(KEY)||'{}').objectifs||{})[1]||{}; return {lsHasRef:!!o.gpxRef, ua:o.updatedAt}; });
+    await p2.close();
+    const p3 = await mk();
+    await p3.goto(BASE + '/index.html', {waitUntil:'networkidle0'}); await ready(p3); await W(1500);
+    const rec = await p3.evaluate(async () => {
+      const count = () => new Promise(r => { const q = indexedDB.open('suiviMontagne', 1); q.onsuccess = () => { try { const t = q.result.transaction('gpx','readonly').objectStore('gpx').count(); t.onsuccess = () => r(t.result); } catch (e) { r('err '+e.message); } }; q.onerror = () => r('openfail'); });
+      const o = DB.objectifs[1] || {};
+      return {mode:STORE.mode, idbDown:STORE.idbDown, hasGpx:!!o.gpx, hasRef:!!o.gpxRef, ua:o.updatedAt, idbCount:await count()};
+    });
+    await p3.evaluate(() => { DB.sessions.push({id:'s2', date:todayISO(), type:'Marche', dist:2, updatedAt:Date.now()}); save(); }); await W(800);
+    const rec2 = await p3.evaluate(async () => {
+      const count = () => new Promise(r => { const q = indexedDB.open('suiviMontagne', 1); q.onsuccess = () => { try { const t = q.result.transaction('gpx','readonly').objectStore('gpx').count(); t.onsuccess = () => r(t.result); } catch (e) { r('err'); } }; q.onerror = () => r('openfail'); });
+      const o = DB.objectifs[1] || {};
+      return {hasGpx:!!o.gpx, idbCount:await count()};
+    });
+    ok(avant.mode === 'idb' && avant.hasGpx && avant.lsHasRef, 'v40 TEST-5 : départ idb, gpxRef en localStorage, trace en mémoire', avant);
+    ok(down.idbDown && down.hasRef && !down.hasGpx && down.ua === avant.ua, 'v40 TEST-5 : après load()/normalizeDB, gpxRef et updatedAt conservés', down);
+    ok(afterSave.lsHasRef && afterSave.ua === avant.ua, 'v40 TEST-5 : save() après load() conserve gpxRef', afterSave);
+    ok(rec.mode === 'idb' && !rec.idbDown && rec.hasGpx && rec.idbCount >= 1, 'v40 TEST-5 : second démarrage, trace recollée depuis IndexedDB', rec);
+    ok(rec2.hasGpx && rec2.idbCount >= 1, 'v40 TEST-5 : save() après rétablissement ne drop pas la trace', rec2);
+    ok((p2.errs||[]).length + p3.errs.length === 0, 'v40 TEST-5 : aucune erreur JS', [p2.errs, p3.errs]);
+    await p3.close(); await ctx.close(); }
+
+  // 40c. CONT-1 / CONT-2 / CONT-3 : horaires découpés, Tourmalet daté, Rhune 28/03/2027
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    const r = await p.evaluate(() => {
+      const o = n => OBJECTIFS.find(x => x.n === n);
+      const winter1 = (CLOSURES[1]||[]).filter(c => c.from >= '2026-11-21');
+      const winter2 = (CLOSURES[2]||[]).filter(c => c.from >= '2026-11-21');
+      return {
+        v:[1,2,4,6,7].map(n => o(n).verifiedAt),
+        w1: winter1.map(c => [c.from, c.to, c.info, c.short, c.txt]),
+        w2len: winter2.length,
+        hiv: winter1.some(c => c.from==='2026-12-19' && c.to==='2027-01-04' && /tous les jours/.test(c.txt) && /25\/12/.test(c.txt) && /15 h 30/.test(c.txt) && c.info),
+        mer: winter1[0] && winter1[0].from==='2026-11-21' && winter1[0].to==='2026-12-18' && /lundis et mardis/.test(winter1[0].txt),
+        after: winter1[2] && winter1[2].from==='2027-01-05' && winter1[2].to==='2027-11-21',
+        n12: /18\/12\/2026/.test(o(1).note) && /Hivernales/.test(o(1).note) && /Hivernales/.test(o(2).note),
+        tm: /19\/11\/2026/.test(o(6).note) && /19\/11\/2026/.test(o(7).note) && /Inforoute 65/.test(o(6).note) && /19\/11\/2026/.test(OBJ_INFO[6].access) && /19\/11\/2026/.test((CLOSURES[6][0]||{}).txt) && /19\/11\/2026/.test((CLOSURES[6][1]||{}).txt),
+        rh: /28\/03\/2027/.test(o(4).note) && /28\/03\/2027/.test((CLOSURES[4][0]||{}).txt) && CLOSURES[4][0].to==='2027-03-27' && CLOSURES[4][0].info && /28\/03/.test(OBJ_INFO[4].access),
+        vdata: DATA_VERSION
+      };
+    });
+    ok(r.v.every(x => x === '2026-11-27') && r.vdata === 4, 'v40 CONT : verifiedAt = 27/11/2026 sur n°1,2,4,6,7 ; DATA_VERSION = 4', r.v);
+    ok(r.mer && r.hiv && r.after && r.w2len === 3 && r.n12, 'v40 CONT-1 : horaires Panoramique découpés (21/11–18/12, Hivernales, suite)', r.w1);
+    ok(r.tm, 'v40 CONT-2 : Tourmalet fermé depuis le 19/11/2026 jusqu’à nouvel ordre (notes, accès, CLOSURES)', r.tm);
+    ok(r.rh, 'v40 CONT-3 : Rhune, réouverture du petit train le 28/03/2027 (to=27/03, marche possible)', r.rh);
+    ok(p.errs.length === 0, 'v40 CONT : aucune erreur JS', p.errs); await ctx.close(); }
+
 
   // Dates futures J+60 / J+180 via evaluateOnNewDocument (horloge simulée)
   for (const days of [60, 180]) {
