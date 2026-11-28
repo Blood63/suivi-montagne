@@ -1,6 +1,8 @@
 {
   "name": "Suivi Montagne",
   "short_name": "Suivi Montagne",
+  "description": "Carnet d’entraînement pour la randonnée en montagne : séances, dénivelé, préparation des sommets.",
+  "categories": ["sports", "health"],
   "lang": "fr",
   "id": "./index.html",
   "start_url": "./index.html",
