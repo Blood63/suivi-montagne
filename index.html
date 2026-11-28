@@ -43,7 +43,7 @@ header small{color:var(--mut);font-size:12.5px}
 main{padding:16px 14px calc(176px + env(safe-area-inset-bottom));max-width:820px;margin:0 auto}
 nav{--n:5;--g:2px;--pad:6px;position:fixed;left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;display:flex;gap:var(--g);padding:var(--pad);border-radius:24px;
   background:rgba(14,30,27,.82);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.45);max-width:720px;margin:0 auto}
-nav button{flex:1;min-width:0;background:none;border:0;color:var(--mut);padding:7px 1px 6px;font:500 clamp(8.6px,2.7vw,11px)/1.1 var(--font);letter-spacing:-.1px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:18px;transition:color .2s,background .25s,transform .15s}
+nav button{flex:1;min-width:0;background:none;border:0;color:var(--mut);padding:7px 1px 6px;font:500 clamp(11px,2.7vw,12px)/1.1 var(--font);letter-spacing:-.1px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:18px;transition:color .2s,background .25s,transform .15s}
 nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--snow);background:linear-gradient(180deg,rgba(124,200,234,.22),rgba(124,200,234,.08))}
 nav button.on svg{stroke:var(--glacier)}
@@ -123,7 +123,12 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 .train-advice .kline2{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin-top:6px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.eq{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.eq{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.eqedit{flex:1 0 100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:4px}
+.eqedit label{margin:0}
+.eqedit .full{grid-column:1/-1}
+.skip{position:absolute;left:8px;top:8px;z-index:80;transform:translateY(-160%);background:#10231f;color:#f3f7f6;padding:8px 12px;border-radius:10px;border:2px solid var(--glacier);font-family:var(--font);font-weight:650}
+.skip:focus{transform:none}
 .eq:first-of-type{border-top:0}
 .eq input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--pine3);padding:0}
 .eq .nm{flex:1;min-width:0}.eq.done .nm b{text-decoration:line-through;color:var(--mut)}
@@ -496,6 +501,7 @@ header .brand>div{min-width:0;overflow:hidden}
 </style>
 </head>
 <body>
+<a class="skip" href="#contenu">Aller au contenu</a>
 <header>
   <svg class="ridge" viewBox="0 0 400 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs><linearGradient id="hsun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdba74"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs>
@@ -520,7 +526,7 @@ header .brand>div{min-width:0;overflow:hidden}
     <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn sm" type="button" id="spSync">Synchroniser maintenant</button><button class="btn sec sm" type="button" id="spSettings">Réglages de synchro</button><button class="btn sec sm" type="button" id="spRestore">Restaurer une copie locale</button></div>
   </div>
 </div>
-<main>
+<main id="contenu">
 
 <!-- JOURNAL -->
 <section class="page" id="p-journal">
@@ -617,14 +623,14 @@ header .brand>div{min-width:0;overflow:hidden}
     <div id="evoTrain"></div>
     <div class="card"><h3>D+ (colonnes) et distance (ligne) par semaine</h3><div class="chart" id="chW1"></div></div>
     <div class="card"><h3>Durée (h) et BPM moyen par semaine</h3><div class="chart" id="chW2"></div></div>
-    <div class="card"><h3>Totaux hebdomadaires</h3><div class="scroll" id="tblW"></div></div>
+    <div class="card"><h3>Totaux hebdomadaires</h3><div class="scroll" id="tblW" tabindex="0" aria-label="Totaux hebdomadaires, défilement horizontal"></div></div>
     <div id="refTbl"></div>
   </div>
   <div id="evoM" style="display:none">
     <div class="card"><h3>Volume mensuel : distance (colonnes) et D+ (ligne)</h3><div class="chart" id="chM1"></div></div>
     <div class="card"><h3>Tendance BPM moyen et vitesse moyenne</h3><div class="chart" id="chM2"></div></div>
     <div class="card"><h3>Sauts de corde par mois</h3><div class="chart" id="chM3"></div></div>
-    <div class="card"><h3 id="tblMTitle">Totaux mensuels</h3><div class="scroll" id="tblM"></div>
+    <div class="card"><h3 id="tblMTitle">Totaux mensuels</h3><div class="scroll" id="tblM" tabindex="0" aria-label="Totaux mensuels, défilement horizontal"></div>
 </div>
   </div>
   <div id="evoD" style="display:none"></div>
@@ -712,6 +718,7 @@ header .brand>div{min-width:0;overflow:hidden}
         <li>Sur chaque autre appareil : ouvre l’app → Données → colle <b>le même jeton</b> → Enregistrer et synchroniser. Le gist existant est retrouvé et les données fusionnées.</li>
       </ol>
       <p class="mut">Sécurité : le jeton reste sur l’appareil et n’est envoyé qu’à api.github.com. Il ne donne accès qu’à tes gists et n’est jamais inclus dans les exports. Pour le révoquer : github.com → Settings → Developer settings → Personal access tokens. Un jeton « fine-grained » marche aussi s’il a uniquement la permission « Gists : Read and write ».</p>
+      <p class="mut">Recommandé : un jeton fine-grained (Settings → Developer settings → Fine-grained personal access tokens) dont la seule permission est « Gists : Read and write ». Il ne donne pas accès au reste du compte. Le jeton classique du lien ci-dessus reste possible ; il peut lire et écrire tous tes gists, pas seulement celui de cette appli.</p>
     </details>
   </div>
   <div class="card" id="snapCard">
@@ -758,7 +765,7 @@ header .brand>div{min-width:0;overflow:hidden}
 <div id="dayDlg" role="dialog" aria-modal="true" aria-labelledby="dayDlgT" hidden><div class="dsh" id="dayBox"></div></div>
 <div id="ascDlg" role="dialog" aria-modal="true" aria-labelledby="ascDlgT"><div class="box" id="ascBox"></div></div>
 <div id="anaDlg" role="dialog" aria-modal="true" aria-labelledby="anaT" hidden><div class="ash" id="anaBox"></div></div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script>
 'use strict';
@@ -816,7 +823,7 @@ const OBJECTIFS = [
   src:[['Altituderando – Grande Sassière','https://www.altituderando.com/Aiguille-de-la-Grande-Sassiere-3747m'],['Tignes.net – la Grande Sassière','https://www.tignes.net/decouvrir/la-station/grande-sassiere'],['Parc national de la Vanoise – réserve de la Grande Sassière','https://www.vanoise-parcnational.fr/fr/des-actions/gerer-et-proteger-les-patrimoines/les-reserves-naturelles-nationales/la-reserve-0'],['Mairie de Tignes – fermeture route du Saut et passerelle (05/11/2026)','https://station.illiwap.com/fr/public/73296/actu/fermetures-passerelle-et-sassiere'],['Mairie de Tignes – fermeture route de la Sassière (23/10/2026)','https://station.illiwap.com/fr/public/73296/actu/fermeture-route-de-la-sassiere-2']]},
  // GR 441 ajouté en dernière position (n° 10) : itinérance de 6 jours, de nature différente des ascensions à la journée ; les numéros 1–9 restent inchangés (l'état « fait / prévu » est stocké par numéro).
  {n:10,verifiedAt:'2026-10-20',sommet:'GR 441 – Tour de la Chaîne des Puys',iti:'Boucle en 6 étapes au départ de Volvic',depart:'Volvic (573 m)',altDep:573,altSom:1465,dplus:2900,dist:114,duree:'6 jours (étapes de 15 à 23 km, 4 h–5 h 40)',h:5.7,multi:{jours:6,dpJ:520,distJ:23,hJ:5.7},diff:'Moyenne (itinérance, étapes longues)',conf:'Moyenne-élevée',
-  note:'114–115 km, ≈ 2 750–3 050 m D+ cumulé selon les tracés ; point culminant le puy de Dôme (1 465 m) si le tracé passe au sommet (certains topos donnent 1 415 m). D+ moyen ≈ 460–510 m par jour (estimation : total ÷ 6).',
+  note:'114–115 km, ≈ 2 750–3 050 m D+ cumulé selon les tracés ; point culminant le puy de Dôme (1 465 m) si le tracé passe au sommet (certains topos donnent 1 415 m). D+ moyen ≈ 460–510 m par jour (total ÷ 6). La préparation vise l’étape la plus chargée (environ 520 m et 23 km), pas cette moyenne.',
   src:[['Topo de Rando – GR 441','https://topo-de-rando.com/gr-441/'],['GR-Go – GR 441','https://gr-go.fr/grande-randonnee/gr441-tour-de-la-chaine-des-puys/'],['Randonnées.info – étapes du GR 441','https://randonnees.info/gr-441/'],['Randozone – GR 441','https://www.randozone.com/fiche/13935/sentier-de-grande-randonnee-gr-441-tour-de-la-chaine-des-puys.html'],['Cadre de pratique du bivouac (Chaîne des Puys)','https://www.puydedome-tourisme.com/uploads/2026/01/cadre-de-pratique-bivouac-randonnee-mars25.pdf']]},
  // v17 : Pic du Cabaliros (n° 11) et Pic du Taillon (n° 12) ajoutés à la suite — numéros 1–10 inchangés (état, dates, séances objN et GPX sont stockés par numéro).
  {n:11,verifiedAt:'2026-10-20',sommet:'Pic du Cabaliros',iti:'Depuis Sireix (piste de la Curadère, cabane d’Aurios)',depart:'Terminus de la piste de Sireix (parc à bétail)',altDep:1660,altSom:2334,dplus:740,dist:11,duree:'≈ 2 h–2 h 30 montée · 4 h 30–5 h 30 A/R',h:5,diff:'Moyenne (sentes pastorales, pente finale herbeuse ≈ 30 %)',conf:'Élevée',
@@ -1167,7 +1174,8 @@ function normalizeDB(db){
   if(Array.isArray(db.equip)) db.equip.forEach(c=>(c.items||[]).forEach(i=>{ if(!i||typeof i!=='object') return; if('url' in i){ const u=safeUrl(i.url); if(u) i.url=u; else delete i.url; }
     if('wg' in i){ const v=+i.wg; if(!isFinite(v)||v<=0) delete i.wg; else i.wg=Math.min(100000,Math.round(v)); } }));
   if(db.objectifs&&typeof db.objectifs==='object') for(const o of Object.values(db.objectifs)){ if(o&&typeof o==='object'){ if('gpx' in o){ const g=sanGpx(o.gpx); if(g) o.gpx=g; else delete o.gpx; } if(o.gpx) delete o.gpxRef; // v40 STO-2
-    if('plan' in o){ const p={}; if(o.plan&&typeof o.plan==='object'&&!Array.isArray(o.plan)) for(const k of ['p0','p1','p2','p3','p4']){ const v=+o.plan[k]; if(isFinite(v)&&v>0) p[k]=Math.round(v); } if(Object.keys(p).length) o.plan=p; else delete o.plan; } } }
+    if('plan' in o){ const p={}; if(o.plan&&typeof o.plan==='object'&&!Array.isArray(o.plan)) for(const k of ['p0','p1','p2','p3','p4']){ const v=+o.plan[k]; if(isFinite(v)&&v>0) p[k]=Math.round(v); } if(Object.keys(p).length) o.plan=p; else delete o.plan; }
+    for(const dk of ['datePrevue','dateRealisee']) if(o[dk]!=null&&o[dk]!==''&&!ISO_D.test(String(o[dk]))) o[dk]=''; } }
   return db; }
 /* Copies de sécurité locales (5 max) : une par jour à l'ouverture + avant import, restauration ou réinitialisation */
 const SNAP_KEY=KEY+'.snapshots';
@@ -1317,6 +1325,8 @@ function f(n,d=1){ return (n==null||isNaN(n)||!isFinite(n))?'–':nf(d).format(n
 function nSes(n){ n=Math.max(0,Math.round(+n||0)); return n+' séance'+(n>1?'s':''); }
 function dFR(iso){ if(!iso) return ''; const [y,m,d]=iso.split('-'); return d+'/'+m+'/'+y; }
 function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const ISO_D=/^\d{4}-\d{2}-\d{2}$/;
+function isoOrEmpty(v){ return typeof v==='string'&&ISO_D.test(v)?v:''; }
 function parseISO(iso){ const [y,m,d]=iso.split('-').map(Number); return new Date(y,m-1,d); }
 function toISO(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function monday(d){ const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); const wd=(x.getDay()+6)%7; x.setDate(x.getDate()-wd); return x; }
@@ -1448,12 +1458,12 @@ function objState(n){ return Object.assign({datePrevue:'',statut:'À préparer',
 
 /* ---------- Aggregation ---------- */
 function agg(list){
-  const r={n:list.length,dist:0,dplus:0,dminus:0,dur:0,sauts:0,bpmW:0,bpmDur:0,bpmSum:0,bpmN:0,distTimed:0};
+  const r={n:list.length,dist:0,dplus:0,dminus:0,dur:0,durMove:0,sauts:0,bpmW:0,bpmDur:0,bpmSum:0,bpmN:0,distTimed:0};
   for(const s of list){ r.dist+=s.dist||0; r.dplus+=s.dplus||0; r.dminus+=s.dminus||0; r.dur+=s.dur||0; r.sauts+=s.sauts||0;
-    if(s.dur>0&&s.dist!=null) r.distTimed+=s.dist;
+    if(s.dur>0&&s.dist!=null){ r.distTimed+=s.dist; r.durMove+=s.dur; }
     if(s.bpm){ r.bpmSum+=s.bpm; r.bpmN++; if(s.dur>0){ r.bpmW+=s.bpm*s.dur; r.bpmDur+=s.dur; } } }
   r.bpm = r.bpmDur? r.bpmW/r.bpmDur : (r.bpmN? r.bpmSum/r.bpmN : null);
-  r.speed = r.dur? r.distTimed/(r.dur/3600) : null;
+  r.speed = r.durMove? r.distTimed/(r.durMove/3600) : null;
   return r;
 }
 function monthAgg(ym){
@@ -1593,12 +1603,16 @@ function fillForm(s){
 }
 const FX=['kcal','kcalTot','cadence','foulee','altMin','altMax','te','tl','recup','pauses'];
 const FX_INT=new Set(['kcal','kcalTot','cadence','foulee','tl','recup','pauses']);
-function readForm(){
+function readForm(opt){
   const errs=[]; const n=(id,lab,int)=>{ const x=num($(id).value); if(x!=null&&(isNaN(x)||x<0)){ errs.push(lab); return null;} return x==null?null:(int?Math.round(x):x); };
   const dur=hms($('f_dur').value); if(dur!=null&&isNaN(dur)) errs.push('Durée (format h:mm:ss)');
+  else if(opt&&opt.confirmDur&&dur!=null&&!String($('f_dur').value).includes(':')&&dur>180*60&&!confirm('Sans « : », ce nombre est lu en minutes ('+fmtDur(dur)+'). Enregistrer quand même ?')) errs.push('Durée');
   const date=$('f_date').value; if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) errs.push('Date');
+  const bpmRaw=n('f_bpm','BPM moyen',1), bpmMaxRaw=n('f_bpmmax','BPM max',1);
+  if(bpmRaw!=null&&(bpmRaw<30||bpmRaw>230)) errs.push('BPM moyen (30–230)');
+  if(bpmMaxRaw!=null&&(bpmMaxRaw<30||bpmMaxRaw>230)) errs.push('BPM max (30–230)');
   const s={ date, type:$('f_type').value, dist:n('f_dist','Distance'), dur:(dur!=null&&!isNaN(dur)&&dur>0)?dur:null, dplus:n('f_dplus','D+'), dminus:n('f_dminus','D-'),
-    bpm:n('f_bpm','BPM moyen',1), bpmMax:n('f_bpmmax','BPM max',1), pas:n('f_pas','Pas',1), sac:n('f_sac','Sac'), sauts:n('f_sauts','Sauts',1),
+    bpm:bpmRaw, bpmMax:bpmMaxRaw, pas:n('f_pas','Pas',1), sac:n('f_sac','Sac'), sauts:n('f_sauts','Sauts',1),
     ress:$('f_ress').value?+$('f_ress').value:null, exos:$('f_exos').value.trim(), notes:$('f_notes').value.trim(), lieu:$('f_lieu').value.trim(), ref:$('f_ref').checked, objN:$('f_obj').value?+$('f_obj').value:null };
   const hr=$('f_heure').value; if(hr&&!/^\d{2}:\d{2}$/.test(hr)) errs.push('Heure'); s.heure=hr||null;
   s.incline=isTapis(s.type)? n('f_incline','Inclinaison') : null; if(s.incline!=null&&s.incline>40) errs.push('Inclinaison (0–40 %)');
@@ -1613,7 +1627,7 @@ function updExos(){ const t=$('f_type').value; $('w_exos').style.display = (t===
 function autoTapisDplus(){ const t=$('f_type').value; if(!isTapis(t)||$('f_dplus').dataset.auto!=='1') return;
   const d=num($('f_dist').value), i=num($('f_incline').value); if(d>0&&i!=null&&!isNaN(i)) $('f_dplus').value=String(Math.round(d*i*10)); updTapisEq(); }
 function updAuto(){ const {s}=readForm(); const sp=speed(s), va=vasc(s), pc=sp?3600/sp:null;
-  $('f_auto').textContent='Vitesse : '+(sp!=null?f(sp,2)+' km/h':'–')+(pc?' · allure '+Math.floor(pc/60)+'\''+String(Math.round(pc%60)).padStart(2,'0')+'"/km':'')+' · Vitesse ascensionnelle : '+(va!=null?f(va,0)+' m/h':'–');  updTapisEq(); }
+  $('f_auto').textContent=(s.date>todayISO()?'Date dans le futur. ':'')+'Vitesse : '+(sp!=null?f(sp,2)+' km/h':'–')+(pc?' · allure '+Math.floor(pc/60)+'\''+String(Math.round(pc%60)).padStart(2,'0')+'"/km':'')+' · Vitesse ascensionnelle : '+(va!=null?f(va,0)+' m/h':'–');  updTapisEq(); }
 
 
 /* v40.1 : équivalent tapis (formule existante D+ = dist_km × pente_% × 10) + rappel d’écart + cible week-end + canevas muscu */
@@ -1643,32 +1657,32 @@ function weekendHTML(st,o){ const W=weekendTarget(st,o); if(!W||!W.palier||W.d6=
   const bag=W.sac?', sac optionnel (préparation du prochain sommet)':'';
   const plainKm=(W.distPlain>=18)?'18 km':(f(W.distPlain,0)+'–18 km');
   return `<div class="adv-sec" id="wkTarget"><h3>🎯 Cible week-end (grosse journée)</h3>
-    <div class="small mut" style="margin-bottom:6px">Palier ${f(W.palier,0)} m D+, distance plafonnée à 18 km. Trois façons équivalentes, y compris depuis la plaine.</div>
+    <div class="small mut" style="margin-bottom:6px">Palier ${f(W.palier,0)} m D+, distance plafonnée à 18 km. Trois façons équivalentes, y compris depuis la plaine. Le week-end est plafonné à 1 000 m : le critère « grosse journée » du sommet peut demander 65 % du D+ de la journée clé, parfois davantage.</div>
     <div class="wkopt"><div><b>⛰︎ Montagne / relief</b><span>${f(W.palier,0)} m D+ · ${f(W.distMtn,0)}–${f(Math.min(18,W.distMtn+4),0)} km (max 18 km)</span></div>
     <div><b>🏃 Tapis incliné</b><span>${f(W.palier,0)} m D+ ≈ ${f(W.d6,1)} km à 6 % ou ${f(W.d12,1)} km à 12 %${split}</span></div>
     <div><b>🛤 Plaine / marche longue</b><span>${plainKm} en marche active${bag}</span></div></div></div>`; }
-const EXO_TMPL={jambes:'Squats 4×12\nFentes 3×10 / jambe\nMontées sur marche 3×12\nMollets 3×15',portage:'Step-ups sac 3×10 / jambe\nMarches lestées 3×40 m\nDos / épaules 3×12\nGainage debout 3×30 s',gainage:'Planche 3×45 s\nGainage latéral 3×30 s / côté\nLombaires 3×12\nHaltères haut du corps 3×10'};
+const EXO_TMPL={jambes:'Squats 4×12\nFentes 3×10 / jambe\nStep-downs lents 3×8 / jambe\nMontées sur marche 3×12\nMollets 3×15',portage:'Step-ups sac 3×10 / jambe\nMarches lestées 3×40 m\nDos / épaules 3×12\nGainage debout 3×30 s',gainage:'Planche 3×45 s\nGainage latéral 3×30 s / côté\nLombaires 3×12\nHaltères haut du corps 3×10'};
 function sizeExos(){ const ta=$('f_exos'); if(!ta) return; const n=(ta.value||'').split('\n').length; ta.rows=Math.max(4,Math.min(16,n)); }
 function insertExo(k){ const ta=$('f_exos'); if(!ta||!EXO_TMPL[k]) return; const cur=ta.value, add=EXO_TMPL[k]; ta.value=cur.trim()?cur.replace(/\s*$/,'')+'\n'+add:add; sizeExos(); ta.dispatchEvent(new Event('input',{bubbles:true})); }
 
 /* ---------- Objectifs ---------- */
 function renderObjSort(){ const N=OBJECTIFS.length;
-  $('objSort').innerHTML=`${true?`<details class="card small diffexp"><summary><b>Objectifs numérotés du plus facile (1) au plus difficile (${N})</b> : suis cet ordre</summary><p class="mut" style="margin:8px 0 4px">Suis cet ordre : chaque sommet prépare le suivant. Le niveau est calculé à partir de :</p><ul class="steps"><li><b>D+</b> (1 point par 100 m)</li><li><b>Distance</b> (1 point par 2 km)</li><li><b>Altitude</b> du sommet au-dessus de 1 500 m (1 point par 200 m)</li><li><b>Technicité</b> d’après les topos (0 à 7,5 points : raide, éboulis, névés, crampons…)</li><li><b>Itinérance</b> : D+ et distance pris par étape, + 4 points par jour supplémentaire</li></ul><p class="mut" style="margin:4px 0 0">« Prochaine ascension » et les conseils suivent aussi cet ordre (sauf si tu as mis une date prévue). Le numéro de chaque sommet est son rang de difficulté.</p></details>`:''}`; }
+  $('objSort').innerHTML=`<details class="card small diffexp"><summary><b>Objectifs numérotés du plus facile (1) au plus difficile (${N})</b> : suis cet ordre</summary><p class="mut" style="margin:8px 0 4px">Suis cet ordre : chaque sommet prépare le suivant. Le niveau est calculé à partir de :</p><ul class="steps"><li><b>D+</b> (1 point par 100 m)</li><li><b>Distance</b> (1 point par 2 km)</li><li><b>Altitude</b> du sommet au-dessus de 1 500 m (1 point par 200 m)</li><li><b>Technicité</b> d’après les topos (0 à 7,5 points : raide, éboulis, névés, crampons…)</li><li><b>Itinérance</b> : D+ et distance pris par étape, + 4 points par jour supplémentaire</li></ul><p class="mut" style="margin:4px 0 0">« Prochaine ascension » et les conseils suivent aussi cet ordre (sauf si tu as mis une date prévue). Le numéro de chaque sommet est son rang de difficulté.</p></details>`; }
 function renderObj(){ try{ JEU.render(); }catch(e){ console.warn('bandeau',e); } renderObjSort(); const N=OBJECTIFS.length;
   $('objList').innerHTML=objOrder().map(o=>{ const st=objState(o.n), R=diffRank(o.n), D=diffScore(o);
     return `<div class="card">${photoHTML(o,"sp-card")}<div class="sumlink" data-sum="${o.n}" role="button" tabindex="0" aria-label="Fiche détaillée : ${esc(o.sommet)}"><div class="row" style="justify-content:space-between;gap:6px;flex-wrap:nowrap"><span class="dlv" title="Objectif ${R} sur ${N} (rang de difficulté)">${R}</span><h3 style="margin:0;flex:1;min-width:0">${esc(o.sommet)}<span class="go">fiche ›</span></h3>${o.altSom>=2500?'<span class="alt">⚠️ altitude</span>':''}${o.multi?'<span class="tag">'+o.multi.jours+' jours</span>':''}</div>
     <div class="small">${esc(o.iti)}<br><span class="mut">Départ :</span> ${esc(o.depart)}</div>
     <div class="small dwhy"><span class="dtag d${Math.min(4,Math.floor(D.s/10))}">Niveau ${R}/${N} · ${diffLabel(D.s)}</span> <span class="mut">${esc(diffWhy(o))}</span></div>
     <div class="kpis" style="margin:8px 0">
-      <div class="kpi"><b>${f(o.altDep,0)} m</b><small>alt. départ</small></div><div class="kpi"><b>${f(o.altSom,0)} m</b><small>alt. sommet</small></div><div class="kpi"><b>≈ ${f(o.dplus,0)} m</b><small>D+ estimé</small></div>
+      <div class="kpi"><b>${f(o.altDep,0)} m</b><small>alt. départ</small></div><div class="kpi"><b>${f(o.altSom,0)} m</b><small>alt. sommet</small></div><div class="kpi"><b>≈ ${f(o.dplus,0)} m</b><small>${o.multi?'D+ cumulé':'D+ estimé'}</small></div>
       <div class="kpi"><b>≈ ${f(o.dist,1)} km</b><small>distance</small></div><div class="kpi" style="grid-column:span 2"><b style="font-size:13.5px">${esc(o.duree)}</b><small>durée estimée</small></div></div></div>
     <div class="small"><span class="mut">Difficulté :</span> ${esc(o.diff)} · <span class="mut">Confiance :</span> ${esc(o.conf)}</div>
     <div class="small mut" style="margin:3px 0 8px">${esc(o.note)}</div>${(CLOSURES[o.n]||[]).filter(c=>c.to>=todayISO()).map(c=>closureCardHTML(c)).join('')}
     ${ASC.mini(o)}
     <div class="grid">
       <div><label>Statut</label><select data-obj="${o.n}" data-k="statut" aria-label="Statut – ${esc(o.sommet)}">${STATUTS.map(x=>`<option${x===st.statut?' selected':''}>${x}</option>`).join('')}</select></div>
-      <div><label>Date prévue</label><input type="date" data-obj="${o.n}" data-k="datePrevue" value="${st.datePrevue}" aria-label="Date prévue – ${esc(o.sommet)}"></div>
-      <div><label>Date réalisée</label><input type="date" data-obj="${o.n}" data-k="dateRealisee" value="${st.dateRealisee}" aria-label="Date réalisée – ${esc(o.sommet)}"></div></div>
+      <div><label>Date prévue</label><input type="date" data-obj="${o.n}" data-k="datePrevue" value="${esc(isoOrEmpty(st.datePrevue))}" aria-label="Date prévue – ${esc(o.sommet)}"></div>
+      <div><label>Date réalisée</label><input type="date" data-obj="${o.n}" data-k="dateRealisee" value="${esc(isoOrEmpty(st.dateRealisee))}" aria-label="Date réalisée – ${esc(o.sommet)}"></div></div>
     <div class="row" style="margin-top:10px;justify-content:space-between"><details class="small"><summary>Sources</summary>${o.src.map(([t,u])=>`<div><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></div>`).join('')}</details><button class="btn sm sec" data-sum="${o.n}">Fiche détaillée ›</button></div></div>`; }).join('');
 }
 
@@ -1797,7 +1811,7 @@ function planHTML(o){ const P=planStatus(o), R=readiness(o,trainStats(new Date()
   return `<div class="card" id="planCard"><div class="row" style="justify-content:space-between"><h3 style="margin:0">🏋️ Plan pour ce sommet</h3><span class="tag">${P.done}/${P.items.length}</span></div>
   <div class="small mut">Cibles tirées du sommet : ${f(M?M.dpJ:o.dplus,0)} m D+ · ${f(M?o.dist/M.jours:o.dist,1)} km · ≈ ${fmtH(M?M.hJ:o.h)}${M?' par jour':''}</div>
   <div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="${P.items.length}" aria-valuenow="${P.done}" aria-label="Plan d’entraînement"><i style="width:${Math.round(P.pct*100)}%"></i></div>
-  ${P.items.map(x=>`<button type="button" class="ptk${x.ok?' ok':''}${x.auto?' auto':''}" data-plan="${x.k}" aria-pressed="${x.ok}"><i aria-hidden="true">${x.ok?'✓':''}</i><span><b>${esc(x.t)}</b><small>${esc(x.d)}${x.auto?` · <em>fait le ${dFR(x.auto.date)}${x.day?' (journée)':' (séance)'}</em>`:x.man?' · coché à la main':''}</small></span></button>`).join('')}
+  ${P.items.map(x=>`<button type="button" class="ptk${x.ok?' ok':''}${x.auto?' auto':''}" data-plan="${x.k}" aria-pressed="${x.ok}"><i aria-hidden="true">${x.ok?'✓':''}</i><span><b>${esc(x.t)}</b><small>${esc(x.d)}${x.auto?` · <em>fait le ${dFR(x.auto.date)}${x.day?' (journée)':' (séance)'}${x.k==='p4'&&x.auto.dmEst?' · D− estimé':''}</em>`:x.man?' · coché à la main':''}</small></span></button>`).join('')}
   <div class="small" style="margin-top:8px">Le plan compte pour 30 % de la préparation : <b>${Math.round(Math.min(1,R.r)*100)} %</b> aujourd’hui. Les séances d’un même jour s’additionnent pour le D+ et la durée ; une cible atteinte coche la case toute seule.</div></div>`; }
 function planClick(e){ const b=e.target.closest('[data-plan]'); if(!b||!curSum) return; const o=OBJECTIFS.find(x=>x.n===curSum), x=planStatus(o).items.find(i=>i.k===b.dataset.plan); if(!x) return;
   if(x.auto){ toast('Déjà validé le '+dFR(x.auto.date)); return; }
@@ -1864,8 +1878,8 @@ function jjRender(){ const el=$('jjMode'); if(!el||el.hidden) return; const s=jj
     <a class="btn sec jjbig jj112" href="tel:112">📞 Secours 112</a>
     <p class="small mut" style="text-align:center">Le partage ouvre le menu du téléphone (SMS, messagerie…) avec un lien geo: et OpenStreetMap ; rien ne passe par un serveur.</p></div>`; }
 function jjOpen(n){ let s=jjState(); if(!s||s.n!==+n) s={n:+n,start:null,sum:null,adj:0,bag:{}}; jjSave(s); const el=$('jjMode'); const was=!(el.hidden); el.hidden=false; document.body.classList.add('jj-on');
-  jjRender(); el.focus(); clearInterval(jjOpen._t); jjOpen._t=setInterval(jjTick,15000); jjWx(+n); if(!was&&!jjOpen.skipPop) try{ history.pushState({jj:1},''); }catch(e){} } // v38 : minuteur seul ; v39 : entrée d’historique
-function jjClose(fromPop){ const el=$('jjMode'); if(!el||el.hidden) return; el.hidden=true; document.body.classList.remove('jj-on'); clearInterval(jjOpen._t);
+  jjRender(); el.focus(); if(!was) TRAP.on(el); clearInterval(jjOpen._t); jjOpen._t=setInterval(jjTick,15000); jjWx(+n); if(!was&&!jjOpen.skipPop) try{ history.pushState({jj:1},''); }catch(e){} } // v38 : minuteur seul ; v39 : entrée d’historique
+function jjClose(fromPop){ const el=$('jjMode'); if(!el||el.hidden) return; TRAP.off(el); el.hidden=true; document.body.classList.remove('jj-on'); clearInterval(jjOpen._t);
   if(!fromPop&&!jjOpen.skipPop&&history.state&&history.state.jj){ try{ jjOpen.skipPop=true; history.back(); }catch(e){ jjOpen.skipPop=false; } } }
 async function jjWx(n){ jjWx.fail=false; if(navigator.onLine===false) return; const c=wxCache(n,true); if(c&&Date.now()-c.fetchedAt<20*60e3) return;
   const o=OBJECTIFS.find(x=>x.n===+n), I=OBJ_INFO[+n]; if(!o||!I||!I.sum) return;
@@ -1897,7 +1911,7 @@ function renderPrep(){
   const [A,B]=readinessWindow(); const st=trainStats(new Date());
   $('prepWin').innerHTML=`Du ${dFR(A)} au ${dFR(B)} : ${nSes(st.n28)} · D+ total ${f(st.dp28,0)} m · D+ hebdo moyen <b>${f(st.wk,0)} m</b> · plus grosse journée <b>${f(st.maxD,0)} m</b>${st.best?' ('+dFR(st.best.date)+')':''} · plus longue journée <b>${fmtH(st.longest/3600)}</b> · meilleure journée <b>${f(st.maxKm,1)} km</b>${st.bestKm?' ('+dFR(st.bestKm.date)+')':''}`;
   $('prepList').innerHTML=OBJ_BY_DIFF.map(o=>{ const R=readiness(o,st), st2=objState(o.n);
-    return `<div class="card"><div class="sumlink" data-sum="${o.n}" role="button" tabindex="0"><div class="prep">${ringSVG(R.r,78)}
+    return `<div class="card"><div class="sumlink" data-sum="${o.n}" role="button" tabindex="0" aria-label="Fiche ${esc(o.sommet)}"><div class="prep">${ringSVG(R.r,78)}
     <div style="flex:1;min-width:0"><h3 style="margin:0">${diffRank(o.n)}. ${esc(o.sommet)}<span class="go">fiche ›</span></h3><div class="small mut">Niveau ${diffRank(o.n)}/${OBJECTIFS.length} · ${esc(o.iti)}</div><div class="small mut">D+ cible ≈ ${f(R.T,0)} m${o.multi?' / étape':''} · sommet ${f(o.altSom,0)} m · ${fmtH(R.H)}${o.multi?' / jour':''}</div></div></div>
     ${barsHTML(R)}
     <div class="small mut" style="margin-top:4px">${f(st.maxD,0)} / ${f(0.65*R.T,0)} m · ${f(st.wk,0)} / ${f(o.multi?1.5*R.T:R.T,0)} m/sem · ${fmtH(st.longest/3600)} / ${fmtH(0.6*R.H)} · ${st.n28} / 12 séances</div>
@@ -1947,10 +1961,10 @@ function renderEquip(){
   $('eqList').innerHTML=DB.equip.map(c=>{ const st=c.items.reduce((t,i)=>t+(i.price||0),0); const done=c.items.filter(i=>i.bought).length; const cw=catWeight(c);
     return `<div class="card" data-cat="${esc(c.id)}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(c.name)} <span class="small mut">${done}/${c.items.length}${st?' · '+f(st,2)+' €':''}${cw.w?' · 🎒 '+fmtW(cw.w):''}${cw.miss?' · ⚠ '+cw.miss+' sans poids':''}</span></h3>
       <div><button class="iconbtn" data-act="rencat" aria-label="Renommer la catégorie">✏️</button><button class="iconbtn" data-act="delcat" aria-label="Supprimer la catégorie">🗑️</button></div></div>
-      ${c.items.map(i=>{ const u=i.url?safeUrl(i.url):null; return `<div class="eq${i.bought?' done':''}" data-item="${esc(i.id)}"><input type="checkbox" data-act="tog" ${i.bought?'checked':''} aria-label="Acheté">
+      ${c.items.map(i=>{ const u=i.url?safeUrl(i.url):null; return `<div class="eq${i.bought?' done':''}" data-item="${esc(i.id)}"><input type="checkbox" data-act="tog" ${i.bought?'checked':''} aria-label="${esc('Acheté : '+i.name)}">
         <div class="nm"><b>${esc(i.name)}</b>${i.note?`<div class="small mut">${esc(i.note)}</div>`:''}${u?`<div><a class="eq-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">🔗 Voir / acheter</a></div>`:''}</div>
         ${i.wg?`<span class="pr">⚖️ ${fmtW(i.wg)}</span>`:''}<span class="pr">${i.price!=null?f(i.price,2)+' €':''}</span>
-        <button class="iconbtn" data-act="edit" aria-label="Modifier">✏️</button><button class="iconbtn" data-act="del" aria-label="Supprimer">🗑️</button></div>`; }).join('')}
+        <button class="iconbtn" data-act="edit" aria-label="${esc('Modifier : '+i.name)}">✏️</button><button class="iconbtn" data-act="del" aria-label="${esc('Supprimer : '+i.name)}">🗑️</button></div>`; }).join('')}
       <div class="row" style="margin-top:8px"><input data-new="name" placeholder="Nouvel article" style="flex:2;min-width:140px"><input data-new="price" placeholder="Prix €" inputmode="decimal" style="flex:1;min-width:80px"><input data-new="wg" placeholder="Poids g" inputmode="numeric" style="flex:1;min-width:80px"><input data-new="url" placeholder="Lien https://… (optionnel)" inputmode="url" style="flex:2;min-width:160px"><button class="btn sm" data-act="add">Ajouter</button></div></div>`; }).join('') || '<div class="card mut">Aucune catégorie.</div>';
 }
 function equipClick(e){
@@ -1960,13 +1974,15 @@ function equipClick(e){
   if(act==='tog'){ it.bought=b.checked; it.updatedAt=now; }
   else if(act==='del'){ if(!confirm('Supprimer « '+it.name+' » ?')) return; c.items=c.items.filter(i=>i.id!==iid); DB.tomb.i[iid]=now; save(); renderEquip();
     toastUndo('« '+it.name+' » supprimé',()=>{ const cc=DB.equip.find(x=>x.id===cid); if(cc) undoDelete('i',cc.items,it); else toast('Catégorie supprimée entre-temps'); }); return; }
-  else if(act==='edit'){ const n=prompt('Nom de l’article',it.name); if(n===null) return;
-    const no=prompt('Note (optionnelle)',it.note||''); if(no===null) return;
-    const p=prompt('Prix en € (vide = aucun)',it.price!=null?String(it.price).replace('.',','):''); if(p===null) return;
-    const pw=prompt('Poids en grammes (vide = aucun, ex. 450)',it.wg!=null?String(it.wg):''); if(pw===null) return;
-    const lu=prompt('Lien internet pour l’acheter (https://…, vide = aucun)',it.url||''); if(lu===null) return;
-    const x=num(p.replace(/€/g,'')); if(x!=null&&(isNaN(x)||x<0)){ alert('Prix invalide'); return; }
-    const wv=num(pw.replace(/g/gi,'')); if(wv!=null&&(isNaN(wv)||wv<=0||wv>100000)){ alert('Poids invalide : nombre de grammes attendu (ex. 450).'); return; }
+  else if(act==='edit'){ if(row.querySelector('[data-edit-form]')) return;
+    const box=document.createElement('div'); box.className='eqedit'; box.dataset.editForm='1';
+    box.innerHTML=`<label class="full">Nom<input data-ed="name" value="${esc(it.name)}"></label><label class="full">Note<input data-ed="note" value="${esc(it.note||'')}"></label><label>Prix €<input data-ed="price" inputmode="decimal" value="${esc(it.price!=null?String(it.price).replace('.',','):'')}"></label><label>Poids g<input data-ed="wg" inputmode="numeric" value="${esc(it.wg!=null?String(it.wg):'')}"></label><label class="full">Lien<input data-ed="url" inputmode="url" value="${esc(it.url||'')}" placeholder="https://"></label><div class="row full"><button type="button" class="btn sm" data-act="saveedit">Enregistrer</button><button type="button" class="btn sm sec" data-act="canceledit">Annuler</button></div>`;
+    row.appendChild(box); const nf=box.querySelector('[data-ed=name]'); if(nf) nf.focus(); return; }
+  else if(act==='canceledit'){ renderEquip(); return; }
+  else if(act==='saveedit'){ const q=k=>((row.querySelector('[data-ed="'+k+'"]')||{}).value||'');
+    const n=q('name'), no=q('note'), p=q('price'), pw=q('wg'), lu=q('url');
+    const x=num(String(p).replace(/€/g,'')); if(x!=null&&(isNaN(x)||x<0)){ alert('Prix invalide'); return; }
+    const wv=num(String(pw).replace(/g/gi,'')); if(wv!=null&&(isNaN(wv)||wv<=0||wv>100000)){ alert('Poids invalide : nombre de grammes attendu (ex. 450).'); return; }
     const u=safeUrl(lu); if(u===null){ alert('Lien invalide : adresse http(s) attendue, par exemple https://…'); return; }
     if(n.trim()) it.name=n.trim(); it.note=no.trim(); it.price=x; if(wv==null) delete it.wg; else it.wg=Math.round(wv); if(u) it.url=u; else delete it.url; it.updatedAt=now; }
   else if(act==='add'){ const inp=card.querySelector('[data-new=name]'); const nm=inp.value.trim(); if(!nm){ inp.focus(); return; }
@@ -2003,10 +2019,17 @@ async function gh(token,path,opt={}){
   if(r.status===422) throw new SyncError('GitHub a refusé les données'+(msg?' ('+msg+')':'')+'.',422);
   throw new SyncError('Erreur GitHub ('+r.status+(msg?' : '+msg:'')+'). Réessaie plus tard.',r.status);
 }
+function gistIsPublic(g){ return !!(g&&(g.public===true||g.public==='true')); }
+function refusePublicGist(g){ if(!gistIsPublic(g)) return; const e=new SyncError('Ce gist est public : les séances, le poids et les traces seraient accessibles à qui a le lien. Repasse-le en secret sur GitHub avant de synchroniser. Rien n’a été envoyé.'); e.code='gist-public'; throw e; }
 async function findGist(token){
-  for(let p=1;p<=10;p++){ const list=await gh(token,'/gists?per_page=100&page='+p);
-    const g=(list||[]).find(x=>x.files&&x.files[GIST_FILE]); if(g) return g; if(!list||list.length<100) return null; }
-  return null;
+  const hits=[];
+  for(let p=1;p<=30;p++){ const list=await gh(token,'/gists?per_page=100&page='+p);
+    if(!Array.isArray(list)||!list.length) break;
+    for(const x of list) if(x&&x.files&&x.files[GIST_FILE]) hits.push(x);
+    if(list.length<100) break;
+    if(p===30){ const e=new SyncError('Trop de gists sur ce compte pour retrouver le fichier automatiquement (plus de 3 000). Aucun nouveau gist n’a été créé.'); e.code='gist-multi'; throw e; } }
+  if(hits.length>1){ const e=new SyncError('Plusieurs gists contiennent « '+GIST_FILE+' » ('+hits.length+'). La synchro ne choisit pas à ta place et n’en crée pas un nouveau. Garde un seul gist de ce nom, puis réessaie.'); e.code='gist-multi'; throw e; }
+  return hits[0]||null;
 }
 async function readGistFile(gist){ const f=gist.files&&gist.files[GIST_FILE]; if(!f) return null;
   if(f.truncated&&f.raw_url){ try{ return await (await fetch(f.raw_url,{cache:'no-store'})).text(); }catch(e){ throw new SyncError('Impossible de télécharger le fichier du gist.'); } } // sans jeton
@@ -2043,6 +2066,7 @@ async function syncNow(opts={}){
     let gist=null;
     if(c.gistId){ try{ gist=await gh(c.token,'/gists/'+encodeURIComponent(c.gistId)); }catch(e){ if(e.status!==404) throw e; c.gistId=''; } }
     if(!gist){ const g=await findGist(c.token); if(g) gist=await gh(c.token,'/gists/'+encodeURIComponent(g.id)); }
+    if(gist) refusePublicGist(gist);
     let remote=null, gistTxt=null;
     if(gist){ const txt=await readGistFile(gist); gistTxt=txt;
       if(txt){ try{ remote=JSON.parse(txt); }catch(e){ throw new SyncError('Le fichier du gist est illisible (JSON invalide).'); }
@@ -2116,14 +2140,14 @@ function initSyncBadge(){ const b=$('syncBadge'); if(!b) return;
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('syncPanel').hidden){ spOpen(false); b.focus(); } });
   $('spSync').addEventListener('click',async()=>{ await syncNow(); renderSync(); sbUpdate(); });
   $('spSettings').addEventListener('click',()=>goData('syncCard')); $('spRestore').addEventListener('click',()=>goData('snapCard'));
-  addEventListener('online',sbUpdate); addEventListener('offline',sbUpdate); setInterval(sbUpdate,30e3);
+  addEventListener('online',sbUpdate); addEventListener('offline',sbUpdate); setInterval(()=>{ if(document.visibilityState==='visible') sbUpdate(); },30e3);
   if(!localStorage.getItem(SB_KEY)&&syncCfg().lastSync){ /* première ouverture en v28 : pas de référence, on la crée à la prochaine synchro */ }
   sbUpdate(); }
 function fmtDT(t){ const d=new Date(t); return dFR(toISO(d))+' à '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function setSyncStatus(msg,cls){ const el=$('syncMsg'); if(el){ el.textContent=msg||''; el.className='small '+(cls||'mut'); } }
 function renderSync(){ const c=syncCfg();
-  $('syncLast').textContent=c.lastSync?('Dernière synchronisation : '+fmtDT(c.lastSync)+(c.lastSum?' — '+c.lastSum:'')):'Jamais synchronisé sur cet appareil.';
-  $('syncTokenState').textContent=c.token?('Jeton enregistré ('+c.token.slice(0,7)+'…'+c.token.slice(-4)+')'):'Aucun jeton enregistré.';
+  $('syncLast').textContent=c.lastSync?('Dernière synchronisation : '+dtParis(c.lastSync)+' (heure de Paris)'+(c.lastSum?' — '+c.lastSum:'')):'Jamais synchronisé sur cet appareil.';
+  $('syncTokenState').textContent=c.token?'Jeton enregistré sur cet appareil.':'Aucun jeton enregistré.';
   $('syncAuto').checked=!!c.auto;
   $('syncGist').innerHTML=c.gistId?('Gist : <a href="https://gist.github.com/'+encodeURIComponent(c.gistId)+'" target="_blank" rel="noopener">'+esc(c.gistId.slice(0,10))+'…</a>'):'';
 }
@@ -2169,8 +2193,8 @@ function impPrep(o){ const d=Object.assign({version:1,objectifs:{}},JSON.parse(J
 function openImpChoice(o){ const dl=$('impDlg'); syncPaused=true; clearTimeout(syncTimer);
   const cnt=d=>nSes(d.sessions.length)+(d.weights?', '+d.weights.length+' pesée'+(d.weights.length>1?'s':'') :'')+(d.daily&&d.daily.length?', '+d.daily.length+' jour'+(d.daily.length>1?'s':'')+' d’activité':'');
   $('impDlgTxt').innerHTML=`Fichier : <b>${esc(cnt(o))}</b><br>Cet appareil : <b>${esc(cnt(DB))}</b>`;
-  dl._o=o; dl.hidden=false; document.body.classList.add('dlg-open'); $('impMerge').focus(); }
-function closeImpChoice(){ const dl=$('impDlg'); dl.hidden=true; dl._o=null; document.body.classList.remove('dlg-open'); syncPaused=false; scheduleSync(); }
+  dl._o=o; dl.hidden=false; document.body.classList.add('dlg-open'); TRAP.on(dl,{focus:$('impMerge')}); }
+function closeImpChoice(){ const dl=$('impDlg'); TRAP.off(dl); dl.hidden=true; dl._o=null; document.body.classList.remove('dlg-open'); syncPaused=false; scheduleSync(); }
 function importMerge(o){ snapshot('avant import JSON (fusion)',true); const before=JSON.parse(JSON.stringify(DB));
   DB=mergeDB(DB,impPrep(o)); normalizeDB(DB); dedupeBivouac(DB); dedupeRef(DB); ensureRoadtrip(DB); save(); renderAll();
   const t=diffText(syncDiff(before,DB)); toast('Fusion réussie'+(t?' : '+t:' : rien de nouveau')); return t; }
@@ -2185,7 +2209,7 @@ async function importReplace(o){
   if(c.token&&navigator.onLine!==false){ try{ let gist=null;
     if(c.gistId){ try{ gist=await gh(c.token,'/gists/'+encodeURIComponent(c.gistId)); }catch(e){ if(e.status!==404) throw e; c.gistId=''; } }
     if(!gist){ const g=await findGist(c.token); if(g){ gist=await gh(c.token,'/gists/'+encodeURIComponent(g.id)); c.gistId=g.id; saveSyncCfg(Object.assign(syncCfg(),{gistId:g.id})); } }
-    if(gist){ const t=await readGistFile(gist); if(t){ const r=JSON.parse(t); if(validImport(r)){ remote=r; gistRead=true; } } } }catch(e){} }
+    if(gist){ refusePublicGist(gist); const t=await readGistFile(gist); if(t){ const r=JSON.parse(t); if(validImport(r)){ remote=r; gistRead=true; } } } }catch(e){ if(e instanceof SyncError&&(e.code==='gist-public'||e.code==='gist-multi')){ alert(e.message); toast('Remplacement annulé'); return false; } } }
   if(c.token&&!gistRead){ // v39 : hors-ligne / erreur → remplacement local uniquement, annoncé
     if(!confirm('Impossible de lire le gist (hors-ligne ou erreur). Remplacer seulement sur cet appareil ?\nLe gist ne sera pas mis à jour maintenant ; une prochaine synchro fusionnera (sans effacer ce qui n’est que dans le gist).')){ toast('Remplacement annulé'); return false; } }
   const N=impPrep(o), now=Date.now(), T=now+1; const tomb=newTomb();
@@ -2410,7 +2434,7 @@ function trainingAdviceHTML(){ const A=trainingAdvice(); if(!A.lines.length&&!A.
   <div class="small mut" style="margin-top:8px">Calculé sur tes séances et ton activité quotidienne enregistrées (rien n’est envoyé). Estimation indicative : écoute tes sensations.</div></div>`; }
 function adviceCard(A, opts={}){
   const {o,R,st,S,when}=A; const n=opts.compact?2:8;
-  const gapsH=A.gaps.length? `<div class="adv-sec"><h3>🎒 Matériel à compléter (${A.gaps.length})</h4>${A.gaps.slice(0,opts.compact?3:12).map(g=>`<div class="gap ${g.st}"><span>${esc(g.l)}</span><em>${g.st==='buy'?'à acheter':'absent de ta liste'}</em></div>`).join('')}${opts.compact&&A.gaps.length>3?`<div class="small mut">+ ${A.gaps.length-3} autre(s)</div>`:''}</div>` : `<div class="adv-sec"><h3>🎒 Matériel</h3><div class="small green">Tout le matériel conseillé est coché dans ta liste ✔</div></div>`;
+  const gapsH=A.gaps.length? `<div class="adv-sec"><h3>🎒 Matériel à compléter (${A.gaps.length})</h3>${A.gaps.slice(0,opts.compact?3:12).map(g=>`<div class="gap ${g.st}"><span>${esc(g.l)}</span><em>${g.st==='buy'?'à acheter':'absent de ta liste'}</em></div>`).join('')}${opts.compact&&A.gaps.length>3?`<div class="small mut">+ ${A.gaps.length-3} autre(s)</div>`:''}</div>` : `<div class="adv-sec"><h3>🎒 Matériel</h3><div class="small green">Tout le matériel conseillé est coché dans ta liste ✔</div></div>`;
   return `<div class="card hero-card adv">
     <div class="row" style="justify-content:space-between"><div class="eyebrow2">Prochaine ascension</div><span class="tag">${rLabel(R.r)}</span></div>
     <div class="prep" style="margin-top:6px"${opts.compact?` data-sum="${o.n}" role="button" tabindex="0" aria-label="Fiche ${esc(o.sommet)}"`:''}>${ringSVG(R.r,opts.compact?78:124)}
@@ -2575,7 +2599,7 @@ function dayJRender(n){ const el=$('sumDayJ'); if(!el||curSum!==+n) return; cons
   const fh=x=>{ const m=Math.round(x*60); return String(Math.floor(m/60)).padStart(2,'0')+'h'+String(m%60).padStart(2,'0'); };
   const dep=limit-h-0.5, rise=sun?hourP(sun.rise):6, depTxt=dep<rise-1? 'avant '+fh(rise)+' (frontale) — ou raccourcis la sortie' : 'au plus tard '+fh(dep);
   const ic=c=>c==null?'·':c>=95?'⛈️':c>=71&&c<=86&&!(c>=80&&c<=82)?'❄️':c>=51?'🌧️':c===45||c===48?'🌫️':c>=3?'☁️':c>=1?'⛅':'☀️';
-  const strip=H? `<div class="hstrip" data-noswipe>${H.filter(x=>x[0]>=6&&x[0]<=20).map(x=>`<div class="${x[2]>=95?'st':''}"><small>${x[0]}h</small><b>${ic(x[2])}</b><small>${x[1]!=null?f(x[1],0)+'°':''}</small><small class="mut">${x[3]!=null?x[3]+'%':''}</small></div>`).join('')}</div>` : '';
+  const strip=H? `<div class="hstrip" data-noswipe tabindex="0" role="region" aria-label="Météo heure par heure, défilement horizontal">${H.filter(x=>x[0]>=6&&x[0]<=20).map(x=>`<div class="${x[2]>=95?'st':''}"><small>${x[0]}h</small><b>${ic(x[2])}</b><small>${x[1]!=null?f(x[1],0)+'°':''}</small><small class="mut">${x[3]!=null?x[3]+'%':''}</small></div>`).join('')}</div>` : '';
   const g=gearStatus(o.n), miss=g.filter(x=>x.st!=='ok'), G=sanGpx(st.gpx), M=offMeta(n);
   el.innerHTML=`<div class="kv"><b>Date</b><span>${dFR(day)}${st.datePrevue&&st.datePrevue>=T?' (date prévue)':' (demain — fixe une date prévue pour l’adapter)'}</span>
    ${sun?`<b>Soleil</b><span>🌅 ${hhmm(sun.rise)} · 🌇 ${hhmm(sun.set)} (au départ)</span>`:''}
@@ -2586,7 +2610,7 @@ function dayJRender(n){ const el=$('sumDayJ'); if(!el||curSum!==+n) return; cons
    <b>Hors-ligne</b><span>${M?`préparé le ${esc(fmtDT(M.t))} · ${M.tiles}/${M.total} tuiles de carte (zoom ${TILE_ZMIN}–${M.zmax})${M.wx?' · météo':''}`:'pas encore préparé'}</span></div>
    ${strip?`<h4 class="h4">⏱️ Heure par heure au sommet (${dFR(day)})</h4>${strip}`:''}
    <div class="row" style="margin-top:10px"><button class="btn sec sm" type="button" id="offPrep" data-offprep>📥 Préparer hors-ligne</button><span class="small mut" id="offMsg"></span></div>
-   <p class="small mut" style="margin-top:6px">Télécharge la météo, la carte de la zone (au plus ${TILE_MAX} tuiles OpenStreetMap, zoom ≤ ${TILE_ZMAX}, à la demande uniquement) et le moteur de carte, pour consulter cette fiche sans réseau. Indicatif : vérifie le bulletin montagne la veille.</p>`; }
+   <p class="small mut" style="margin-top:6px">Télécharge la météo, la carte de la zone (au plus ${TILE_MAX} tuiles OpenStreetMap, zoom ≤ ${TILE_ZMAX}, à la demande uniquement) et le moteur de carte, pour consulter cette fiche sans réseau. Indicatif : vérifie le bulletin montagne la veille. L’heure de soleil suppose un horizon dégagé : en fond de vallée, le soleil disparaît plus tôt, avance le départ.</p>`; }
 function uncMark(t){ return esc(t).replace(/⚠︎|⚠️?/g,'<span class="unc" title="Information incertaine : à vérifier">⚠︎</span>'); }
 /* v28 : bloc Sécurité en tête de fiche — options de repli tirées des itinéraires, variantes et refuges déjà documentés */
 const REPLI={
@@ -2729,7 +2753,7 @@ function renderPoids(){
   h+=`<div class="card"><h3>Évolution du poids (kg) — ${userChartWeeks()} dernières semaines</h3><div class="chart" id="chWt"></div>${L.length<2?'<p class="small mut">Le graphique se remplira avec les prochaines pesées.</p>':''}<p class="small mut">Touche le graphique ou déplace le curseur pour le détail d’une pesée. Période réglable dans Données → Préférences.</p></div>
    <div class="card"><h3>Graisse et muscle (%)</h3><div class="chart" id="chWc"></div></div>`;
   // Tableau des écarts
-  h+=`<div class="card"><h3>Toutes les mesures</h3><div class="scroll"><table class="tbl"><tr><th>Mesure</th><th>Actuel</th>${p?'<th>Δ préc.</th><th>Δ 30 j</th><th>Δ début</th>':''}</tr>${WF.filter(([k])=>c[k]!=null).map(([k,l,u,d])=>`<tr><td>${l}</td><td>${SIGNED_W.has(k)&&c[k]>0?'+':''}${f(c[k],d)}${u?' '+u:''}</td>${p?`<td>${deltaHTML(wDelta(c,p,k),k)}</td><td>${p30&&p30!==c?deltaHTML(wDelta(c,p30,k),k):'–'}</td><td>${first!==c?deltaHTML(wDelta(c,first,k),k):'–'}</td>`:''}</tr>`).join('')}</table></div>
+  h+=`<div class="card"><h3>Toutes les mesures</h3><div class="scroll" tabindex="0" aria-label="Mesures de composition, défilement horizontal"><table class="tbl"><tr><th>Mesure</th><th>Actuel</th>${p?'<th>Δ préc.</th><th>Δ 30 j</th><th>Δ début</th>':''}</tr>${WF.filter(([k])=>c[k]!=null).map(([k,l,u,d])=>`<tr><td>${l}</td><td>${SIGNED_W.has(k)&&c[k]>0?'+':''}${f(c[k],d)}${u?' '+u:''}</td>${p?`<td>${deltaHTML(wDelta(c,p,k),k)}</td><td>${p30&&p30!==c?deltaHTML(wDelta(c,p30,k),k):'–'}</td><td>${first!==c?deltaHTML(wDelta(c,first,k),k):'–'}</td>`:''}</tr>`).join('')}</table></div>
    <p class="small mut" style="margin:8px 0 0">Valeurs estimées par la balance (impédancemétrie) : indicatives, à comparer dans les mêmes conditions (matin, à jeun). Vert = évolution favorable.</p></div>`;
   // Historique
   h+=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:4px"><h3 style="margin:0">Historique (${L.length})</h3><div class="row"><button class="btn sm sec" data-w-new>＋ Saisir</button><button class="btn sm" data-imp-open>📷 Importer</button></div></div>
@@ -2774,7 +2798,7 @@ function dedupeRef(db){ let ch=false; const now=Date.now();
     if(!o.lieu&&r.lieu) o.lieu=r.lieu; o.ref=true; if(r.objs&&!o.objs) o.objs=r.objs; for(const k of Object.keys(r)) if(o[k]==null&&r[k]!=null) o[k]=r[k]; o.updatedAt=now; ch=true; }
   return ch; }
 function refTableHTML(){ const L=DB.sessions.filter(isOutdoorHike).sort(byDateDesc); if(!L.length) return '';
-  return `<div class="card"><h3>⛰️ Sorties en montagne (référence)</h3><div class="scroll"><table class="tbl"><tr><th>Date</th><th style="text-align:left">Lieu</th><th>km</th><th>D+ m</th><th>Durée</th><th>FC moy/max</th><th>km/h</th><th>m/h</th><th>Alt. max</th></tr>${L.map(s=>`<tr><td>${dFR(s.date)}</td><td style="text-align:left;white-space:normal;min-width:96px" title="${esc(s.lieu||'')}">${esc((s.lieu||s.type).split(' – ')[0])}</td><td>${f(s.dist,2)}</td><td>${f(s.dplus,0)}</td><td>${fmtDur(s.dur)}</td><td>${s.bpm?esc(s.bpm+(s.bpmMax?' / '+s.bpmMax:'')):'–'}</td><td>${f(speed(s),1)}</td><td>${s.dplus>0?f(vasc(s),0):'–'}</td><td>${f(s.altMax,0)}</td></tr>`).join('')}</table></div>
+  return `<div class="card"><h3>⛰️ Sorties en montagne (référence)</h3><div class="scroll" tabindex="0" aria-label="Sorties de référence, défilement horizontal"><table class="tbl"><tr><th>Date</th><th style="text-align:left">Lieu</th><th>km</th><th>D+ m</th><th>Durée</th><th>FC moy/max</th><th>km/h</th><th>m/h</th><th>Alt. max</th></tr>${L.map(s=>`<tr><td>${dFR(s.date)}</td><td style="text-align:left;white-space:normal;min-width:96px" title="${esc(s.lieu||'')}">${esc((s.lieu||s.type).split(' – ')[0])}</td><td>${f(s.dist,2)}</td><td>${f(s.dplus,0)}</td><td>${fmtDur(s.dur)}</td><td>${s.bpm?esc(s.bpm+(s.bpmMax?' / '+s.bpmMax:'')):'–'}</td><td>${f(speed(s),1)}</td><td>${s.dplus>0?f(vasc(s),0):'–'}</td><td>${f(s.altMax,0)}</td></tr>`).join('')}</table></div>
   <div class="small mut" style="margin-top:6px">Repères pour comparer tes séances d’entraînement à de vraies sorties en terrain montagneux (vitesse et m/h incluent les pauses).</div></div>`; }
 /* ---------- Activité quotidienne (carte « Statistiques » Mi Fitness, une entrée par jour) ---------- */
 const DAILY_F=[['pas','Pas','pas'],['kcal','Calories','kcal'],['actMin','Durée de l’activité','min'],['pausesActives','Pauses actives','coups']];
@@ -2849,7 +2873,7 @@ function renderDaily(){ const box=$('evoD'); if(!box) return; const S=dailyStats
     <div class="card"><h3>Moyennes hebdomadaires : pas/jour (colonnes) et kcal/jour (ligne)</h3><div class="chart" id="chD2"></div></div>
     <div class="card"><h3>Régularité (8 semaines)</h3><div class="cal"><span></span>${['L','M','M','J','V','S','D'].map(x=>`<span style="text-align:center">${x}</span>`).join('')}${cal.join('')}</div>
       <div class="legend"><span><i style="background:linear-gradient(135deg,#fb923c,#34b38a)"></i>séance</span><span><i style="background:#34b38a"></i>journée active</span><span><i style="background:rgba(124,200,234,.28)"></i>repos</span><span><i style="background:rgba(255,255,255,.05)"></i>pas de données</span></div></div>
-    <div class="card"><h3>Moyennes par semaine</h3><div class="scroll"><table class="tbl"><tr><th>Semaine</th><th>Jours</th><th>Pas/j</th><th>kcal/j</th><th>min/j</th><th>Actifs</th><th>Repos</th></tr>${wk.slice().reverse().filter(w=>w.n||w.days.some(d=>S.state(d)==='train')).map(w=>`<tr><td>S${isoWeek(parseISO(w.mon))} ${dFR(w.mon).slice(0,5)}</td><td>${w.n}</td><td>${f(w.pas,0)}</td><td>${f(w.kcal,0)}</td><td>${f(w.min,0)}</td><td>${w.days.filter(d=>/train|active/.test(S.state(d))).length}</td><td>${w.days.filter(d=>S.state(d)==='rest').length}</td></tr>`).join('')}</table></div></div>
+    <div class="card"><h3>Moyennes par semaine</h3><div class="scroll" tabindex="0" aria-label="Moyennes par semaine, défilement horizontal"><table class="tbl"><tr><th>Semaine</th><th>Jours</th><th>Pas/j</th><th>kcal/j</th><th>min/j</th><th>Actifs</th><th>Repos</th></tr>${wk.slice().reverse().filter(w=>w.n||w.days.some(d=>S.state(d)==='train')).map(w=>`<tr><td>S${isoWeek(parseISO(w.mon))} ${dFR(w.mon).slice(0,5)}</td><td>${w.n}</td><td>${f(w.pas,0)}</td><td>${f(w.kcal,0)}</td><td>${f(w.min,0)}</td><td>${w.days.filter(d=>/train|active/.test(S.state(d))).length}</td><td>${w.days.filter(d=>S.state(d)==='rest').length}</td></tr>`).join('')}</table></div></div>
     <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:4px"><h3 style="margin:0">Historique (${L.length})</h3><button class="btn sm sec" id="btnExpD2">CSV</button></div>
       ${L.slice(0,60).map((x,i)=>(i===10?'<details class="small"><summary>Journées plus anciennes ('+(Math.min(60,L.length)-10)+')</summary>':'')+`<div class="drow"><div class="nm"><b>${dayLbl(x.date)}</b> <span class="small mut">${x.date.slice(0,4)}</span><div class="small">${f(x.pas,0)} pas · ${f(x.kcal,0)} kcal · ${dayThird(x)}${S.state(x.date)==='train'?' · ⛰️ séance':''}</div></div><button class="btn sm sec" data-d-edit="${esc(x.date)}" aria-label="Modifier">✏️</button><button class="btn sm bad" data-d-del="${esc(x.date)}" aria-label="Supprimer">🗑️</button></div>`).join('')}${L.length>10?'</details>':''}
       ${L.length>60?`<div class="small mut">… ${L.length-60} journées plus anciennes (export CSV)</div>`:''}</div>`;
@@ -2874,12 +2898,13 @@ const DAYV={ P:[['7','7 j'],['28','4 sem.'],['84','12 sem.'],['182','26 sem.'],[
   open(){ if(this.open_) return; if(!(DB.daily||[]).length) return; this.open_=true; const d=$('dayDlg');
     this.render(true); d.hidden=false; document.body.classList.add('day-open'); void d.offsetWidth; d.classList.add('on');
     try{ history.pushState({day:1},''); }catch(e){}
+    TRAP.on(d,{focus:$('dayX')});
     const g=++this.gen, draw=()=>{ if(g===this.gen&&this.open_) this.drawCharts(); };
     // graphiques dessinés après l'animation d'ouverture : ouverture fluide même avec beaucoup de jours
     const box=$('dayBox'); let done=false; const fin=()=>{ if(done) return; done=true; box.removeEventListener('transitionend',fin); requestAnimationFrame(draw); };
     box.addEventListener('transitionend',fin); setTimeout(fin,matchMedia('(prefers-reduced-motion:reduce)').matches?0:380);
     setTimeout(()=>{ const x=$('dayX'); if(x) try{ x.focus({preventScroll:true}); }catch(e){} },60); },
-  close(fromPop){ if(!this.open_) return; this.open_=false; this.gen++; const d=$('dayDlg'); d.classList.remove('on'); document.body.classList.remove('day-open');
+  close(fromPop){ if(!this.open_) return; this.open_=false; this.gen++; const d=$('dayDlg'); TRAP.off(d); d.classList.remove('on'); document.body.classList.remove('day-open');
     const hide=()=>{ if(!this.open_){ d.hidden=true; $('dayBox').innerHTML=''; } };
     setTimeout(hide,matchMedia('(prefers-reduced-motion:reduce)').matches?0:360);
     if(!fromPop&&history.state&&history.state.day){ try{ history.back(); }catch(e){} }
@@ -2903,7 +2928,7 @@ const DAYV={ P:[['7','7 j'],['28','4 sem.'],['84','12 sem.'],['182','26 sem.'],[
       <div class="card"><h3 style="margin-top:0">${MM[1]} ${R.n>45?'— moyenne par semaine':'par jour'} (${per})</h3><div class="chart" id="chDV1">${first?'<div class="sk" style="height:200px;border-radius:12px"></div>':''}</div>
         <div class="small mut">${R.n>45?'Colonnes : moyenne par jour de chaque semaine ; ligne : moyenne glissante sur 4 semaines.':'Colonnes : chaque jour ; ligne : moyenne glissante sur 7 jours.'} Glisse le doigt sur le graphique pour lire chaque valeur.</div></div>
       <div class="card"><h3 style="margin-top:0">${MM[1]} : moyenne par jour de la semaine (${per})</h3><div class="chart" id="chDV2">${first?'<div class="sk" style="height:200px;border-radius:12px"></div>':''}</div></div>
-      <div class="card"><h3 style="margin-top:0">Détail par jour</h3><div class="scroll"><table class="tbl dtbl"><tr><th>Jour</th><th>Pas</th><th>kcal</th><th>min</th></tr>${rows||'<tr><td colspan="4" class="mut">Aucune donnée sur cette période</td></tr>'}</table></div>
+      <div class="card"><h3 style="margin-top:0">Détail par jour</h3><div class="scroll" tabindex="0" aria-label="Détail par jour, défilement horizontal"><table class="tbl dtbl"><tr><th>Jour</th><th>Pas</th><th>kcal</th><th>min</th></tr>${rows||'<tr><td colspan="4" class="mut">Aucune donnée sur cette période</td></tr>'}</table></div>
         <div class="small mut" style="margin-top:6px">✓ = objectif de ${f(goal,0)} pas atteint. Pour corriger une journée : Évolution › Quotidien.</div></div>`;
     this._R=R; this._P=P; this._wd=wd;
     if(!first) this.drawCharts(); },
@@ -3378,13 +3403,13 @@ const ASC={
     $('ascBox').innerHTML=`<h2 id="ascDlgT" style="margin:0 0 4px">${justDone?'Bravo pour '+esc(o.sommet)+' ! 🎉':'Ajouter une séance'}</h2>
       <p class="small mut" style="margin:0 0 6px">${justDone?'Ajoute maintenant la ou les séances enregistrées sur ta montre ; si l’ascension s’est faite en plusieurs enregistrements, ajoute-les tous, les totaux se cumulent. Tu pourras en ajouter plus tard depuis la fiche.':'Les totaux de « '+esc(o.sommet)+' » se cumulent.'}</p>
       <button class="btn" data-asc-imp="${o.n}">📷 Importer des captures Mi Fitness</button><button class="btn sec" data-asc-man="${o.n}">✏️ Saisir à la main</button><button class="btn sec" data-asc-link="${o.n}">🔗 Choisir une séance déjà enregistrée</button><button class="btn sec" data-asc-x>${justDone?'Plus tard':'Fermer'}</button>`;
-    $('ascDlg').classList.add('on'); },
+    $('ascDlg').classList.add('on'); TRAP.on($('ascDlg')); },
   pick(n){ const o=OBJECTIFS.find(x=>x.n===+n), st=objState(n), ref=st.dateRealisee||todayISO();
     const L=DB.sessions.filter(s=>+s.objN!==+n).sort((a,b)=>Math.abs(parseISO(a.date)-parseISO(ref))-Math.abs(parseISO(b.date)-parseISO(ref))||b.date.localeCompare(a.date)).slice(0,25);
     $('ascBox').innerHTML=`<h2 id="ascDlgT" style="margin:0 0 4px">Rattacher à ${esc(o.sommet)}</h2><p class="small mut" style="margin:0 0 6px">Séances les plus proches du ${dFR(ref)}. La séance reste dans ton journal, rien n’est dupliqué.</p>
       ${L.length?L.map(s=>`<div class="asc-s"><div class="nm"><b>${dFR(s.date)}</b> <span class="small mut">${esc(s.type)}${ascObj(s)?' · déjà sur '+esc(ascObj(s).sommet):''}</span><div class="small">${[s.dist!=null?f(s.dist,2)+' km':null,s.dplus!=null?f(s.dplus,0)+' m D+':null,s.dur?fmtDur(s.dur):null].filter(Boolean).join(' · ')||'–'}</div></div><button class="btn sm" data-asc-pick="${esc(s.id)}" data-n="${n}">Ajouter</button></div>`).join(''):'<div class="small mut">Aucune séance enregistrée.</div>'}
-      <button class="btn sec" data-asc-x>Fermer</button>`; $('ascDlg').classList.add('on'); },
-  closeDlg(){ $('ascDlg').classList.remove('on'); },
+      <button class="btn sec" data-asc-x>Fermer</button>`; $('ascDlg').classList.add('on'); TRAP.on($('ascDlg')); },
+  closeDlg(){ TRAP.off($('ascDlg')); $('ascDlg').classList.remove('on'); },
   refresh(){ renderAll(); },
   setObj(s,n){ const prev=s.objN==null?null:s.objN; if(n==null) delete s.objN; else s.objN=n; s.updatedAt=Date.now(); return prev; },
   click(e){ const b=e.target.closest('[data-asc-add],[data-asc-imp],[data-asc-man],[data-asc-link],[data-asc-done],[data-asc-edit],[data-asc-rm],[data-asc-pick],[data-asc-x]'); if(!b) return false; const d=b.dataset;
@@ -3631,6 +3656,7 @@ const ANA={ open_:false, id:null, list:null, last:null,
   isOpen(){ return this.open_; },
   show(html,title){ const d=$('anaDlg'), b=$('anaBox'); b.innerHTML=`<div class="ahd"><h2 id="anaT">${title}</h2><button class="xbtn" type="button" id="anaX" data-ana-x aria-label="Fermer l’analyse">✕</button></div>${html}`;
     b.scrollTop=0; if(!this.open_){ this.open_=true; this.last=document.activeElement; d.hidden=false; document.body.classList.add('ana-open'); if(!this.skipPop) try{ history.pushState({ana:1},''); }catch(e){} } // v38.1 : retour encore en cours (fermeture juste avant) → l’entrée est remise à l’arrivée du retour
+    TRAP.on(d,{focus:$('anaX')});
     setTimeout(()=>{ const x=$('anaX'); if(x) try{ x.focus({preventScroll:true}); }catch(e){} },40); },
   // analyse d’une séance (et bilan d’ascension si elle est rattachée à un objectif)
   open(id,back){ const D=anaData(id); if(!D) return false; this.id=id; this.D=D;
@@ -3642,7 +3668,7 @@ const ANA={ open_:false, id:null, list:null, last:null,
   pick(ids){ const L=ids.map(id=>DB.sessions.find(x=>x.id===id)).filter(Boolean); if(!L.length) return false; if(L.length===1){ this.list=null; return this.open(L[0].id); }
     L.sort((a,b)=>(kmEff(b)||0)-(kmEff(a)||0)||anaOrder(a,b)); this.list=L.map(x=>x.id);
     this.show(`<p class="small mut" style="margin:0 0 8px">${L.length} séances enregistrées : choisis celle à analyser (la plus exigeante en premier).</p>${L.map((x,i)=>`<button type="button" class="an-pick${i?'':' main'}" data-ana-open="${esc(x.id)}"><b>${i?'':'⭐ '}${esc(x.type)} · ${dFR(x.date)}${x.heure?' '+esc(x.heure):''}</b><small>${[anaP(x.dist)?f(x.dist,2)+' km':null,anaP(x.dplus)?f(x.dplus,0)+' m D+':null,anaP(x.dur)?fmtDur(x.dur):null,ascObj(x)?'🏁 '+esc(ascObj(x).sommet):null].filter(Boolean).join(' · ')}</small></button>`).join('')}<div class="an-foot"><button class="btn sec" type="button" data-ana-x>Fermer</button></div>`,'📊 Analyse des séances'); return true; },
-  close(fromPop){ if(!this.open_) return; this.open_=false; const d=$('anaDlg'); d.hidden=true; $('anaBox').innerHTML=''; document.body.classList.remove('ana-open'); this.D=null;
+  close(fromPop){ if(!this.open_) return; this.open_=false; const d=$('anaDlg'); TRAP.off(d); d.hidden=true; $('anaBox').innerHTML=''; document.body.classList.remove('ana-open'); this.D=null;
     if(!fromPop&&!this.skipPop&&history.state&&history.state.ana){ try{ this.skipPop=true; history.back(); }catch(e){ this.skipPop=false; } } // v38.1 : un seul retour à la fois (fermer / rouvrir / fermer très vite ne recule jamais au-delà de la page)
     const l=this.last; this.last=null; if(l&&document.contains(l)) try{ l.focus({preventScroll:true}); }catch(e){} },
   async copy(){ if(!this.D) return; const t=anaText(this.D); let ok=false;
@@ -3659,8 +3685,9 @@ function anaAfterSave(ids){ ids=(ids||[]).filter(Boolean); if(!ids.length) retur
 
 const IMP={ items:[], running:false, target:null, skipPop:false,
   open(){ const was=this.isOpen(); $('p-imp').scrollTop=0; document.body.classList.add('imp-open'); $('p-imp').setAttribute('aria-hidden','false'); this.render();
+    if(!was) TRAP.on($('p-imp'));
     if(!was&&!this.skipPop) try{ history.pushState({imp:1},''); }catch(e){} }, // v39
-  close(fromPop){ if(!this.isOpen()) return; this.target=null; document.body.classList.remove('imp-open'); $('p-imp').setAttribute('aria-hidden','true');
+  close(fromPop){ if(!this.isOpen()) return; TRAP.off($('p-imp')); this.target=null; document.body.classList.remove('imp-open'); $('p-imp').setAttribute('aria-hidden','true');
     const pend=this.items.filter(x=>x.status==='done').length; if(pend) toast(pend+' capture(s) analysée(s) non enregistrée(s) : elles restent dans l’import');
     this.items=this.items.filter(x=>{ const keep=x.status!=='saved'&&x.status!=='skipped'; if(!keep&&x.thumb) URL.revokeObjectURL(x.thumb); return keep; });
     if(!fromPop&&!this.skipPop&&history.state&&history.state.imp){ try{ this.skipPop=true; history.back(); }catch(e){ this.skipPop=false; } } },
@@ -3930,9 +3957,33 @@ function moveInd(){ const nav=document.querySelector('nav'); if(!nav) return; co
   tabs.forEach((b,k)=>{ if(k===i) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   if(!nav.classList.contains('ready')) requestAnimationFrame(()=>requestAnimationFrame(()=>nav.classList.add('ready'))); }
 function sheetDirty(){ const ids=['f_dist','f_dur','f_dplus','f_dminus','f_notes','f_lieu','f_exos','f_bpm','f_pas','f_sac']; return ids.some(id=>{ const e=$(id); return e&&String(e.value||'').trim(); }) || !!($('f_id')&&$('f_id').value); }
+/* v40.2 : piège de focus des dialogues. N’écrit pas dans history (feuille, import, Jour J, analyse). */
+const TRAP={s:[],
+  list(root){ if(!root) return []; const sel='a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
+    return [...root.querySelectorAll(sel)].filter(el=>!el.closest('[hidden], [aria-hidden="true"]') && el.getClientRects().length); },
+  key(e){ if(e.key!=='Tab'||!this.s.length) return; const root=this.s[this.s.length-1].root; if(!root) return;
+    const list=this.list(root); if(!list.length){ e.preventDefault(); return; }
+    const i=list.indexOf(document.activeElement);
+    if(e.shiftKey){ if(i<=0){ e.preventDefault(); list[list.length-1].focus(); } }
+    else if(i<0||i===list.length-1){ e.preventDefault(); list[0].focus(); } },
+  inert(){ const top=this.s.length?this.s[this.s.length-1].root:null;
+    const header=document.querySelector('header'), nav=document.querySelector('nav'), main=document.querySelector('main');
+    const mark=(el,on)=>{ if(el){ if(on) el.setAttribute('inert',''); else el.removeAttribute('inert'); } };
+    if(!top){ mark(header,false); mark(nav,false); mark(main,false); if(main) main.querySelectorAll(':scope>.page').forEach(p=>mark(p,false)); return; }
+    mark(header,true); mark(nav,true);
+    if(main&&main.contains(top)){ mark(main,false); main.querySelectorAll(':scope>.page').forEach(p=>mark(p,p!==top)); }
+    else mark(main,true); },
+  on(root,opt){ if(!root||this.s.some(x=>x.root===root)) return; this.s.push({root,prev:document.activeElement});
+    if(!this._b){ this._b=e=>this.key(e); document.addEventListener('keydown',this._b,true); }
+    this.inert(); const el=(opt&&opt.focus)||this.list(root)[0];
+    if(el) setTimeout(()=>{ try{ if(this.s.length&&this.s[this.s.length-1].root===root) el.focus({preventScroll:true}); }catch(e){} },30); },
+  off(root){ const i=this.s.findIndex(x=>x.root===root); if(i<0) return; const [s]=this.s.splice(i,1);
+    if(!this.s.length&&this._b){ document.removeEventListener('keydown',this._b,true); this._b=null; }
+    this.inert(); const back=s.prev; if(back&&document.contains(back)) try{ back.focus({preventScroll:true}); }catch(e){} } };
 function openSheet(){ const was=document.body.classList.contains('sheet-open'); document.body.classList.add('sheet-open'); const sh=$('p-add'); sh.scrollTop=0; sh.setAttribute('aria-hidden','false');
+  if(!was) TRAP.on(sh,{focus:$('f_date')});
   if(!was&&!openSheet.skipPop) try{ history.pushState({sheet:1},''); }catch(e){} } // v39 : Retour Android → ferme la feuille (pas l’appli)
-function closeSheet(fromPop){ if(!document.body.classList.contains('sheet-open')) return; document.body.classList.remove('sheet-open'); const sh=$('p-add'); sh.style.transform=''; sh.setAttribute('aria-hidden','true');
+function closeSheet(fromPop){ if(!document.body.classList.contains('sheet-open')) return; TRAP.off($('p-add')); document.body.classList.remove('sheet-open'); const sh=$('p-add'); sh.style.transform=''; sh.setAttribute('aria-hidden','true');
   if(!fromPop&&!openSheet.skipPop&&history.state&&history.state.sheet){ try{ openSheet.skipPop=true; history.back(); }catch(e){ openSheet.skipPop=false; } } }
 function animateIn(root){
   if(!root) return; const rm=RM();
@@ -4041,7 +4092,7 @@ function init(){
       const c=Object.assign({},o,{date:todayISO(),heure:null,notes:'',bpm:null,bpmMax:null,pas:null,ress:null,ref:false}); delete c.objs; delete c.objN; FX.forEach(k=>c[k]=null); fillForm(c); $('f_id').value=''; $('formTitle').textContent='Nouvelle séance (copie)'; show('add'); } }
     if(de){ const s=DB.sessions.find(x=>x.id===de.dataset.del); if(s&&confirm('Supprimer la séance du '+dFR(s.date)+' ('+s.type+') ?')){ DB.sessions=DB.sessions.filter(x=>x.id!==s.id); DB.tomb.s[s.id]=Date.now(); save(); renderJournal(); toastUndo('Séance supprimée',()=>undoDelete('s',DB.sessions,s)); } } });
   ['f_dist','f_dur','f_dplus'].forEach(id=>$(id).addEventListener('input',updAuto));
-  $('fSess').addEventListener('submit',e=>{ e.preventDefault(); const {s,errs}=readForm();
+  $('fSess').addEventListener('submit',e=>{ e.preventDefault(); const {s,errs}=readForm({confirmDur:true});
     if(errs.length){ alert('Valeurs invalides : '+errs.join(', ')); return; }
     const id=$('f_id').value; let sid=id, wasObj=null; // v38 : séance enregistrée → analyse
     s.updatedAt=Date.now();
@@ -4100,7 +4151,8 @@ function init(){
     navigator.serviceWorker.ready.then(r=>{ if(r.active) r.active.postMessage('ensure-cache'); }).catch(()=>{});
     // nouvelle version active : rechargement automatique seulement si rien n'est en cours de saisie
     navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!hadCtl||reloaded) return;
-      const busy=document.body.classList.contains('sheet-open')||IMP.isOpen()||IMP.running||syncing||(!$('jjMode').hidden)||ANA.isOpen()||DAYV.isOpen()||!$('impDlg').hidden||($('ascDlg')&&$('ascDlg').classList.contains('on')); // v39.1
+      const ae=document.activeElement, typing=!!(ae&&ae.matches&&ae.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select'));
+      const busy=typing||document.body.classList.contains('sheet-open')||IMP.isOpen()||IMP.running||syncing||(!$('jjMode').hidden)||ANA.isOpen()||DAYV.isOpen()||!$('impDlg').hidden||($('ascDlg')&&$('ascDlg').classList.contains('on')); // v39.1 / v40.2
       if(busy){ toast('Nouvelle version installée : elle s’appliquera à la prochaine ouverture'); return; } reloaded=true; location.reload(); });
   }
 }

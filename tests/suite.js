@@ -5,6 +5,8 @@
    sw.js, et — pour les tests OCR — les captures Mi Fitness marche.jpg, rando.jpg, corde.jpg, poids.png
    + truth.json (valeurs attendues). Captures et valeurs personnelles : jamais commitées. */
 const puppeteer = require(process.env.PUPPETEER || 'puppeteer-core');
+let AXE_SRC = '';
+try { const path = require('path'), fs = require('fs'); AXE_SRC = fs.readFileSync(path.join(path.dirname(require.resolve('axe-core')), 'axe.min.js'), 'utf8'); } catch (e) { AXE_SRC = ''; }
 const BASE = process.env.BASE || 'http://localhost:8767';
 const SWC = 'suivi-montagne-' + (require('fs').readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8').match(/PREFIX \+ '(v\d+(?:\.\d+)?)'/) || [])[1]; // cache de l'appli attendu (lu dans sw.js)
 const IMGC = 'suivi-montagne-' + (require('fs').readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8').match(/PREFIX \+ '(img-v\d+)'/) || [])[1]; // v38 : cache des images (stable d'une version à l'autre)
@@ -2295,7 +2297,7 @@ function FIXTURE() {
     const purposes = (man.icons||[]).map(i => i.purpose);
     ok(man.id === man.start_url && man.start_url === './index.html', 'v40.1 PWA-3 : id aligné sur start_url (./index.html)', man);
     ok(purposes.length >= 4 && purposes.every(p => p === 'any' || p === 'maskable') && !purposes.some(p => /\bany\b.+\bmaskable\b|\bmaskable\b.+\bany\b/.test(p||'')), 'v40.1 PWA-3 : any et maskable en entrées distinctes', purposes);
-    ok(/PREFIX \+ 'v40\.1'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v40.1 PWA-3 : cache SW v40.1, img-v1 et cache reload conservés'); }
+    ok(/PREFIX \+ 'v40\.2'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v40.2 : cache SW v40.2, img-v1 et cache reload conservés'); }
 
   // UX-3 : 0 chevauchement titre / badge
   { const [ctx, p] = await fresh(BASE + '/index.html');
@@ -2321,13 +2323,13 @@ function FIXTURE() {
     };
     const pages = ['journal','prep','equip','sum'];
     const labels = ['Synchro off','Jamais synchro','Erreur synchro'];
-    const widths = [320,340,360,390,407,430];
+    const widths = [320,340,360,390,407,430,768,1024];
     let all = [];
     for (const w of widths) for (const lbl of labels) all = all.concat(await meas(w, 874, lbl, pages));
     all = all.concat(await meas(844, 390, 'Erreur synchro', pages));
     all = all.concat(await meas(1280, 800, 'Erreur synchro', pages));
     const bad = all.filter(r => r.overlap > 0 || r.under || r.overflow);
-    ok(bad.length === 0, 'v40.1 UX-3 : 0 chevauchement titre/badge, 0 débordement (320–430, 844×390, 1280×800)', bad.slice(0,6));
+    ok(bad.length === 0, 'v40.2 UX : 0 chevauchement titre/badge, 0 débordement (320 à 1280)', bad.slice(0,6));
     ok(p.errs.length === 0, 'v40.1 UX-3 : aucune erreur JS', p.errs); await ctx.close(); }
 
   // A11Y-1 : pas d’imbrication, clic et clavier conservés
@@ -2548,6 +2550,138 @@ function FIXTURE() {
     ok(r.v === 4 && r.r1 >= 0.8, 'v39.1 date +' + days + ' j : advise(ref) et DATA_VERSION stables (today=' + r.today + ')', r);
     ok(p.errs.length === 0, 'v39.1 date +' + days + ' : aucune erreur JS', p.errs); await ctx.close();
   }
+
+  // ---------- 42. v40.2 ----------
+  out.push('42. v40.2 : XSS, gist, focus, équipement, axe');
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    const xss = await p.evaluate(() => {
+      window.__xss = 0;
+      const payload = '"><img src=x onerror=window.__xss=1>';
+      DB.objectifs[1] = {statut:'À préparer', datePrevue: payload, dateRealisee: payload, updatedAt: 1};
+      renderObj();
+      const html = $('objList').innerHTML, inputs = [...$('objList').querySelectorAll('input[type=date]')].map(i => i.value);
+      normalizeDB(DB);
+      const after = DB.objectifs[1].datePrevue;
+      DB.sessions = [{id:'xss', date: todayISO(), type:'Marche', dist:1, dur:60, notes: payload, lieu: payload, exos: payload, updatedAt:1}];
+      renderJournal();
+      const probe = document.createElement('div'); probe.innerHTML = $('sessList').innerHTML;
+      const notes = [...probe.querySelectorAll('img')].some(img => img.getAttribute('src') === 'x') || !!probe.querySelector('[onerror*="__xss"]');
+      const probeObj = document.createElement('div'); probeObj.innerHTML = html;
+      const leaked = [...probeObj.querySelectorAll('img')].some(img => img.getAttribute('src') === 'x') || !!probeObj.querySelector('[onerror*="__xss"]');
+      return {xss: window.__xss, leaked, inputs, after, notes};
+    });
+    ok(xss.xss === 0 && !xss.leaked && xss.inputs.every(v => v === '') && xss.after === '' && !xss.notes, 'v40.2 SEC-01 : dates d’objectif et notes échappées, date invalide vidée', xss);
+    const foc = await p.evaluate(async () => {
+      show('journal');
+      const back = document.querySelector('nav .tab');
+      back.focus();
+      show('add');
+      await new Promise(r => setTimeout(r, 40));
+      const inSheet = $('p-add').contains(document.activeElement);
+      const navInert = document.querySelector('nav').hasAttribute('inert');
+      const list = TRAP.list($('p-add'));
+      list[list.length - 1].focus();
+      document.dispatchEvent(new KeyboardEvent('keydown', {key:'Tab', bubbles:true, cancelable:true}));
+      const wrapped = list[0] === document.activeElement;
+      show('journal');
+      const backFocus = document.activeElement === back || document.querySelector('nav').contains(document.activeElement);
+      show('evo');
+      const tbl = $('tblW').tabIndex === 0 && ($('tblW').getAttribute('aria-label') || '').includes('hebdomadaires');
+      DB.sessions.push({id:'hx', date: todayISO(), type:'Randonnée', dist:5, dplus:400, dur:3600, lieu:'Col fictif', updatedAt:2});
+      const refHtml = refTableHTML();
+      const tm = toISO(new Date(Date.now() + 864e5));
+      wxStore(1, {days:[{date:tm, hours:[[6,1,1,0],[8,2,1,0],[10,3,1,0],[12,4,51,40],[14,5,1,0],[16,4,1,0],[18,3,1,0],[20,2,1,0]], tmax:8, tmin:1, gust:10, code:1}], fetchedAt:Date.now()});
+      openSummitNoPush(1);
+      dayJRender(1);
+      const strip = $('sumDayJ') && $('sumDayJ').querySelector('.hstrip');
+      const hOk = !!(strip && strip.tabIndex === 0 && (strip.getAttribute('aria-label') || '').includes('heure'));
+      const toastEl = $('toast');
+      toast('essai v40.2');
+      const live = toastEl.getAttribute('aria-live') === 'polite' && toastEl.getAttribute('role') === 'status' && toastEl.textContent.includes('essai v40.2');
+      show('equip');
+      const box = document.querySelector('#eqList input[type=checkbox]');
+      const named = box && /^Acheté : .+/.test(box.getAttribute('aria-label') || '');
+      const edit = document.querySelector('#eqList [data-act=edit]');
+      edit.click();
+      const form = document.querySelector('[data-edit-form]');
+      const name = form && form.querySelector('[data-ed=name]');
+      if (name) name.value = 'Guêtre de test';
+      const save = form && form.querySelector('[data-act=saveedit]');
+      if (save) save.click();
+      const saved = DB.equip.some(c => (c.items || []).some(i => i.name === 'Guêtre de test'));
+      const oneForm = !document.querySelector('[data-edit-form]');
+      const prep = document.querySelector('#prepList [role=button]');
+      show('prep');
+      const prepName = (document.querySelector('#prepList [role=button]') || {}).getAttribute ? document.querySelector('#prepList [role=button]').getAttribute('aria-label') : '';
+      const skip = document.querySelector('a.skip') && document.querySelector('a.skip').getAttribute('href') === '#contenu';
+      const help = ($('syncCard') || document.body).innerText || '';
+      show('data');
+      const fine = /fine-grained/.test($('syncCard').textContent) && !/Jeton enregistré \(/.test($('syncTokenState').textContent);
+      return {inSheet, navInert, wrapped, backFocus, tbl, ref: /tabindex="0"/.test(refHtml), hOk, live, named, saved, oneForm, prepName, skip, fine, nList: list.length};
+    });
+    ok(foc.inSheet && foc.navInert && foc.wrapped && foc.nList > 2, 'v40.2 A11Y-02 : focus dans la feuille, Tab boucle, fond inerte', foc);
+    ok(foc.backFocus, 'v40.2 A11Y-02 : le focus revient au déclencheur', foc);
+    ok(foc.tbl && foc.ref && foc.hOk, 'v40.2 A11Y-01 : #tblW, tableau de référence et bande des heures focusables', foc);
+    ok(foc.live, 'v40.2 A11Y-03 : toast en aria-live polite', foc);
+    ok(foc.named && foc.saved && foc.oneForm, 'v40.2 A11Y-04 / UX-01 : case nommée et édition dans un formulaire', foc);
+    ok(foc.skip && /Fiche /.test(foc.prepName || '') && foc.fine, 'v40.2 : lien d’évitement, nom de la carte Prépa, aide fine-grained sans aperçu du jeton', foc);
+    const gist = await p.evaluate(async () => {
+      const realGh = gh, realFetch = window.fetch;
+      const pages = [];
+      for (let i = 0; i < 12; i++) {
+        const n = i < 11 ? 100 : 1, row = [];
+        for (let j = 0; j < n; j++) row.push({id: 'p' + i + 'x' + j, files: {}});
+        pages.push(row);
+      }
+      pages[11][0].files[GIST_FILE] = {content: '{}'};
+      let calls = 0;
+      gh = async (token, path) => { calls++; const m = /(?:^|[?&])page=(\d+)/.exec(path || ''); return pages[(m ? +m[1] : 1) - 1] || []; };
+      let far = null, multi = false;
+      try { far = await findGist('ghp_testtoken'); } catch (e) { far = e.message; }
+      pages[0][3].files[GIST_FILE] = {content: '{}'};
+      try { await findGist('ghp_testtoken'); } catch (e) { multi = e instanceof SyncError && e.code === 'gist-multi'; }
+      gh = realGh;
+      const callsHttp = [];
+      window.fetch = async (url, opt) => {
+        callsHttp.push((opt && opt.method) || 'GET');
+        return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({id: 'pub1', public: true, files: {[GIST_FILE]: {content: '{"version":4,"sessions":[]}'}}})};
+      };
+      saveSyncCfg({token: 'ghp_testtoken', gistId: 'pub1', lastSync: 0, auto: false});
+      const wrote = JSON.stringify(DB);
+      const syncOk = await syncNow();
+      const msg = $('syncMsg').textContent;
+      const same = JSON.stringify(DB) === wrote;
+      window.fetch = realFetch;
+      const speed = agg([{type:'Marche', dist:10, dur:3600}, {type:'Musculation', dist:null, dur:3600}]).speed;
+      return {calls, far: far && far.id, multi, syncOk, msg, patch: callsHttp.filter(m => m !== 'GET'), same, speed};
+    });
+    ok(gist.calls >= 12 && gist.far === 'p11x0' && gist.multi, 'v40.2 DATA-02 : gist au-delà de 1 000, doublon signalé', gist);
+    ok(gist.syncOk === false && /public/.test(gist.msg) && gist.patch.length === 0 && gist.same, 'v40.2 SEC-04 : gist public refusé, aucune écriture', gist);
+    ok(Math.abs(gist.speed - 10) < 0.05, 'v40.2 DATA-05 : la musculation ne ralentit pas la vitesse moyenne', gist.speed);
+    const exp = await p.evaluate(() => {
+      saveSyncCfg({token: 'ghp_testtoken', gistId: 'g', lastSync: 1, auto: false});
+      const j = JSON.stringify(DB);
+      return {inDb: j.includes('ghp_testtoken'), inSnap: snapData(DB).includes('ghp_testtoken'), key: localStorage.getItem(KEY + '.sync').includes('ghp_testtoken')};
+    });
+    ok(!exp.inDb && !exp.inSnap && exp.key, 'v40.2 : le jeton fictif reste dans .sync et hors export / copie', exp);
+    if (!AXE_SRC) ok(!process.env.REQUIRE_AXE, 'v40.2 TEST-01 : axe-core chargé', 'absent');
+    else {
+      await p.addScriptTag({content: AXE_SRC});
+      const axe = await p.evaluate(async () => {
+        show('evo');
+        const pages = ['#p-journal', '#p-prep', '#p-evo', '#p-equip', '#p-data'];
+        const bad = [];
+        for (const sel of pages) {
+          show(sel === '#p-journal' ? 'journal' : sel === '#p-prep' ? 'prep' : sel === '#p-evo' ? 'evo' : sel === '#p-equip' ? 'equip' : 'data');
+          const res = await axe.run({include: [sel, 'header', 'nav'], exclude: ['.jeu']}, {resultTypes: ['violations'], runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']}});
+          res.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').forEach(v => bad.push(sel + ' ' + v.id));
+        }
+        return bad;
+      });
+      ok(axe.length === 0, 'v40.2 TEST-01 : axe sans violation serious/critical (journal, prépa, évolution, équipement, données)', axe);
+    }
+    ok(p.errs.length === 0, 'v40.2 : aucune erreur JS', p.errs);
+    await ctx.close(); }
 
   // plancher de tests (TEST-3)
   ok(pass >= 580, 'v39.1 TEST-3 : plancher de tests (≥ 580)', pass);

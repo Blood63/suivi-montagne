@@ -19,7 +19,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tz: [UTC, Europe/Paris]
+        include:
+          - tz: UTC
+            artifact: UTC
+          - tz: Europe/Paris
+            artifact: Europe-Paris
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -28,7 +32,7 @@ jobs:
       - name: Syntaxe (sw.js, suite)
         run: node --check sw.js && node --check tests/suite.js
       - name: "Installer puppeteer-core (sans navigateur, Chrome du runner)"
-        run: npm install --no-save --no-package-lock puppeteer-core@25
+        run: npm install --no-save --no-package-lock puppeteer-core@25.19.0 axe-core@4.10.3
       - name: Chrome
         run: google-chrome --version
       - name: Serveur statique local
@@ -44,9 +48,17 @@ jobs:
           CHROME: /usr/bin/google-chrome
           FRAME_MAX: '400'   # machines partagées : seuils de fluidité plus larges qu'en local (200 / 100)
           FRAME_P95: '200'
+          REQUIRE_AXE: '1'
         run: |
           set -o pipefail   # v38 : le code de sortie de node (et non celui de tee) décide du vert/rouge
           node tests/suite.js | tee suite.log
       - name: Journal de la suite (échecs)
         if: failure()
         run: grep -n "✘" suite.log || true
+      - name: Archiver le journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: suite-${{ matrix.artifact }}
+          path: suite.log
+          retention-days: 7
