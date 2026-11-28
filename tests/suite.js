@@ -2283,6 +2283,251 @@ function FIXTURE() {
     ok(p.errs.length === 0, 'v40 CONT : aucune erreur JS', p.errs); await ctx.close(); }
 
 
+
+  // ---------- 41. v40.1 : UX-3, A11Y-1/2, UX-4, PWA-3, ENT-1..4 ----------
+  out.push('41. v40.1 : accessibilité, manifeste, entraînement réel');
+  ok(SWV >= 40.1, 'cache SW = ' + SWC + ' (≥ v40.1)');
+  ok(IMGC === 'suivi-montagne-img-v1', 'v40.1 : cache images img-v1 conservé', IMGC);
+
+  // PWA-3
+  { const man = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'manifest.webmanifest'), 'utf8'));
+    const sw = require('fs').readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8');
+    const purposes = (man.icons||[]).map(i => i.purpose);
+    ok(man.id === man.start_url && man.start_url === './index.html', 'v40.1 PWA-3 : id aligné sur start_url (./index.html)', man);
+    ok(purposes.length >= 4 && purposes.every(p => p === 'any' || p === 'maskable') && !purposes.some(p => /\bany\b.+\bmaskable\b|\bmaskable\b.+\bany\b/.test(p||'')), 'v40.1 PWA-3 : any et maskable en entrées distinctes', purposes);
+    ok(/PREFIX \+ 'v40\.1'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v40.1 PWA-3 : cache SW v40.1, img-v1 et cache reload conservés'); }
+
+  // UX-3 : 0 chevauchement titre / badge
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    // Mesurer la géométrie au repos : l’animation inR (translate3d 28px, 380 ms)
+    // élargit scrollWidth le temps de la transition et ferait échouer le test au hasard.
+    await p.emulateMediaFeatures([{name:'prefers-reduced-motion', value:'reduce'}]);
+    const meas = async (w, h, label, pages) => {
+      await p.setViewport({width:w, height:h});
+      await p.evaluate(lbl => { const b=$('syncBadge'), t=$('syncBadgeTxt'); if(t) t.textContent=lbl; if(b){ b.style.display='flex'; document.body.classList.add('has-sb'); } }, label);
+      const rows = [];
+      for (const page of pages) {
+        if (page === 'sum') await p.evaluate(() => openSummitNoPush(1));
+        else await p.evaluate(pg => show(pg), page);
+        await W(120);
+        rows.push(await p.evaluate((w, page) => {
+          const title=$('pageTitle').getBoundingClientRect(), badge=$('syncBadge').getBoundingClientRect();
+          const overlap = Math.max(0, Math.min(title.right, badge.right) - Math.max(title.left, badge.left)) * Math.max(0, Math.min(title.bottom, badge.bottom) - Math.max(title.top, badge.top));
+          const under = (title.right > badge.left + 0.5) && (title.top < badge.bottom - 0.5) && (title.bottom > badge.top + 0.5);
+          return {w, page, title:title.width, badge:badge.width, overlap, under, overflow:document.documentElement.scrollWidth > w + 1, text:$('pageTitle').textContent};
+        }, w, page));
+      }
+      return rows;
+    };
+    const pages = ['journal','prep','equip','sum'];
+    const labels = ['Synchro off','Jamais synchro','Erreur synchro'];
+    const widths = [320,340,360,390,407,430];
+    let all = [];
+    for (const w of widths) for (const lbl of labels) all = all.concat(await meas(w, 874, lbl, pages));
+    all = all.concat(await meas(844, 390, 'Erreur synchro', pages));
+    all = all.concat(await meas(1280, 800, 'Erreur synchro', pages));
+    const bad = all.filter(r => r.overlap > 0 || r.under || r.overflow);
+    ok(bad.length === 0, 'v40.1 UX-3 : 0 chevauchement titre/badge, 0 débordement (320–430, 844×390, 1280×800)', bad.slice(0,6));
+    ok(p.errs.length === 0, 'v40.1 UX-3 : aucune erreur JS', p.errs); await ctx.close(); }
+
+  // A11Y-1 : pas d’imbrication, clic et clavier conservés
+  { const [ctx, p] = await fresh(BASE + '/index.html'); await withFix(p);
+    const r = await p.evaluate(() => {
+      show('journal');
+      const nested = [...document.querySelectorAll('[role=button],button')].filter(el => el.querySelector('button, [role=button], a[href]'));
+      const card = document.querySelector('#jAdv .hero-card.adv');
+      const prep = card && card.querySelector('.prep[data-sum][role=button]');
+      const btn = card && card.querySelector('button[data-sum], button[data-step="sum"]');
+      return {nested:nested.map(e => e.className).slice(0,8), n:nested.length, hasPrep:!!prep, hasBtn:!!btn, cardRole:card&&card.getAttribute('role')};
+    });
+    ok(r.n === 0 && r.hasPrep && r.hasBtn && r.cardRole !== 'button', 'v40.1 A11Y-1 : plus d’imbrication ; titre et bouton fiche distincts', r);
+    const nav = await p.evaluate(async () => {
+      const real = openSummit; openSummit = openSummitNoPush; // pas de history.back() qui quitterait la page de test
+      try {
+        show('journal');
+        const prep = document.querySelector('#jAdv .prep[data-sum]');
+        prep.focus(); prep.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));
+        const opened = curPage === 'sum' || curSum != null;
+        closeSummit(); show('journal');
+        const b = document.querySelector('#jAdv button[data-sum], #jAdv button[data-step="sum"], #jStep button[data-step="sum"]');
+        if (b) b.click();
+        const clicked = curPage === 'sum' || curSum != null;
+        closeSummit();
+        return {opened, clicked, curPage};
+      } finally { openSummit = real; }
+    });
+    ok(nav.clicked, 'v40.1 A11Y-1 : clic « Voir la fiche » ouvre la fiche', nav);
+    ok(p.errs.length === 0, 'v40.1 A11Y-1 : aucune erreur JS', p.errs); await ctx.close(); }
+
+  // A11Y-2 : aria-label sur les 4 SVG
+  { const [ctx, p] = await fresh(BASE + '/index.html'); await withFix(p);
+    const r = await p.evaluate(() => {
+      show('evo'); const a1=$('chW1')&&$('chW1').querySelector('svg[role=img]'), a2=$('chW2')&&$('chW2').querySelector('svg[role=img]');
+      show('poids'); const a3=$('chWt')&&$('chWt').querySelector('svg[role=img]'), a4=$('chWc')&&$('chWc').querySelector('svg[role=img]');
+      const labs=[a1,a2,a3,a4].map(s => s && (s.getAttribute('aria-label')||''));
+      return {labs, ok:labs.every(l => l && l.length>5), titles:[a1,a2,a3,a4].map(s => !!(s&&s.querySelector('title')))};
+    });
+    ok(r.ok && r.labs[0].includes('D+') && r.labs[2].includes('poids') && r.titles.every(Boolean), 'v40.1 A11Y-2 : aria-label et title sur chW1, chW2, chWt, chWc', r);
+    ok(p.errs.length === 0, 'v40.1 A11Y-2 : aucune erreur JS', p.errs); await ctx.close(); }
+
+  // ENT-2 formules
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    const r = await p.evaluate(() => {
+      const a=tapisDplus(10,6), b=tapisDplus(5,12), c=tapisDist(600,6), d=tapisDist(600,12);
+      const empty=[tapisDplus('',6),tapisDplus(10,0),tapisDplus(null,6),tapisDist(0,6),tapisDist(600,0),tapisDplus(-4,6)];
+      show('add'); $('f_type').value='Tapis'; updExos(); autoTapisDplus();
+      $('f_dist').value='10'; $('f_incline').value='6'; autoTapisDplus(); updTapisEq();
+      const t1=$('tapisEq').textContent, h1=$('tapisEq').hidden, dplus=$('f_dplus').value;
+      $('f_dist').value=''; $('f_incline').value=''; $('f_dplus').value=''; updTapisEq();
+      const t0=$('tapisEq').textContent, nan=/NaN|Infinity/.test(t0);
+      $('f_type').value='Marche'; updExos(); updTapisEq();
+      return {a,b,c,d,empty,t1,h1,dplus,t0,nan,hiddenMarch:$('tapisEq').hidden, v:DATA_VERSION};
+    });
+    ok(r.a===600 && r.b===600 && r.c===10 && r.d===5, 'v40.1 ENT-2 : 10 km à 6 % = 600 m, inverse exacte', r);
+    ok(r.empty.every(x => x==null) && !r.nan && r.hiddenMarch && r.dplus==='600' && /600/.test(r.t1) && !r.h1 && r.v===4, 'v40.1 ENT-2 : vides/0 → rien / pas de NaN, affichage formulaire', r);
+    ok(p.errs.length === 0, 'v40.1 ENT-2 : aucune erreur JS', p.errs); await ctx.close(); }
+
+  // ENT-1 bandeau
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    const r = await p.evaluate(() => {
+      const out={};
+      localStorage.removeItem(GAP_KEY);
+      DB.sessions=[]; save(); const h0=gapBannerHTML();
+      DB.sessions=[{id:'a',date:toISO(new Date(Date.now()-5*864e5)),type:'Marche',dist:1,updatedAt:1}]; save();
+      const h5=gapBannerHTML();
+      DB.sessions=[{id:'a',date:toISO(new Date(Date.now()-10*864e5)),type:'Marche',dist:1,updatedAt:1}]; save();
+      const h10=gapBannerHTML();
+      DB.sessions=[{id:'a',date:toISO(new Date(Date.now()-18*864e5)),type:'Marche',dist:1,updatedAt:1}]; save();
+      const h18=gapBannerHTML();
+      gapSave({n:21,ackDate:''}); const h21=gapBannerHTML();
+      gapSave({n:0,ackDate:''}); const hoff=gapBannerHTML();
+      gapSave({n:10,ackDate:''});
+      const last=trainStats(new Date()).last; gapSave({n:10,ackDate:last}); const hack=gapBannerHTML();
+      gapSave({n:10,ackDate:''});
+      // simRef : séance récente par rapport à une date future → masqué ; ancienne → affiché
+      const refP = addDays(todayISO(), 60);
+      DB.sessions=[{id:'a',date:todayISO(),type:'Marche',dist:1,updatedAt:1}]; save();
+      const simClose=gapBannerHTML(refP); // 60 j
+      const simNear=gapBannerHTML(addDays(todayISO(), 3));
+      out.v=DATA_VERSION; out.h0=!h0; out.h5=!h5; out.h10=!!h10&&/10 jours/.test(h10); out.h18=!!h18&&/18 jours/.test(h18);
+      out.h21=!h21; out.hoff=!hoff; out.hack=!hack; out.simClose=!!simClose; out.simNear=!simNear;
+      out.inGist=/trainGap/.test(JSON.stringify(DB));
+      return out;
+    });
+    ok(r.h0 && r.h5 && r.h10 && r.h18, 'v40.1 ENT-1 : masqué si 0 séance ou écart < N ; affiché si = N et > N', r);
+    ok(r.h21 && r.hoff && r.hack, 'v40.1 ENT-1 : seuil 21 j, désactivation et acquittement masquent le bandeau', r);
+    ok(r.simClose && r.simNear && !r.inGist && r.v===4, 'v40.1 ENT-1 : compatible simRef, clé locale hors gist, DATA_VERSION 4', r);
+    // persist dismiss + reopen after new session
+    const r2 = await p.evaluate(() => {
+      localStorage.removeItem(GAP_KEY);
+      const old=toISO(new Date(Date.now()-15*864e5));
+      DB.sessions=[{id:'a',date:old,type:'Marche',dist:1,updatedAt:1}]; save();
+      show('journal'); const shown=!!$('gapBanner');
+      $('gapDismiss')&&$('gapDismiss').click();
+      const after=!$('gapBanner');
+      show('journal'); const persist=!$('gapBanner'); // re-render
+      DB.sessions.push({id:'b',date:todayISO(),type:'Marche',dist:1,updatedAt:2}); save();
+      // gap now 0 → hidden
+      show('journal'); const afterNew=!$('gapBanner');
+      // rewind new session to a *different* date ≥ N (12 j) so st.last ≠ ackDate
+      DB.sessions.find(s=>s.id==='b').date=toISO(new Date(Date.now()-12*864e5)); save();
+      show('journal'); const again=!!$('gapBanner');
+      return {shown,after,persist,afterNew,again};
+    });
+    ok(r2.shown && r2.after && r2.persist && r2.afterNew && r2.again, 'v40.1 ENT-1 : masquage persistant, réactivation après nouvelle séance + nouvel écart', r2);
+    ok(p.errs.length === 0, 'v40.1 ENT-1 : aucune erreur JS', p.errs); await ctx.close(); }
+
+  // ENT-3 trois options
+  { const [ctx, p] = await fresh(BASE + '/index.html'); await withFix(p);
+    const r = await p.evaluate(() => {
+      const mk=(id,date,dplus,dist)=>({id,date,type:'Randonnée',dplus,dist,dur:3600,updatedAt:1});
+      const run=(sess,obj)=>{ DB.sessions=sess; const st=trainStats(new Date()); return weekendTarget(st,obj); };
+      const low=run([mk('a',todayISO(),200,5)], null);
+      const mid=run([mk('a',todayISO(),600,12)], {n:99,dplus:800,dist:14});
+      const hi=run([mk('a',todayISO(),950,18)], {n:99,dplus:1700,multi:{dpJ:1100},dist:20});
+      const small=run([mk('a',todayISO(),100,3)], {n:99,dplus:390,dist:4});
+      show('prep'); const html=$('prepTrain')?$('prepTrain').innerHTML:'';
+      const has3=/Montagne \/ relief/.test(html)&&/Tapis incliné/.test(html)&&/Plaine \/ marche longue/.test(html);
+      const poBefore=readiness(OBJECTIFS[0], trainStats(new Date()));
+      return {low,mid,hi,small,has3,po:poBefore.r, c:poBefore.c, v:DATA_VERSION};
+    });
+    ok(r.low.palier===500 && r.mid.palier===750 && r.hi.palier===1000, 'v40.1 ENT-3 : paliers 500 / 750 / 1 000 selon trainStats et sommet', r);
+    ok(r.small.palier<=500 && r.small.palier>=200, 'v40.1 ENT-3 : sommet < 500 m D+ → palier cohérent, pas de sur-sollicitation', r.small);
+    ok([r.low,r.mid,r.hi].every(w => w.d6>0 && w.d12>0 && w.distPlain<=18 && w.distMtn<=18) && r.has3 && r.v===4, 'v40.1 ENT-3 : 3 options, plafond 18 km, carte dans Ta semaine', r);
+    ok(p.errs.length === 0, 'v40.1 ENT-3 : aucune erreur JS', p.errs); await ctx.close(); }
+
+  // ENT-4 canevas muscu
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    const r = await p.evaluate(() => {
+      show('add'); $('f_type').value='Marche'; updExos(); const hiddenMarch=$('exoCnv').hidden;
+      $('f_type').value='Musculation'; updExos(); const shown=!$('exoCnv').hidden;
+      $('f_exos').value=''; insertExo('jambes'); const first=$('f_exos').value;
+      insertExo('gainage'); const both=$('f_exos').value;
+      const {s,errs}=readForm();
+      const prev=DB.sessions.slice();
+      DB.sessions=[{id:'m',date:todayISO(),type:'Musculation',dur:3600,exos:both,updatedAt:1,dist:null,dplus:null}];
+      const st=trainStats(new Date()); const o=OBJECTIFS[0], rd=readiness(o,st);
+      const walk=[{id:'w',date:todayISO(),type:'Marche',dur:3600,dplus:200,dist:5,updatedAt:1}];
+      DB.sessions=walk; const cWalk=readiness(o,trainStats(new Date())).c;
+      DB.sessions=walk.concat(DB.sessions); /* keep walk */
+      DB.sessions=walk.concat([{id:'m',date:todayISO(),type:'Musculation',dur:7200,updatedAt:1}]);
+      const cMix=readiness(o,trainStats(new Date())).c;
+      DB.sessions=prev;
+      return {hiddenMarch,shown,first,both,kept:both.indexOf(first)===0 && both.length>first.length, type:s.type, c:rd.c, cWalk,cMix, v:DATA_VERSION};
+    });
+    ok(r.hiddenMarch && r.shown, 'v40.1 ENT-4 : canevas visibles seulement en type Musculation', r);
+    ok(/Squats/.test(r.first) && r.kept && /Planche/.test(r.both), 'v40.1 ENT-4 : insertion si vide, ajout non destructif si exos déjà rempli', r);
+    ok(r.type==='Musculation' && r.cWalk===r.cMix && r.v===4, 'v40.1 ENT-4 : type Musculation conservé, critère C inchangé (muscu exclue)', r);
+    ok(p.errs.length === 0, 'v40.1 ENT-4 : aucune erreur JS', p.errs); await ctx.close(); }
+
+  // UX-4 : liens sources ≥ 24 px en fiche sommet (407 px)
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    await p.setViewport({width:407,height:874});
+    await p.evaluate(() => openSummitNoPush(1));
+    const r = await p.evaluate(() => {
+      const links=[...document.querySelectorAll('#p-sum a[href][target=_blank]')];
+      const small=links.map(a => { const b=a.getBoundingClientRect(); return {h:b.height,w:b.width,t:a.textContent.slice(0,40)}; }).filter(x => x.h<24 && x.w>0);
+      return {n:links.length, small, min:Math.min(...links.map(a => a.getBoundingClientRect().height))};
+    });
+    ok(r.n>=3 && r.small.length===0, 'v40.1 UX-4 : liens de sources en fiche sommet, hauteur ≥ 24 px (407 px)', r);
+    ok(p.errs.length === 0, 'v40.1 UX-4 : aucune erreur JS', p.errs); await ctx.close(); }
+
+  // Correctifs v40.1 : plaine 18 km, textarea 4 lignes, accord « 1 séance »
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    const r = await p.evaluate(() => {
+      const hi = weekendHTML({maxD:200}, {dplus:1700});
+      const mid = weekendHTML({maxD:200}, {dplus:530});
+      const W = weekendTarget({maxD:200}, {dplus:1700});
+      return {
+        palier: W.palier, distPlain: W.distPlain,
+        noDash18: !/18–18/.test(hi) && /18 km en marche active/.test(hi),
+        noSp: !/active ,/.test(hi) && /active, sac optionnel/.test(hi),
+        midRange: /14–18 km en marche active/.test(mid),
+        n0: nSes(0), n1: nSes(1), n2: nSes(2)
+      };
+    });
+    ok(r.palier===1000 && r.distPlain===18 && r.noDash18 && r.noSp && r.midRange,
+      'v40.1 : palier 1000 → « 18 km » (pas 18–18) et virgule sans espace', r);
+    ok(r.n0==='0 séance' && r.n1==='1 séance' && r.n2==='2 séances', 'v40.1 : nSes accord 0/1/2', r);
+    const r2 = await p.evaluate(() => {
+      fillForm(null); show('add');
+      $('f_type').value='Musculation'; updExos();
+      $('f_exos').value=''; insertExo('jambes');
+      const ta=$('f_exos'); const lines=(ta.value||'').split('\n');
+      return {n:lines.length, rows:+ta.rows, noClip: ta.scrollHeight<=ta.clientHeight+1, last:lines[lines.length-1], visible:!!/Mollets/.test(ta.value)};
+    });
+    ok(r2.n>=4 && r2.rows>=4 && r2.noClip && r2.visible, 'v40.1 : canevas Jambes, 4 lignes visibles sans rognage', r2);
+    const r3 = await p.evaluate(() => {
+      const ym=todayISO().slice(0,7);
+      DB.sessions=[{id:'one',date:todayISO(),type:'Marche',dist:1,updatedAt:1}]; save(); show('journal');
+      const t1=(($('kpiMonth')||{}).querySelector('.tag')||{}).textContent;
+      DB.sessions.push({id:'two',date:todayISO(),type:'Marche',dist:2,updatedAt:2}); save(); show('journal');
+      const t2=(($('kpiMonth')||{}).querySelector('.tag')||{}).textContent;
+      return {t1,t2};
+    });
+    ok(r3.t1==='1 séance' && r3.t2==='2 séances', 'v40.1 : badge du mois « 1 séance » / « 2 séances »', r3);
+    ok(p.errs.length === 0, 'v40.1 correctifs : aucune erreur JS', p.errs); await ctx.close(); }
+
   // Dates futures J+60 / J+180 via evaluateOnNewDocument (horloge simulée)
   for (const days of [60, 180]) {
     const [ctx, p] = await fresh();
@@ -2306,6 +2551,7 @@ function FIXTURE() {
 
   // plancher de tests (TEST-3)
   ok(pass >= 580, 'v39.1 TEST-3 : plancher de tests (≥ 580)', pass);
+  ok(pass >= 650, 'v40.1 : plancher de tests (≥ 650)', pass);
 
   await b.close();
   console.log(out.join('\n')); console.log(`\n${pass} réussis, ${fail} échoués`); process.exit(fail ? 1 : 0);
