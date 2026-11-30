@@ -1458,12 +1458,12 @@ function FIXTURE() {
       r.n12 = o(12).note; r.n8 = o(8).note; r.n13 = o(13).verifiedAt; r.cnt = OBJECTIFS.length;
       openSummitNoPush(1); r.page1 = document.getElementById('safeBlock').textContent; r.src1 = Array.from(document.querySelectorAll('#view a[href], #safeBlock a, a')).map(a => a.href).join(' ');
       openSummitNoPush(6); r.page6 = document.body.innerText; return r; });
-    ok(R.ver[0] === '2026-11-27' && R.ver[2] === '2026-11-27' && R.ver[4] === '2026-11-27' && R.ver[5] === '2026-11-27', '« Vérifié le » = 27/11/2026 sur Muletiers n°1, La Rhune n°4, Pic du Midi 6 et 7 (v40)', R.ver);
+    ok(R.ver[0] === '2026-11-30' && R.ver[2] === '2026-11-27' && R.ver[4] === '2026-11-27' && R.ver[5] === '2026-11-27', '« Vérifié le » = 30/11/2026 sur Muletiers n°1 (v40.3), 27/11/2026 sur La Rhune n°4 et Pic du Midi 6 et 7 (v40)', R.ver);
     ok(R.ver[1] === '2026-11-09' && R.ver[3] === '2026-11-09', '« Vérifié le » = 09/11/2026 sur les fiches Sancy 3 et 5 (v33)', R.ver);
-    ok(R.autres === '2:2026-11-27,8:2026-11-10,9:2026-11-16,10:2026-10-20,11:2026-10-20,12:2026-10-20,13:2026-10-27', 'fiches hors veille du 02/11 : n°2 au 27/11/2026 (v40), Barrhorn n°8 et Sassière n°9 inchangés', R.autres);
+    ok(R.autres === '2:2026-11-27,8:2026-11-10,9:2026-11-16,10:2026-10-20,11:2026-11-30,12:2026-10-20,13:2026-10-27', 'fiches hors veille du 02/11 : n°2 au 27/11/2026 (v40), Cabaliros n°11 au 30/11/2026 (v40.3)', R.autres);
     ok(!/5 au 16\/10|travaux/.test(R.n1.note) && /verglas/.test(R.n1.note) && /neige/.test(R.n1.note), 'Puy de Dôme n°1 : plus de mention des travaux du 5 au 16/10, alerte verglas/neige', R.n1.note);
     ok(!R.n1.urls.some(u => /puy-de-dome\.ffrandonnee\.fr/.test(u)) && R.n1.urls.includes('https://volcan.puy-de-dome.fr/infos-pratiques/acces-au-sommet.html') && R.n1.urls.includes('https://www.puydedome-tourisme.com/randonnees/etat-chemins-randonnee/'), 'Puy de Dôme n°1 : lien FFRandonnée mort retiré, sources valides présentes', R.n1.urls);
-    ok(R.cl.c1 === 6, 'Puy de Dôme n°1 : historique conservé + bandeaux Panoramique découpés (hiver / Hivernales / suite, v40)', R.cl.c1);
+    ok(R.cl.c1 === 7, 'Puy de Dôme n°1 : historique conservé + bandeaux Panoramique + arrêté chutes de pierres (v40.3)', R.cl.c1);
     ok(/domaine skiable du Mont-Dore/.test(R.n3.note) && /19\/12\/2026/.test(R.n3.note) && /21\/03\/2027/.test(R.n3.note) && /sous réserve de neige/.test(R.n3.note) && R.n3.urls.includes('https://www.puydedome-tourisme.com/randonnees/etat-chemins-randonnee/') && R.n3.urls.includes('https://www.sancy.com/fr/fiche/domaine-skiable/station-de-ski-du-mont-dore-mont-dore_TFO4768380/') && R.cl.c3 === 2, 'Sancy n°3 : dates domaine skiable 19/12/2026–21/03/2027, sources, téléphérique + interdiction à pied (v35)', R.n3);
     ok(/domaine skiable du Mont-Dore/.test(R.n5.note) && /19\/12\/2026/.test(R.n5.note) && /21\/03\/2027/.test(R.n5.note) && /sous réserve de neige/.test(R.n5.note) && /Grande Cascade interdite du 15\/11 au 01\/04/.test(R.n5.note) && /crêtes du Sancy non praticables/.test(R.n5.note) && R.n5.urls.includes('https://www.puydedome-tourisme.com/randonnees/etat-chemins-randonnee/') && R.n5.urls.includes('https://www.sancy.com/fr/fiche/domaine-skiable/station-de-ski-du-mont-dore-mont-dore_TFO4768380/'), 'Sancy n°5 : dates domaine skiable, Grande Cascade, source ski', R.n5);
     ok(R.cl.c5.length === 3 && R.cl.c5[0].from === '2026-11-15' && R.cl.c5[1].block && R.cl.c5[1].from === '2026-12-19' && R.cl.c5[1].to === '2027-03-21' && R.cl.c5[2].to === '2027-04-01', 'Sancy n°5 : Cascade + interdiction à pied (block) + Cascade fin', R.cl.c5);
@@ -1473,7 +1473,7 @@ function FIXTURE() {
       ok(['https://picdumidi.com/fr/horaires-periodes', 'https://picdumidi.com/fr/page/rando', 'https://inforoute.ha-py.fr/'].every(u => nt.urls.includes(u)), 'Pic du Midi n°' + n + ' : trois sources ajoutées', nt.urls); }
     ok(/Petit train fermé depuis le 01\/11\/2026 jusqu’à la saison 2027/.test(R.n4.note) && !/Descente possible en petit train/.test(R.n4.note), 'La Rhune n°4 : petit train fermé depuis le 01/11 jusqu’à la saison 2027', R.n4.note);
     ok(R.cnt === 13 && R.cl.c8 === undefined && R.cl.c12 === undefined && !/Laquets|verglas|Petit train|domaine skiable/.test(R.n12 + R.n8), 'Barrhorn, Taillon et autres fiches : aucune fermeture ni note ajoutée', [R.cnt, R.n8, R.n12]);
-    ok(/verglas/.test(R.page1) && /27\/11\/2026/.test(R.page1), 'fiche affichée (Puy de Dôme n°1) : alerte et « Vérifié le 27/11/2026 » (v40)', R.page1.slice(0, 300));
+    ok(/verglas/.test(R.page1) && /30\/11\/2026/.test(R.page1) && /virage 13/.test(R.page1), 'fiche affichée (Puy de Dôme n°1) : alerte, chutes de pierres et « Vérifié le 30/11/2026 » (v40.3)', R.page1.slice(0, 400));
     ok(/Laquets/.test(R.page6), 'fiche affichée (Pic du Midi n°6) : mention des Laquets', R.page6.slice(0, 200));
     ok(!/PREFIX \+ 'v30'/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8')) && !/PREFIX \+ 'v33'/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8')) && !/PREFIX \+ 'v34'/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8')) && /PREFIX \+ 'v35'/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8')) === false && SWV >= 37, 'cache du service worker changé (' + SWC + ')');
     ok(p.errs.length === 0, 'veille sommets : aucune erreur JS', p.errs); await ctx.close(); }
@@ -1494,7 +1494,7 @@ function FIXTURE() {
     ok(/19\/12\/2026/.test(R.n3) && /21\/03\/2027/.test(R.n3) && /sous réserve de neige/.test(R.n3) && /domaine skiable du Mont-Dore/.test(R.n3), 'Sancy n°3 : note avec dates du domaine skiable', R.n3);
     ok(/19\/12\/2026/.test(R.n5) && /21\/03\/2027/.test(R.n5) && /sous réserve de neige/.test(R.n5) && /Grande Cascade interdite du 15\/11 au 01\/04/.test(R.n5), 'Sancy n°5 : note avec dates + Grande Cascade conservée', R.n5);
     ok(R.u3.includes(skiUrl) && R.u5.includes(skiUrl), 'Sancy n°3 et n°5 : source station de ski du Mont-Dore ajoutée', [R.u3, R.u5]);
-    ok(R.autres === '1:2026-11-27,2:2026-11-27,4:2026-11-27,6:2026-11-27,7:2026-11-27,8:2026-11-10,9:2026-11-16,10:2026-10-20,11:2026-10-20,12:2026-10-20,13:2026-10-27', 'hors Sancy : fiches 1,2,4,6,7 au 27/11/2026 (v40) ; 8 et 9 inchangés', R.autres);
+    ok(R.autres === '1:2026-11-30,2:2026-11-27,4:2026-11-27,6:2026-11-27,7:2026-11-27,8:2026-11-10,9:2026-11-16,10:2026-10-20,11:2026-11-30,12:2026-10-20,13:2026-10-27', 'hors Sancy : n°1 et n°11 au 30/11/2026 (v40.3) ; 2,4,6,7 au 27/11/2026 (v40)', R.autres);
     ok(!/19\/12\/2026|21\/03\/2027|domaine skiable du Mont-Dore \(prévu/.test(R.n8 + R.n9), 'Barrhorn et Grande Sassière : notes inchangées', [R.n8, R.n9]);
     ok(/09\/11\/2026/.test(R.page3) && /19\/12\/2026/.test(R.page3), 'fiche affichée n°3 : date vérifiée et dates ski', R.page3.slice(0, 400));
     ok(/09\/11\/2026/.test(R.page5) && /21\/03\/2027/.test(R.page5), 'fiche affichée n°5 : date vérifiée et dates ski', R.page5.slice(0, 400));
@@ -1697,7 +1697,7 @@ function FIXTURE() {
       const det = document.querySelector('#p-prep details'), expl = det ? (det.querySelector('.mut') || det).textContent : '';
       const x = OBJECTIFS.find(z => z.n === 1); openSummitNoPush(1); const page1 = (document.getElementById('view') || document.body).innerText;
       return {walkMuscu, walkOnly, muscuOnly, corde, p2m, p2w, p2day, p2mix, dt, expl, v1:x.verifiedAt, n1:x.note, u1:x.src.map(s => s[1]), c1:CLOSURES[1],
-        s1:CLOSURES[1].slice(2).map(c => closureSafeHTML(c, '2026-11-17')).join(' '), card1:closureCardHTML(CLOSURES[1][3], '2026-11-21'), page1, v:DATA_VERSION, block1:closuresFor(x, '2026-11-17', '2026-11-17').some(c => c.block)}; });
+        s1:CLOSURES[1].slice(2, 6).map(c => closureSafeHTML(c, '2026-11-17')).join(' '), card1:closureCardHTML(CLOSURES[1][3], '2026-11-21'), page1, v:DATA_VERSION, block1:closuresFor(x, '2026-11-17', '2026-11-17').some(c => c.block)}; });
     ok(R.walkMuscu.longest === 5400 && R.walkOnly.longest === 5400, 'marche 1 h + rando 30 min + muscu 1 h le même jour : endurance = 1 h 30 (muscu exclue, somme du jour conservée)', [R.walkMuscu, R.walkOnly]);
     ok(R.walkMuscu.c === R.walkOnly.c && R.walkMuscu.maxD === 500 && R.walkMuscu.n28 === 3 && R.walkMuscu.muscu28 === 1, 'critère C identique avec ou sans muscu ; D+ du jour (500) et régularité (3 séances) inchangés', R.walkMuscu);
     ok(R.muscuOnly.longest === 0 && R.muscuOnly.c === 0 && R.muscuOnly.n28 === 1, 'journée de muscu seule : 0 en endurance, mais comptée en régularité', R.muscuOnly);
@@ -1705,9 +1705,9 @@ function FIXTURE() {
     ok(!R.p2m && R.p2w && R.p2day && !R.p2mix, 'plan « Journée longue » : muscu exclue, marches du même jour additionnées', [R.p2m, R.p2w, R.p2day, R.p2mix]);
     ok(R.dt.dur === 150 && R.dt.durEnd === 100, 'dayTotals : durée totale gardée (journal) + durée d’endurance hors muscu', R.dt);
     ok(/hors musculation/.test(R.expl), 'légende : critère C « hors musculation »', R.expl.slice(0, 400));
-    ok(R.v1 === '2026-11-27' && /16 au 20\/11\/2026/.test(R.n1) && /17 h 30/.test(R.n1) && /lundis et mardis/.test(R.n1) && R.u1.includes('https://www.panoramiquedesdomes.fr/fermeture-maintenance-annuelle/'), 'Muletiers n°1 : horaires d’hiver du Panoramique, source, vérifié le 27/11/2026 (v40)', R.n1);
-    ok(R.c1.length === 6 && R.c1.slice(2).every(c => c.info && !c.block) && R.c1[2].from === '2026-11-16' && R.c1[2].to === '2026-11-20' && !R.block1, 'Muletiers n°1 : bandeaux informatifs découpés (v40), historique conservé, rien de bloquant', R.c1);
-    ok(/ℹ️/.test(R.s1) && !/⛔/.test(R.s1) && /17 h 30/.test(R.card1) && /27\/11\/2026/.test(R.page1), 'Muletiers n°1 : bandeaux ℹ️ et fiche affichée à jour (v40)', [R.s1.slice(0, 200), R.card1]);
+    ok(R.v1 === '2026-11-30' && /16 au 20\/11\/2026/.test(R.n1) && /17 h 30/.test(R.n1) && /lundis et mardis/.test(R.n1) && R.u1.includes('https://www.panoramiquedesdomes.fr/fermeture-maintenance-annuelle/'), 'Muletiers n°1 : horaires d’hiver du Panoramique, source, vérifié le 30/11/2026 (v40.3)', R.n1);
+    ok(R.c1.length === 7 && R.c1.slice(2, 6).every(c => c.info && !c.block) && R.c1[2].from === '2026-11-16' && R.c1[2].to === '2026-11-20' && !R.block1 && R.c1[6].from === '2026-11-11' && R.c1[6].to === '2026-11-25' && !R.c1[6].block, 'Muletiers n°1 : bandeaux train inchangés ; arrêté chutes de pierres 11–25/11/2026 (v40.3)', R.c1);
+    ok(/ℹ️/.test(R.s1) && !/⛔/.test(R.s1) && /17 h 30/.test(R.card1) && /30\/11\/2026/.test(R.page1), 'Muletiers n°1 : bandeaux ℹ️ et fiche affichée à jour (v40.3)', [R.s1.slice(0, 200), R.card1]);
     ok(R.v === 4, 'DATA_VERSION inchangé (4)', R.v);
     ok(SWV >= 37, 'cache SW = ' + SWC + ' (≥ v37)');
     ok(p.errs.length === 0, 'v37 : aucune erreur JS', p.errs); await ctx.close(); }
@@ -2278,7 +2278,7 @@ function FIXTURE() {
         vdata: DATA_VERSION
       };
     });
-    ok(r.v.every(x => x === '2026-11-27') && r.vdata === 4, 'v40 CONT : verifiedAt = 27/11/2026 sur n°1,2,4,6,7 ; DATA_VERSION = 4', r.v);
+    ok(r.v[0] === '2026-11-30' && r.v.slice(1).every(x => x === '2026-11-27') && r.vdata === 4, 'v40 CONT : n°1 au 30/11/2026 (v40.3), n°2,4,6,7 au 27/11/2026 ; DATA_VERSION = 4', r.v);
     ok(r.mer && r.hiv && r.after && r.w2len === 3 && r.n12, 'v40 CONT-1 : horaires Panoramique découpés (21/11–18/12, Hivernales, suite)', r.w1);
     ok(r.tm, 'v40 CONT-2 : Tourmalet fermé depuis le 19/11/2026 jusqu’à nouvel ordre (notes, accès, CLOSURES)', r.tm);
     ok(r.rh, 'v40 CONT-3 : Rhune, réouverture du petit train le 28/03/2027 (to=27/03, marche possible)', r.rh);
@@ -2297,7 +2297,7 @@ function FIXTURE() {
     const purposes = (man.icons||[]).map(i => i.purpose);
     ok(man.id === man.start_url && man.start_url === './index.html', 'v40.1 PWA-3 : id aligné sur start_url (./index.html)', man);
     ok(purposes.length >= 4 && purposes.every(p => p === 'any' || p === 'maskable') && !purposes.some(p => /\bany\b.+\bmaskable\b|\bmaskable\b.+\bany\b/.test(p||'')), 'v40.1 PWA-3 : any et maskable en entrées distinctes', purposes);
-    ok(/PREFIX \+ 'v40\.2'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v40.2 : cache SW v40.2, img-v1 et cache reload conservés'); }
+    ok(/PREFIX \+ 'v40\.3'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v40.3 : cache SW v40.3, img-v1 et cache reload conservés'); }
 
   // UX-3 : 0 chevauchement titre / badge
   { const [ctx, p] = await fresh(BASE + '/index.html');
@@ -2681,6 +2681,45 @@ function FIXTURE() {
       ok(axe.length === 0, 'v40.2 TEST-01 : axe sans violation serious/critical (journal, prépa, évolution, équipement, données)', axe);
     }
     ok(p.errs.length === 0, 'v40.2 : aucune erreur JS', p.errs);
+    await ctx.close(); }
+
+  // ---------- 43. v40.3 : vigilance Muletiers et Cabaliros ----------
+  out.push('43. v40.3 : Muletiers (chutes de pierres) et Cabaliros (piste ravinée)');
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    const R = await p.evaluate(() => {
+      const o = n => OBJECTIFS.find(x => x.n === n);
+      const warn1 = 'Chutes de pierres : éboulements au virage 13 (dont le 11/11/2026), sentier fermé par arrêté du 11 au 25/11/2026. Vérifier l’ouverture sur volcan.puy-de-dome.fr avant de partir.';
+      const warn11 = 'Piste de la Curadère fortement ravinée au départ (signalé le 10/08/2026), délicate pour un véhicule non surélevé';
+      openSummitNoPush(1);
+      const page1 = document.getElementById('p-sum').innerText;
+      const src1 = Array.from(document.querySelectorAll('#sumBody a')).map(a => a.href);
+      openSummitNoPush(11);
+      const page11 = document.getElementById('p-sum').innerText;
+      const src11 = Array.from(document.querySelectorAll('#sumBody a')).map(a => a.href);
+      const u = 'https://www.radiorva.com/news/locales/24152/le-sentier-des-muletiers-ferme-jusqu-au-19-novembre-apres-un-deuxieme-eboulement-en-un-an';
+      const u2 = 'https://volcan.puy-de-dome.fr/accueil/actualite/fermeture-du-chemin-des-muletiers.html';
+      const u11 = 'https://rando.valleesdegavarnie.com/information/27-Actus-sentiers';
+      return {
+        v1: o(1).verifiedAt, v11: o(11).verifiedAt, v2: o(2).verifiedAt, v12: o(12).verifiedAt,
+        note1: o(1).note.includes(warn1), note11: o(11).note.includes(warn11),
+        acc1: OBJ_INFO[1].access.includes(warn1), acc11: OBJ_INFO[11].access.includes(warn11),
+        d1: OBJ_INFO[1].dangers[0].includes('virage 13'), d11: OBJ_INFO[11].dangers[0].includes('Curadère'),
+        src1: o(1).src.map(x => x[1]), src11: o(11).src.map(x => x[1]),
+        page1: page1.includes(warn1) && /30\/11\/2026/.test(page1) && src1.includes(u) && src1.includes(u2),
+        page11: page11.includes(warn11) && /30\/11\/2026/.test(page11) && src11.includes(u11),
+        cl: (CLOSURES[1] || []).find(c => c.from === '2026-11-11' && c.to === '2026-11-25'),
+        autres: [2,3,4,5,6,7,8,9,10,12,13].map(n => n + ':' + o(n).verifiedAt).join(),
+        v: DATA_VERSION
+      };
+    });
+    ok(R.v1 === '2026-11-30' && R.note1 && R.acc1 && R.d1 && R.page1, 'v40.3 Muletiers : avertissement, accès, vigilance, sources et vérifié le 30/11/2026', {v1:R.v1, note1:R.note1, page1:R.page1});
+    ok(R.src1.includes('https://www.radiorva.com/news/locales/24152/le-sentier-des-muletiers-ferme-jusqu-au-19-novembre-apres-un-deuxieme-eboulement-en-un-an') && R.src1.includes('https://volcan.puy-de-dome.fr/accueil/actualite/fermeture-du-chemin-des-muletiers.html'), 'v40.3 Muletiers : sources Radio RVA et volcan.puy-de-dome.fr', R.src1);
+    ok(R.cl && /virage 13/.test(R.cl.txt) && /11 au 25\/11\/2026/.test(R.cl.txt) && !R.cl.block, 'v40.3 Muletiers : fermeture datée 11–25/11/2026, sans bloquer les autres dates', R.cl);
+    ok(R.v11 === '2026-11-30' && R.note11 && R.acc11 && R.d11 && R.page11, 'v40.3 Cabaliros : piste ravinée, accès, vigilance et vérifié le 30/11/2026', {v11:R.v11, note11:R.note11, page11:R.page11});
+    ok(R.src11.includes('https://rando.valleesdegavarnie.com/information/27-Actus-sentiers'), 'v40.3 Cabaliros : source actus sentiers', R.src11);
+    ok(R.v2 === '2026-11-27' && R.v12 === '2026-10-20' && R.autres === '2:2026-11-27,3:2026-11-09,4:2026-11-27,5:2026-11-09,6:2026-11-27,7:2026-11-27,8:2026-11-10,9:2026-11-16,10:2026-10-20,12:2026-10-20,13:2026-10-27', 'v40.3 : les autres fiches gardent leur date de vérification', R.autres);
+    ok(R.v === 4 && SWV >= 40.3, 'v40.3 : DATA_VERSION reste 4, cache SW ' + SWC, R.v);
+    ok(p.errs.length === 0, 'v40.3 : aucune erreur JS', p.errs);
     await ctx.close(); }
 
   // plancher de tests (TEST-3)
