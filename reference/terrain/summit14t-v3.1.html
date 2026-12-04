@@ -1,0 +1,2304 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="oled">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SUMMIT 14T">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>SUMMIT 14T • Leica AR & Alpinisme</title>
+<style>
+:root{
+  --bg:#000000;--panel:#0b0e14;--card:#121722;--card2:#182030;--border:#243045;
+  --text:#f1f5f9;--muted:#94a3b8;--accent:#f59e0b;--red:#e41e2b;--green:#22c55e;
+  --blue:#38bdf8;--warn:#f97316;--pill:rgba(9,13,20,.78);--nav-h:62px;--top-h:46px;
+}
+html[data-theme="sun"]{
+  --bg:#f1f5f9;--panel:#ffffff;--card:#ffffff;--card2:#e2e8f0;--border:#94a3b8;
+  --text:#020617;--muted:#334155;--accent:#b45309;--red:#dc2626;--green:#15803d;
+  --blue:#0369a1;--warn:#c2410c;--pill:rgba(255,255,255,.90);
+}
+html[data-theme="night"]{
+  --bg:#000000;--panel:#0b0000;--card:#140202;--card2:#1f0404;--border:#4a0a0a;
+  --text:#ff5c5c;--muted:#a33030;--accent:#ff3b3b;--red:#ff1e1e;--green:#d93838;
+  --blue:#cc3333;--warn:#ff4444;--pill:rgba(18,0,0,.86);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;padding:0;height:100%;width:100%;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  overflow:hidden;font-size:14px;line-height:1.35}
+input,select,textarea{user-select:text;background:var(--card2);color:var(--text);
+  border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:14px;width:100%}
+button{font-family:inherit;cursor:pointer;border:1px solid var(--border);background:var(--card);
+  color:var(--text);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+  transition:transform .08s,background .15s,border-color .15s}
+button:active{transform:scale(.97)}
+button.primary{background:var(--accent);color:#000;border-color:var(--accent)}
+button.danger{background:var(--red);color:#fff;border-color:var(--red)}
+button.ok{background:var(--green);color:#000;border-color:var(--green)}
+button.ghost{background:var(--pill);backdrop-filter:blur(8px)}
+button.sm{min-height:36px;padding:6px 10px;font-size:12px;border-radius:9px}
+
+/* Layout */
+#app{display:flex;flex-direction:column;height:100dvh;width:100vw;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+header.topbar{height:var(--top-h);display:flex;align-items:center;justify-content:space-between;padding:0 10px;
+  background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0;z-index:30}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.4px;font-size:14px}
+.leica-dot{width:11px;height:11px;border-radius:50%;background:var(--red);box-shadow:0 0 8px rgba(228,30,43,.7)}
+.top-actions{display:flex;align-items:center;gap:6px}
+.chip-status{font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;border:1px solid var(--border);
+  background:var(--card);display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.chip-status.sim{border-color:var(--accent);color:var(--accent)}
+.chip-status.gps{border-color:var(--green);color:var(--green)}
+.icon-btn{min-width:36px;min-height:36px;padding:0 8px;border-radius:10px;font-size:14px}
+
+main#views{flex:1;position:relative;overflow:hidden}
+section.view{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden}
+section.view.active{display:flex}
+.scroll-pane{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 24px;display:flex;flex-direction:column;gap:12px}
+
+/* Bottom Nav */
+nav.tabbar{height:var(--nav-h);display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);
+  border-top:1px solid var(--border);flex-shrink:0;z-index:30}
+nav.tabbar button{border:none;border-radius:0;background:transparent;color:var(--muted);flex-direction:column;
+  gap:3px;font-size:11px;font-weight:700;min-height:var(--nav-h);padding:6px 2px}
+nav.tabbar button .ico{font-size:19px;line-height:1}
+nav.tabbar button.active{color:var(--accent);box-shadow:inset 0 2px 0 var(--accent)}
+nav.tabbar button.sos-tab.active{color:var(--red);box-shadow:inset 0 2px 0 var(--red)}
+
+/* Cards & Grids */
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.card-title{font-weight:800;font-size:13px;letter-spacing:.3px;text-transform:uppercase;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+.stat .k{font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:700}
+.stat .v{font-size:16px;font-weight:800;margin-top:2px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--card2);border:1px solid var(--border)}
+.badge.red{background:rgba(228,30,43,.18);border-color:var(--red);color:#ff6b74}
+.badge.green{background:rgba(34,197,94,.16);border-color:var(--green);color:var(--green)}
+.badge.amber{background:rgba(245,158,11,.16);border-color:var(--accent);color:var(--accent)}
+
+/* AR Viewport */
+#ar-stage{position:relative;flex:1;width:100%;background:#020617;overflow:hidden;touch-action:none}
+#ar-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+#ar-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* Floating compact HUD */
+.hud-top{position:absolute;top:8px;left:8px;right:8px;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none;z-index:10;transition:opacity .2s}
+.hud-top>*{pointer-events:auto}
+.compass-pill{background:var(--pill);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:999px;
+  padding:5px 12px;font-size:12px;font-weight:800;display:flex;align-items:center;gap:8px}
+.sun-pill{background:var(--pill);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:999px;
+  padding:5px 10px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:6px}
+.sun-pill.overdue{background:rgba(220,38,38,.9);border-color:#fca5a5;color:#fff;animation:pulseRed 1.4s infinite}
+@keyframes pulseRed{0%,100%{opacity:1}50%{opacity:.72}}
+
+/* Bottom Thumb Dock inside AR */
+.hud-bottom{position:absolute;left:8px;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px;z-index:12;transition:transform .2s,opacity .2s}
+.leica-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--pill);
+  backdrop-filter:blur(10px);border:1px solid var(--border);border-radius:14px;padding:5px 8px}
+.focal-group{display:flex;gap:4px}
+.focal-btn{min-height:36px;padding:4px 9px;border-radius:9px;font-size:12px;font-weight:800;background:transparent;border-color:transparent;color:var(--muted)}
+.focal-btn.active{background:var(--red);color:#fff;border-color:var(--red)}
+.fov-mini{display:flex;align-items:center;gap:6px;flex:1;max-width:165px;font-size:11px;font-weight:700;color:var(--muted)}
+.fov-mini input[type=range]{padding:0;height:20px;accent-color:var(--accent)}
+
+.thumb-dock{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.thumb-dock button{min-height:48px;flex-direction:column;gap:2px;font-size:10px;padding:4px 2px;
+  background:var(--pill);backdrop-filter:blur(10px);border-radius:12px}
+.thumb-dock button .t-ico{font-size:17px;line-height:1}
+.thumb-dock button.on{border-color:var(--accent);color:var(--accent);background:rgba(245,158,11,.15)}
+
+/* Pure view mode (tap sky) */
+#ar-stage.pure .hud-bottom, #ar-stage.pure .sun-pill, #ar-stage.pure #ar-drawer{opacity:0;pointer-events:none;transform:translateY(14px)}
+#pure-hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:var(--pill);border:1px solid var(--border);
+  border-radius:999px;padding:4px 12px;font-size:11px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:11}
+#ar-stage.pure #pure-hint{opacity:.9}
+
+/* AR Collapsible Drawer & Peak Sheet */
+#ar-drawer,#peak-sheet{position:absolute;left:8px;right:8px;bottom:118px;background:var(--panel);border:1px solid var(--border);
+  border-radius:16px;padding:12px;z-index:18;display:none;flex-direction:column;gap:10px;max-height:58%;overflow-y:auto;
+  box-shadow:0 12px 32px rgba(0,0,0,.65)}
+#ar-drawer.open,#peak-sheet.open{display:flex}
+
+/* Cam Sleep Banner */
+#cam-sleep-banner{position:absolute;top:52px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.92);
+  border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;
+  display:none;z-index:15;cursor:pointer}
+
+/* GPX Canvases */
+.canvas-box{position:relative;width:100%;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:var(--bg)}
+.legend-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px;font-weight:700;color:var(--muted)}
+.leg-dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:middle}
+.wp-table{width:100%;border-collapse:collapse;font-size:12px}
+.wp-table th,.wp-table td{padding:7px 6px;border-bottom:1px solid var(--border);text-align:left}
+.wp-table th{color:var(--muted);font-size:11px;text-transform:uppercase}
+
+/* Alert Banners */
+.alert-banner{padding:10px 12px;border-radius:12px;font-size:12px;font-weight:700;display:flex;align-items:flex-start;gap:8px;border:1px solid var(--border)}
+.alert-banner.danger{background:rgba(220,38,38,.18);border-color:var(--red);color:#fecaca}
+.alert-banner.warn{background:rgba(245,158,11,.15);border-color:var(--accent);color:var(--accent)}
+.alert-banner.ok{background:rgba(34,197,94,.14);border-color:var(--green);color:var(--green)}
+html[data-theme="sun"] .alert-banner.danger{color:#991b1b}
+
+/* Diagnostic Tiles */
+.diag-tile{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:10px;text-align:left;
+  display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:76px;width:100%}
+.diag-tile .dt-head{display:flex;width:100%;justify-content:space-between;align-items:center;font-size:12px;font-weight:800}
+.diag-tile .dt-sub{font-size:11px;color:var(--muted);font-weight:500;line-height:1.3}
+.diag-tile.ok{border-color:var(--green)}
+.diag-tile.warn{border-color:var(--accent)}
+.diag-tile.bad{border-color:var(--red)}
+
+/* SOS Controls & Hold Button */
+.chip-pick{display:flex;flex-wrap:wrap;gap:6px}
+.chip-pick button{min-height:36px;padding:6px 10px;font-size:12px;border-radius:999px}
+.chip-pick button.sel{background:var(--red);color:#fff;border-color:var(--red)}
+.hold-btn{position:relative;overflow:hidden}
+.hold-btn .hold-fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:rgba(255,255,255,.28);pointer-events:none;transition:none}
+
+/* Overlays: Rain Lock, Strobe, Modal */
+#rain-lock{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:100;display:none;flex-direction:column;
+  align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+#rain-lock.open{display:flex}
+.unlock-ring{width:140px;height:140px;border-radius:50%;border:3px solid var(--accent);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;font-weight:800;position:relative;overflow:hidden;background:var(--card)}
+#unlock-progress{position:absolute;bottom:0;left:0;right:0;height:0%;background:rgba(245,158,11,.35);pointer-events:none}
+
+#strobe-overlay{position:fixed;inset:0;background:#000;z-index:120;display:none;flex-direction:column;
+  align-items:center;justify-content:space-between;padding:40px 20px;text-align:center}
+#strobe-overlay.open{display:flex}
+#strobe-overlay.lit{background:#ffffff;color:#000}
+
+#modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:110;display:none;align-items:center;justify-content:center;padding:18px}
+#modal-backdrop.open{display:flex}
+.modal-box{background:var(--panel);border:2px solid var(--red);border-radius:16px;padding:16px;max-width:400px;width:100%;display:flex;flex-direction:column;gap:12px}
+
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.small{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="leica-dot"></span>
+      <span>SUMMIT 14T</span>
+      <span id="hdr-pos-chip" class="chip-status sim">SIMU</span>
+    </div>
+    <div class="top-actions">
+      <button id="btn-install-pwa" class="sm primary" style="display:none" title="Installer l'application">⬇ App</button>
+      <button id="btn-eco" class="icon-btn" title="Mode Éco Montagne">🔋</button>
+      <button id="btn-theme" class="icon-btn" title="Thème AMOLED / Soleil / Nuit">☀️</button>
+      <button id="btn-fs" class="icon-btn" title="Plein écran">⛶</button>
+    </div>
+  </header>
+
+  <main id="views">
+    <!-- ==================== TAB 1: VISEUR AR ==================== -->
+    <section id="view-ar" class="view active">
+      <div id="ar-stage">
+        <video id="ar-video" playsinline muted autoplay></video>
+        <canvas id="ar-canvas"></canvas>
+
+        <!-- Compact Top Floating HUD -->
+        <div class="hud-top">
+          <div class="compass-pill">
+            <span id="hud-az">000° N</span>
+            <span style="opacity:.4">|</span>
+            <span id="hud-alt">1465 m</span>
+          </div>
+          <div id="hud-sun-pill" class="sun-pill">☀️ --:--</div>
+        </div>
+
+        <div id="cam-sleep-banner">🔋 Caméra en veille Éco — Toucher pour réactiver</div>
+        <div id="pure-hint">Mode Visée Pure • Toucher le ciel pour afficher le HUD</div>
+
+        <!-- Collapsible AR Settings Drawer -->
+        <div id="ar-drawer">
+          <div class="card-head">
+            <span class="card-title">Réglages Viseur AR</span>
+            <button class="sm" onclick="toggleDrawer(false)">✕ Fermer</button>
+          </div>
+          <div class="grid2">
+            <div>
+              <label class="small">Site de simulation</label>
+              <select id="sel-sim-site"></select>
+            </div>
+            <div>
+              <label class="small">Rayon sommets</label>
+              <select id="sel-radius">
+                <option value="20">20 km (Proche)</option>
+                <option value="50">50 km (Massif)</option>
+                <option value="100" selected>100 km (Horizon)</option>
+                <option value="160">160 km (Max)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid2">
+            <div>
+              <label class="small">Déclinaison mag. (°E)</label>
+              <input id="inp-decl" type="number" step="0.1" value="1.8">
+            </div>
+            <div>
+              <label class="small">Altitude manuelle (m)</label>
+              <input id="inp-alt-override" type="number" step="5" placeholder="Auto">
+            </div>
+          </div>
+          <div class="grid2">
+            <button id="btn-occult" class="sm on">🏔️ Occultation : ON</button>
+            <button id="btn-reset-cal" class="sm">🧭 Reset calage (0°)</button>
+          </div>
+          <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:6px">
+            <span class="card-title">Ajouter un POI perso</span>
+            <div class="grid3">
+              <input id="poi-name" placeholder="Nom (Refuge...)">
+              <input id="poi-alt" type="number" placeholder="Alt (m)">
+              <button id="btn-add-poi" class="sm primary">+ ICI / Az</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Peak Detail & 1-Tap Calibration Sheet -->
+        <div id="peak-sheet">
+          <div class="card-head">
+            <div>
+              <div id="ps-name" style="font-size:16px;font-weight:800">Sommet</div>
+              <div id="ps-meta" class="small">Massif • Altitude</div>
+            </div>
+            <button class="sm" onclick="closePeakSheet()">✕</button>
+          </div>
+          <div class="grid3">
+            <div class="stat"><div class="k">Distance</div><div id="ps-dist" class="v">--</div></div>
+            <div class="stat"><div class="k">Azimut</div><div id="ps-az" class="v">--</div></div>
+            <div class="stat"><div class="k">Élévation</div><div id="ps-elev" class="v">--</div></div>
+          </div>
+          <button id="btn-cal-peak" class="primary">🎯 Caler la boussole sur ce sommet</button>
+        </div>
+
+        <!-- Bottom Thumb-Zone Dock (Xiaomi 14T 6.67") -->
+        <div class="hud-bottom">
+          <div class="leica-bar">
+            <div class="focal-group">
+              <button class="focal-btn" data-fov="104" data-zoom="0.6">0.6×<br><span style="font-size:9px;opacity:.8">15mm</span></button>
+              <button class="focal-btn active" data-fov="74" data-zoom="1">1×<br><span style="font-size:9px;opacity:.8">23mm</span></button>
+              <button class="focal-btn" data-fov="44" data-zoom="2">2×<br><span style="font-size:9px;opacity:.8">50mm</span></button>
+            </div>
+            <div class="fov-mini">
+              <span>FOV</span>
+              <input id="rng-fov" type="range" min="36" max="115" value="74">
+              <span id="lbl-fov" class="mono">74°</span>
+            </div>
+          </div>
+          <div class="thumb-dock">
+            <button id="btn-cam"><span class="t-ico">📷</span><span>Caméra</span></button>
+            <button id="btn-gyro"><span class="t-ico">🧭</span><span>Boussole</span></button>
+            <button id="btn-freeze"><span class="t-ico">❄️</span><span>Figer</span></button>
+            <button id="btn-rain"><span class="t-ico">💧</span><span>Pluie</span></button>
+            <button id="btn-settings"><span class="t-ico">⚙️</span><span>Réglages</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: GPX & EFFORT ==================== -->
+    <section id="view-gpx" class="view">
+      <div class="scroll-pane">
+        <!-- Route Picker & Import -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Trace GPX & Auto-Snap Altitude</span>
+            <label for="file-gpx" style="cursor:pointer">
+              <span class="badge amber">📂 Importer .gpx</span>
+            </label>
+            <input id="file-gpx" type="file" accept=".gpx,application/gpx+xml,text/xml" style="display:none">
+          </div>
+          <select id="sel-route">
+            <option value="sancy">Auvergne • Puy de Sancy (1885 m — Mont-Dore)</option>
+            <option value="midi">Pyrénées • Pic du Midi de Bigorre (2877 m — Tourmalet)</option>
+            <option value="sassiere">Alpes • Aiguille de la Grande Sassière (3747 m)</option>
+          </select>
+          <div id="gpx-snap-box" class="alert-banner ok">
+            <span>📍</span>
+            <span id="gpx-snap-text">Auto-Snap altitude actif</span>
+          </div>
+          <div class="grid2">
+            <button id="btn-sim-start" class="sm">📍 Simuler au départ</button>
+            <button id="btn-send-ar" class="sm primary">🏔️ Pointer sommet en AR</button>
+          </div>
+        </div>
+
+        <!-- NOAA Sun & Turnaround Alert -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Éphémérides NOAA (100 % Hors-Ligne)</span>
+            <span id="noaa-loc" class="small mono">--</span>
+          </div>
+          <div id="turnaround-banner" class="alert-banner warn">
+            <span>⏱️</span>
+            <span id="turnaround-text">Calcul en cours...</span>
+          </div>
+          <div class="grid3">
+            <div class="stat"><div class="k">Lever</div><div id="sun-rise" class="v">--:--</div></div>
+            <div class="stat"><div class="k">Coucher</div><div id="sun-set" class="v">--:--</div></div>
+            <div class="stat"><div class="k">Crépuscule</div><div id="sun-dusk" class="v">--:--</div></div>
+          </div>
+        </div>
+
+        <!-- 2D Vector Mini-Map + Interactive Profile -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Profil Altimétrique & Mini-Carte 2D</span>
+            <span id="gpx-max-lbl" class="badge">Max -- m</span>
+          </div>
+          <!-- Legend placed cleanly ABOVE the chart (zero overlap!) -->
+          <div class="legend-row">
+            <span><i class="leg-dot" style="background:#22c55e"></i>&lt;15°</span>
+            <span><i class="leg-dot" style="background:#f59e0b"></i>15–30°</span>
+            <span><i class="leg-dot" style="background:#e41e2b"></i>&gt;30° (Raide)</span>
+            <span id="scrub-readout" class="mono" style="margin-left:auto;color:var(--accent)">Glisser sur le profil</span>
+          </div>
+          <div class="canvas-box"><canvas id="gpx-profile-canvas" height="170" style="width:100%;display:block;touch-action:none"></canvas></div>
+          <div class="canvas-box"><canvas id="gpx-map-canvas" height="165" style="width:100%;display:block"></canvas></div>
+          <div class="grid3">
+            <div class="stat"><div class="k">Distance</div><div id="gpx-dist" class="v">--</div></div>
+            <div class="stat"><div class="k">D+ / D-</div><div id="gpx-dplus" class="v">--</div></div>
+            <div class="stat"><div class="k">Pente &gt;30°</div><div id="gpx-steep" class="v">--</div></div>
+          </div>
+        </div>
+
+        <!-- Effort Simulator & Departure Clock -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Planification Horaire & Effort</span>
+            <button id="btn-dep-now" class="sm">Maintenant</button>
+          </div>
+          <div class="grid2">
+            <div><label class="small">Heure de départ</label><input id="inp-dep-time" type="time"></div>
+            <div><label class="small">Allure montée (m D+/h)</label><input id="inp-pace" type="number" value="350" min="150" max="800" step="25"></div>
+            <div><label class="small">Poids sac (kg)</label><input id="inp-pack" type="number" value="7" min="0" max="25" step="0.5"></div>
+            <div><label class="small">Poids randonneur (kg)</label><input id="inp-weight" type="number" value="78" min="40" max="130"></div>
+          </div>
+          <div>
+            <label class="small">Température estimée (°C) : <strong id="lbl-temp">14°C</strong></label>
+            <input id="rng-temp" type="range" min="-10" max="35" value="14">
+          </div>
+          <div class="grid3">
+            <div class="stat"><div class="k">Durée A/R</div><div id="eff-time" class="v">--</div></div>
+            <div class="stat"><div class="k">Eau conseillée</div><div id="eff-water" class="v">--</div></div>
+            <div class="stat"><div class="k">Énergie</div><div id="eff-kcal" class="v">--</div></div>
+          </div>
+          <div id="mam-alert" class="alert-banner warn" style="display:none">
+            <span>🫁</span><span><strong>Altitude &gt; 2500 m :</strong> Risque de Mal Aigu des Montagnes (MAM). Montée progressive, hydratation soutenue, redescente immédiate si céphalées + nausées.</span>
+          </div>
+          <div>
+            <span class="card-title">Horaires estimés aux points clés</span>
+            <table class="wp-table">
+              <thead><tr><th>Point de passage</th><th>km</th><th>Alt.</th><th>Heure</th></tr></thead>
+              <tbody id="wp-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: TERRAIN IA & DIAGNOSTIC 14T ==================== -->
+    <section id="view-ai" class="view">
+      <div class="scroll-pane">
+        <!-- Interactive Hardware Diagnostic -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Diagnostic Matériel Xiaomi 14T</span>
+            <span class="small">Toucher une tuile pour activer</span>
+          </div>
+          <div id="proto-warning" class="alert-banner danger" style="display:none">
+            <span>⚠️</span>
+            <span>Protocole local (<code class="mono">file://</code>) détecté : Chrome bloque le GPS et la caméra. Déploie sur <strong>GitHub Pages (HTTPS)</strong> pour débloquer les capteurs.</span>
+          </div>
+          <div class="grid2">
+            <button id="diag-pwa" class="diag-tile"><div class="dt-head"><span>📦 HTTPS / PWA</span><span id="st-pwa">...</span></div><div id="sub-pwa" class="dt-sub">Vérification...</div></button>
+            <button id="diag-gps" class="diag-tile"><div class="dt-head"><span>🛰️ GPS / GNSS</span><span id="st-gps">Inactif</span></div><div id="sub-gps" class="dt-sub">Toucher pour verrouiller</div></button>
+            <button id="diag-cam" class="diag-tile"><div class="dt-head"><span>📷 Caméra Leica</span><span id="st-cam">Prêt</span></div><div id="sub-cam" class="dt-sub">Toucher pour tester WebRTC</div></button>
+            <button id="diag-gyro" class="diag-tile"><div class="dt-head"><span>🧭 Boussole / Gyro</span><span id="st-gyro">Inactif</span></div><div id="sub-gyro" class="dt-sub">Toucher pour activer</div></button>
+            <button id="diag-wake" class="diag-tile"><div class="dt-head"><span>⚡ WakeLock / Audio</span><span id="st-wake">Test</span></div><div id="sub-wake" class="dt-sub">Écran actif SOS + 3100 Hz</div></button>
+            <button id="diag-nano" class="diag-tile"><div class="dt-head"><span>✨ Gemini Nano</span><span id="st-nano">Sonde</span></div><div id="sub-nano" class="dt-sub">API locale Chrome</div></button>
+          </div>
+        </div>
+
+        <!-- Lightning / Thunder Chrono with Trend -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Chrono Orage & Tendance d'Approche</span>
+            <button id="btn-storm-clear" class="sm">Effacer</button>
+          </div>
+          <button id="btn-storm" class="primary" style="min-height:54px;font-size:15px">⚡ 1. ÉCLAIR VU (Lancer chrono)</button>
+          <div class="grid2">
+            <div class="stat"><div class="k">Dernier impact</div><div id="storm-dist" class="v">-- km</div></div>
+            <div class="stat"><div class="k">Tendance (3 derniers)</div><div id="storm-trend" class="v">En attente</div></div>
+          </div>
+          <div id="storm-advice" class="small">Règle 30/30 : si l'éclair est à &lt; 10 km (30 s), quitte immédiatement les crêtes, sommets et arbres isolés.</div>
+          <div id="storm-history" class="small mono"></div>
+        </div>
+
+        <!-- Offline Mountain Field Guide -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Assistant Terrain Montagne</span>
+            <span id="ai-mode-badge" class="badge green">Base locale hors-ligne • 0 octet</span>
+          </div>
+          <div class="chip-pick" id="ai-chips">
+            <button data-q="orage">⚡ Orage crête</button>
+            <button data-q="hypothermie">🥶 Hypothermie</button>
+            <button data-q="mam">🫁 MAM altitude</button>
+            <button data-q="eau">💧 Filtrer eau</button>
+            <button data-q="brouillard">🌫️ Perdu / Brouillard</button>
+            <button data-q="batterie">🔋 Froid & Batterie</button>
+            <button data-q="entorse">🩹 Entorse</button>
+            <button data-q="flore">🫐 Baies / Flore</button>
+          </div>
+          <div style="display:flex;gap:6px">
+            <input id="ai-input" placeholder="Ex : signes hypothermie, traitement eau, orage...">
+            <button id="btn-ai-ask" class="primary">Analyser</button>
+          </div>
+          <div id="ai-output" style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:13px;line-height:1.45;white-space:pre-line">Sélectionne un thème ci-dessus ou pose une question terrain : la base embarquée répond instantanément sans aucun réseau.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: SOS 112 / SMS 114 ==================== -->
+    <section id="view-sos" class="view">
+      <div class="scroll-pane">
+        <!-- Simulation Guard Banner -->
+        <div id="sos-sim-banner" class="alert-banner danger">
+          <span style="font-size:18px">🚨</span>
+          <div>
+            <div><strong>POSITION SIMULÉE — NE PAS ENVOYER AUX SECOURS</strong></div>
+            <div class="small" style="color:inherit;opacity:.9">Active le GPS réel ci-dessous avant tout envoi d'alerte PGHM / 114.</div>
+          </div>
+        </div>
+
+        <!-- Live Fix Status + Coordinates -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Position & Codes PGHM (Hors-Ligne)</span>
+            <button id="btn-sos-gps" class="sm ok">🛰️ Activer GPS</button>
+          </div>
+          <div class="grid2">
+            <div class="stat"><div class="k">Précision GPS</div><div id="sos-acc" class="v">Simulé</div></div>
+            <div class="stat"><div class="k">Âge du fix</div><div id="sos-age" class="v">--</div></div>
+          </div>
+          <div class="stat">
+            <div class="k">Plus Code (Open Location Code — lisible à voix haute)</div>
+            <div id="sos-olc" class="v mono" style="color:var(--accent);font-size:18px">--</div>
+          </div>
+          <div class="grid2">
+            <div class="stat"><div class="k">WGS84 Décimal</div><div id="sos-wgs" class="v mono" style="font-size:12px">--</div></div>
+            <div class="stat"><div class="k">Altitude</div><div id="sos-alt" class="v">-- m</div></div>
+          </div>
+          <div class="stat"><div class="k">DMS & UTM</div><div id="sos-dms-utm" class="mono" style="font-size:12px;margin-top:3px">--</div></div>
+        </div>
+
+        <!-- Situation & SMS Builder -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Message d'Urgence (114 / Proche)</span>
+            <span class="small">France : SMS = 114 • Voix = 112</span>
+          </div>
+          <div class="chip-pick" id="sos-chips">
+            <button data-sit="Chute / Blessé" class="sel">🤕 Chute / Blessé</button>
+            <button data-sit="Malaise / MAM">🫁 Malaise / MAM</button>
+            <button data-sit="Égaré / Nuit">🧭 Égaré / Nuit</button>
+            <button data-sit="Hypothermie">🥶 Hypothermie</button>
+          </div>
+          <div class="grid2">
+            <div>
+              <label class="small">Nb personnes</label>
+              <select id="sel-sos-nb">
+                <option value="1">1 personne</option><option value="2">2 personnes</option>
+                <option value="3">3 personnes</option><option value="4+">4+ personnes</option>
+              </select>
+            </div>
+            <div>
+              <label class="small">Téléphone d'un proche</label>
+              <input id="inp-proche" type="tel" placeholder="+33 6 ...">
+            </div>
+          </div>
+          <textarea id="sos-preview" rows="4" class="mono" style="font-size:12px"></textarea>
+          <div class="grid2">
+            <button id="btn-call-112" class="danger">📞 Appeler 112</button>
+            <button id="btn-sms-114" class="danger">💬 SMS 114 (France)</button>
+          </div>
+          <div class="grid2">
+            <button id="btn-sms-proche">👤 SMS Proche</button>
+            <button id="btn-copy-sos">📋 Copier PGHM</button>
+          </div>
+        </div>
+
+        <!-- Multi-Sensor Signals (WakeLock + Safe Hold Whistle) -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Signaux de Détresse (Wake Lock Actif)</span>
+            <span id="wake-badge" class="badge">Écran auto</span>
+          </div>
+          <button id="btn-strobe" class="primary" style="min-height:50px">🔦 Strobe SOS Morse (OLED + Flash LED)</button>
+          <button id="btn-whistle" class="danger hold-btn" style="min-height:54px">
+            <span class="hold-fill" id="whistle-fill"></span>
+            <span id="whistle-lbl">📢 Maintenir 0,5 s : Sifflet 3100 Hz (6 coups/min)</span>
+          </button>
+          <div class="small">Signal alpin international : 6 signaux sonores ou lumineux par minute (toutes les 10 s), suivis d'1 min de pause.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="tabbar">
+    <button class="active" data-tab="view-ar"><span class="ico">🏔️</span><span>Viseur AR</span></button>
+    <button data-tab="view-gpx"><span class="ico">📈</span><span>GPX & Effort</span></button>
+    <button data-tab="view-ai"><span class="ico">🧭</span><span>Terrain IA</span></button>
+    <button class="sos-tab" data-tab="view-sos"><span class="ico">🆘</span><span>SOS 112</span></button>
+  </nav>
+</div>
+
+<!-- RAIN / POCKET LOCK OVERLAY -->
+<div id="rain-lock">
+  <div style="font-size:38px">💧</div>
+  <div style="font-size:18px;font-weight:800">Verrouillage Pluie & Poche</div>
+  <div class="small">Maintiens le cercle 1,5 seconde pour déverrouiller</div>
+  <div id="btn-unlock-rain" class="unlock-ring">
+    <div id="unlock-progress"></div>
+    <span style="position:relative;z-index:2">MAINTENIR<br>1,5 s</span>
+  </div>
+</div>
+
+<!-- STROBE SOS OVERLAY -->
+<div id="strobe-overlay">
+  <div style="font-weight:800;font-size:18px">🔦 SOS MORSE ACTIF (... --- ...)</div>
+  <div id="strobe-symbol" style="font-size:64px;font-weight:900;letter-spacing:8px">SOS</div>
+  <button id="btn-stop-strobe" class="danger" style="min-width:220px;min-height:54px">✕ ARRÊTER LE STROBE</button>
+</div>
+
+<!-- SIMULATION SAFETY MODAL -->
+<div id="modal-backdrop">
+  <div class="modal-box">
+    <div style="font-size:17px;font-weight:900;color:#ff6b74">🚨 ATTENTION : POSITION SIMULÉE</div>
+    <div style="font-size:13px;line-height:1.45">
+      Ton GPS réel n'est <strong>pas verrouillé</strong>. Les coordonnées actuelles correspondent au site de simulation (<strong id="modal-site-name">--</strong>), et NON à ta position réelle.
+    </div>
+    <div class="grid2">
+      <button id="btn-modal-gps" class="ok">🛰️ Activer GPS</button>
+      <button id="btn-modal-cancel">Annuler</button>
+    </div>
+    <button id="btn-modal-force" class="sm" style="opacity:.7">Envoyer quand même (test uniquement)</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ==========================================================================
+   1. DATABASE: 66 FRENCH & SWISS PEAKS / COLS / REFUGES + 3 CLASSIC GPX ROUTES
+   ========================================================================== */
+const PEAKS = [
+  // Auvergne / Chaîne des Puys / Sancy
+  {n:'Puy de Dôme',a:1465,lat:45.7720,lon:2.9640,m:'Chaîne des Puys',t:'S'},
+  {n:'Puy Pariou',a:1209,lat:45.7966,lon:2.9718,m:'Chaîne des Puys',t:'S'},
+  {n:'Puy de Côme',a:1252,lat:45.7975,lon:2.9442,m:'Chaîne des Puys',t:'S'},
+  {n:'Puy des Goules',a:1146,lat:45.8056,lon:2.9767,m:'Chaîne des Puys',t:'S'},
+  {n:'Grand Sarcoui',a:1147,lat:45.8136,lon:2.9719,m:'Chaîne des Puys',t:'S'},
+  {n:'Puy de la Vache',a:1167,lat:45.7022,lon:2.9631,m:'Chaîne des Puys',t:'S'},
+  {n:'Puy de Lassolas',a:1187,lat:45.7114,lon:2.9589,m:'Chaîne des Puys',t:'S'},
+  {n:'Puy de Louchadière',a:1199,lat:45.8453,lon:2.9317,m:'Chaîne des Puys',t:'S'},
+  {n:'Puy Chopine',a:1181,lat:45.8397,lon:2.9542,m:'Chaîne des Puys',t:'S'},
+  {n:'Col de Ceyssat',a:1078,lat:45.7652,lon:2.9502,m:'Chaîne des Puys',t:'C'},
+  {n:'Puy de Sancy',a:1885,lat:45.5283,lon:2.8142,m:'Monts Dore',t:'S'},
+  {n:'Puy Ferrand',a:1854,lat:45.5333,lon:2.8264,m:'Monts Dore',t:'S'},
+  {n:'Puy de Cacadogne',a:1785,lat:45.5364,lon:2.8389,m:'Monts Dore',t:'S'},
+  {n:'Roc de Cuzeau',a:1737,lat:45.5489,lon:2.8456,m:'Monts Dore',t:'S'},
+  {n:'Puy de la Perdrix',a:1824,lat:45.5297,lon:2.8392,m:'Monts Dore',t:'S'},
+  {n:'Puy de l\'Angle',a:1738,lat:45.5736,lon:2.8511,m:'Monts Dore',t:'S'},
+  {n:'Banne d\'Ordanche',a:1512,lat:45.6119,lon:2.7717,m:'Monts Dore',t:'S'},
+  {n:'Col de la Croix-Morand',a:1401,lat:45.5964,lon:2.8531,m:'Monts Dore',t:'C'},
+  {n:'Col de la Croix-Saint-Robert',a:1451,lat:45.5578,lon:2.8475,m:'Monts Dore',t:'C'},
+  {n:'Plomb du Cantal',a:1855,lat:45.0586,lon:2.7611,m:'Cantal',t:'S'},
+  {n:'Puy Mary',a:1783,lat:45.1092,lon:2.6761,m:'Cantal',t:'S'},
+  {n:'Puy Griou',a:1690,lat:45.0631,lon:2.7106,m:'Cantal',t:'S'},
+  {n:'Puy Chavaroche',a:1739,lat:45.0917,lon:2.6556,m:'Cantal',t:'S'},
+
+  // Pyrénées
+  {n:'Pic du Midi de Bigorre',a:2877,lat:42.9369,lon:0.1411,m:'Pyrénées',t:'S'},
+  {n:'Col du Tourmalet',a:2115,lat:42.9083,lon:0.1456,m:'Pyrénées',t:'C'},
+  {n:'Lac d\'Oncet',a:2254,lat:42.9278,lon:0.1303,m:'Pyrénées',t:'R'},
+  {n:'Pic du Néouvielle',a:3091,lat:42.8344,lon:0.1164,m:'Pyrénées',t:'S'},
+  {n:'Pic Long',a:3192,lat:42.8017,lon:0.1003,m:'Pyrénées',t:'S'},
+  {n:'Vignemale (Pique Longue)',a:3298,lat:42.7739,lon:-0.1475,m:'Pyrénées',t:'S'},
+  {n:'Pic du Taillon',a:3144,lat:42.6933,lon:-0.0522,m:'Pyrénées',t:'S'},
+  {n:'Brèche de Roland',a:2807,lat:42.6906,lon:-0.0333,m:'Pyrénées',t:'C'},
+  {n:'Refuge des Sarradets',a:2587,lat:42.6967,lon:-0.0303,m:'Pyrénées',t:'R'},
+  {n:'Pic du Marboré',a:3248,lat:42.6958,lon:0.0128,m:'Pyrénées',t:'S'},
+  {n:'Mont Perdu',a:3355,lat:42.6756,lon:0.0342,m:'Pyrénées',t:'S'},
+  {n:'Pic du Cabaliros',a:2334,lat:42.9306,lon:-0.1194,m:'Pyrénées',t:'S'},
+  {n:'Pic du Midi d\'Ossau',a:2884,lat:42.8428,lon:-0.4383,m:'Pyrénées',t:'S'},
+  {n:'Pic du Balaïtous',a:3144,lat:42.8386,lon:-0.2903,m:'Pyrénées',t:'S'},
+  {n:'Pic d\'Ardiden',a:2988,lat:42.8397,lon:-0.0686,m:'Pyrénées',t:'S'},
+  {n:'Pic de Montaigu',a:2339,lat:42.9875,lon:0.0669,m:'Pyrénées',t:'S'},
+  {n:'La Rhune',a:905,lat:43.3092,lon:-1.6353,m:'Pays Basque',t:'S'},
+  {n:'Mont Ursuya',a:678,lat:43.3328,lon:-1.3358,m:'Pays Basque',t:'S'},
+  {n:'Pic d\'Anie',a:2504,lat:42.9447,lon:-0.7208,m:'Pyrénées',t:'S'},
+  {n:'Pic d\'Aneto',a:3404,lat:42.6319,lon:0.6567,m:'Pyrénées',t:'S'},
+
+  // Alpes & Valais
+  {n:'Aiguille de la Grande Sassière',a:3747,lat:45.5050,lon:6.9997,m:'Vanoise',t:'S'},
+  {n:'Tsanteleina',a:3602,lat:45.4792,lon:7.0461,m:'Vanoise',t:'S'},
+  {n:'Grande Motte',a:3653,lat:45.4114,lon:6.8689,m:'Vanoise',t:'S'},
+  {n:'Grande Casse',a:3855,lat:45.4053,lon:6.8269,m:'Vanoise',t:'S'},
+  {n:'Mont Pourri',a:3779,lat:45.5289,lon:6.8597,m:'Vanoise',t:'S'},
+  {n:'Dôme de la Sache',a:3601,lat:45.5125,lon:6.8736,m:'Vanoise',t:'S'},
+  {n:'Col de l\'Iseran',a:2770,lat:45.4172,lon:7.0308,m:'Vanoise',t:'C'},
+  {n:'Refuge du Prariond',a:2324,lat:45.4536,lon:7.0681,m:'Vanoise',t:'R'},
+  {n:'Pointe de la Galise',a:3343,lat:45.4689,lon:7.0789,m:'Vanoise',t:'S'},
+  {n:'Mont Blanc',a:4806,lat:45.8326,lon:6.8652,m:'Mont-Blanc',t:'S'},
+  {n:'Aiguille du Midi',a:3842,lat:45.8788,lon:6.8873,m:'Mont-Blanc',t:'S'},
+  {n:'Grandes Jorasses',a:4208,lat:45.8686,lon:6.9881,m:'Mont-Blanc',t:'S'},
+  {n:'Aiguille Verte',a:4122,lat:45.9353,lon:6.9694,m:'Mont-Blanc',t:'S'},
+  {n:'Dôme du Goûter',a:4304,lat:45.8428,lon:6.8439,m:'Mont-Blanc',t:'S'},
+  {n:'Refuge du Goûter',a:3835,lat:45.8508,lon:6.8308,m:'Mont-Blanc',t:'R'},
+  {n:'Barre des Écrins',a:4102,lat:44.9228,lon:6.3597,m:'Écrins',t:'S'},
+  {n:'La Meije',a:3983,lat:45.0047,lon:6.3086,m:'Écrins',t:'S'},
+  {n:'Mont Pelvoux',a:3946,lat:44.8986,lon:6.3911,m:'Écrins',t:'S'},
+  {n:'Barrhorn',a:3610,lat:46.1558,lon:7.7414,m:'Valais',t:'S'},
+  {n:'Weisshorn',a:4506,lat:46.1014,lon:7.7158,m:'Valais',t:'S'},
+  {n:'Cervin (Matterhorn)',a:4478,lat:45.9763,lon:7.6586,m:'Valais',t:'S'},
+  {n:'Dom des Mischabel',a:4545,lat:46.0939,lon:7.8589,m:'Valais',t:'S'},
+  {n:'Refuge de Turtmann',a:2519,lat:46.1669,lon:7.7019,m:'Valais',t:'R'}
+];
+
+const SIM_SITES = [
+  {id:'pdd', name:'Col de Ceyssat (Chaîne des Puys)', lat:45.7652, lon:2.9502, alt:1078, az:42},
+  {id:'sancy', name:'Station Mont-Dore (Puy de Sancy)', lat:45.5458, lon:2.8150, alt:1265, az:180},
+  {id:'tourmalet', name:'Col du Tourmalet (Pic du Midi)', lat:42.9083, lon:0.1456, alt:2115, az:354},
+  {id:'sassiere', name:'Barrage du Saut (Grande Sassière)', lat:45.4978, lon:6.9565, alt:2285, az:78},
+  {id:'chamonix', name:'Chamonix Brévent (Mont-Blanc)', lat:45.9328, lon:6.8375, alt:2525, az:165},
+  {id:'turtmann', name:'Vallée de Tourtemagne (Barrhorn)', lat:46.1780, lon:7.6940, alt:2150, az:128}
+];
+
+function buildClassicRoute(id) {
+  if (id === 'sancy') {
+    const pts = [
+      [45.5458,2.8150,1265,'Départ Mont-Dore (1265 m)'],
+      [45.5418,2.8145,1370],[45.5378,2.8130,1485],[45.5345,2.8118,1610,'Val de Courre'],
+      [45.5315,2.8110,1720,'Col de Courre (1720 m)'],
+      [45.5295,2.8126,1810],[45.5283,2.8142,1885,'Puy de Sancy (1885 m)'],
+      [45.5305,2.8205,1840],[45.5333,2.8264,1854,'Puy Ferrand (1854 m)'],
+      [45.5390,2.8290,1710,'Pas de l\'Âne'],
+      [45.5442,2.8240,1510],[45.5462,2.8192,1360],[45.5458,2.8150,1265,'Retour Mont-Dore']
+    ];
+    return makeTrack('Puy de Sancy • Boucle Val de Courre', pts, 'Puy de Sancy');
+  }
+  if (id === 'midi') {
+    const pts = [
+      [42.9083,0.1456,2115,'Col du Tourmalet (2115 m)'],
+      [42.9140,0.1400,2185],[42.9205,0.1350,2240],
+      [42.9278,0.1303,2254,'Lac d\'Oncet (2254 m)'],
+      [42.9318,0.1335,2378,'Col de Sencours (2378 m)'],
+      [42.9345,0.1365,2560],[42.9360,0.1388,2720,'Col des Laquets'],
+      [42.9369,0.1411,2877,'Pic du Midi de Bigorre (2877 m)'],
+      [42.9345,0.1365,2560],[42.9278,0.1303,2254,'Retour Lac d\'Oncet'],
+      [42.9083,0.1456,2115,'Retour Tourmalet']
+    ];
+    return makeTrack('Pic du Midi de Bigorre (A/R Tourmalet)', pts, 'Pic du Midi de Bigorre');
+  }
+  const pts = [
+    [45.4978,6.9565,2285,'Barrage du Saut (2285 m)'],
+    [45.4988,6.9660,2470],[45.5002,6.9740,2680,'Plan de la Sassière'],
+    [45.5015,6.9810,2910],[45.5028,6.9865,3150,'Épaule 3150 m'],
+    [45.5038,6.9920,3420,'Arête Ouest (Raide)'],
+    [45.5046,6.9965,3610],[45.5050,6.9997,3747,'Aiguille de la Grande Sassière (3747 m)'],
+    [45.5028,6.9865,3150,'Descente Épaule'],
+    [45.5002,6.9740,2680,'Descente Plan'],
+    [45.4978,6.9565,2285,'Retour Barrage du Saut']
+  ];
+  return makeTrack('Aiguille de la Grande Sassière (3747 m)', pts, 'Aiguille de la Grande Sassière');
+}
+
+function makeTrack(name, rawPts, summitName) {
+  // Densify segments for smooth scrubbing and accurate distance/slope
+  const points = [];
+  let cumDist = 0;
+  for (let i = 0; i < rawPts.length; i++) {
+    const p = rawPts[i];
+    if (i > 0) {
+      const prev = rawPts[i - 1];
+      const segD = haversine(prev[0], prev[1], p[0], p[1]);
+      const steps = Math.max(1, Math.min(8, Math.round(segD / 220)));
+      for (let s = 1; s <= steps; s++) {
+        const f = s / steps;
+        const lat = prev[0] + (p[0] - prev[0]) * f;
+        const lon = prev[1] + (p[1] - prev[1]) * f;
+        const alt = prev[2] + (p[2] - prev[2]) * f;
+        const dStep = haversine(points[points.length - 1].lat, points[points.length - 1].lon, lat, lon);
+        cumDist += dStep;
+        points.push({ lat, lon, alt, dist: cumDist, label: s === steps ? (p[3] || '') : '' });
+      }
+    } else {
+      points.push({ lat: p[0], lon: p[1], alt: p[2], dist: 0, label: p[3] || '' });
+    }
+  }
+  return { name, summitName, points };
+}
+
+/* ==========================================================================
+   2. SINGLE SOURCE OF TRUTH (observerState) + INDEXEDDB PERSISTENCE
+   ========================================================================== */
+const observerState = {
+  lat: 45.7652,
+  lon: 2.9502,
+  alt: 1078,
+  altOverride: null,
+  source: 'sim', // 'sim' | 'gps'
+  accuracy: null,
+  lastFixTs: null,
+  siteName: 'Col de Ceyssat (Chaîne des Puys)',
+  gpxSnapAlt: null,
+  gpxDistFromTrail: null
+};
+
+const appCfg = {
+  theme: 'oled',
+  eco: false,
+  fov: 74,
+  radiusKm: 100,
+  occult: true,
+  declination: 1.8,
+  azOffset: 0,
+  simSiteId: 'pdd',
+  routeId: 'sancy',
+  procheTel: '',
+  customPois: [],
+  customGpx: null
+};
+
+let azDeg = 42, pitchDeg = 2, smoothSin = Math.sin(42*Math.PI/180), smoothCos = Math.cos(42*Math.PI/180);
+let frozenAR = false, camActive = false, camSleeping = false, gyroActive = false;
+let camStream = null, camTrack = null, camIdleTimer = null, wakeLockObj = null;
+let activeTrack = null, scrubIdx = 0, selectedPeak = null, lastRenderedLabels = [];
+let gpsWatchId = null, deferredInstallPrompt = null, swReady = false;
+let stormStartTs = null, stormStrikes = [], sosSituation = 'Chute / Blessé', pendingSmsAction = null;
+
+// IndexedDB wrapper with localStorage fallback
+const DB = {
+  db: null,
+  async init() {
+    if (!('indexedDB' in window)) return;
+    return new Promise((res) => {
+      const req = indexedDB.open('summit14t_pwa_db', 1);
+      req.onupgradeneeded = (e) => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
+      };
+      req.onsuccess = (e) => { this.db = e.target.result; res(); };
+      req.onerror = () => res();
+    });
+  },
+  async set(k, v) {
+    try { localStorage.setItem('s14t_' + k, JSON.stringify(v)); } catch {}
+    if (!this.db) return;
+    return new Promise((res) => {
+      try {
+        const tx = this.db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(v, k);
+        tx.oncomplete = () => res();
+        tx.onerror = () => res();
+      } catch { res(); }
+    });
+  },
+  async get(k) {
+    if (this.db) {
+      const val = await new Promise((res) => {
+        try {
+          const tx = this.db.transaction('kv', 'readonly');
+          const r = tx.objectStore('kv').get(k);
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => res(undefined);
+        } catch { res(undefined); }
+      });
+      if (val !== undefined) return val;
+    }
+    try {
+      const raw = localStorage.getItem('s14t_' + k);
+      return raw ? JSON.parse(raw) : undefined;
+    } catch { return undefined; }
+  }
+};
+
+function saveConfig() { DB.set('cfg', appCfg); }
+
+/* ==========================================================================
+   3. GEODESY, OLC PLUS CODE, UTM, DMS & OFFLINE NOAA SOLAR MATH
+   ========================================================================== */
+const DEG = Math.PI / 180, RAD = 180 / Math.PI, R_EARTH = 6371000;
+
+function haversine(lat1, lon1, lat2, lon2) {
+  const dLat = (lat2 - lat1) * DEG, dLon = (lon2 - lon1) * DEG;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*DEG)*Math.cos(lat2*DEG)*Math.sin(dLon/2)**2;
+  return 2 * R_EARTH * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+function bearing(lat1, lon1, lat2, lon2) {
+  const y = Math.sin((lon2 - lon1)*DEG) * Math.cos(lat2*DEG);
+  const x = Math.cos(lat1*DEG)*Math.sin(lat2*DEG) - Math.sin(lat1*DEG)*Math.cos(lat2*DEG)*Math.cos((lon2 - lon1)*DEG);
+  return (Math.atan2(y, x) * RAD + 360) % 360;
+}
+
+function elevationAngle(altObs, altTarget, distM) {
+  if (distM < 1) return 0;
+  // Earth curvature + standard atmospheric refraction (k = 0.13)
+  const curvDrop = (distM * distM * (1 - 0.13)) / (2 * R_EARTH);
+  return Math.atan2(altTarget - altObs - curvDrop, distM) * RAD;
+}
+
+function cardinal(deg) {
+  const dirs = ['N','NE','E','SE','S','SO','O','NO'];
+  return dirs[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
+}
+
+function encodeOLC(lat, lon) {
+  const A = '23456789CFGHJMPQRVWX';
+  let la = Math.max(-90, Math.min(90, lat));
+  if (la === 90) la -= 0.0001;
+  let lo = lon;
+  while (lo < -180) lo += 360;
+  while (lo >= 180) lo -= 360;
+  let lv = Math.floor((la + 90) * 8000);
+  let lov = Math.floor((lo + 180) * 8000);
+  const out = [];
+  for (let i = 0; i < 5; i++) {
+    out.push(A[lov % 20]);
+    out.push(A[lv % 20]);
+    lv = Math.floor(lv / 20);
+    lov = Math.floor(lov / 20);
+  }
+  out.reverse();
+  return out.slice(0, 8).join('') + '+' + out.slice(8, 10).join('');
+}
+
+function toDMS(val, isLat) {
+  const dir = isLat ? (val >= 0 ? 'N' : 'S') : (val >= 0 ? 'E' : 'O');
+  const abs = Math.abs(val);
+  const d = Math.floor(abs);
+  const mFloat = (abs - d) * 60;
+  const m = Math.floor(mFloat);
+  const s = ((mFloat - m) * 60).toFixed(1);
+  return `${d}°${String(m).padStart(2,'0')}'${s}"${dir}`;
+}
+
+function toUTM(lat, lon) {
+  const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996;
+  const e2 = 2*f - f*f, ep2 = e2 / (1 - e2);
+  const zone = Math.floor((lon + 180) / 6) + 1;
+  const lon0 = ((zone - 1) * 6 - 180 + 3) * DEG;
+  const phi = lat * DEG, lam = lon * DEG;
+  const N = a / Math.sqrt(1 - e2 * Math.sin(phi)**2);
+  const T = Math.tan(phi)**2, C = ep2 * Math.cos(phi)**2, A = Math.cos(phi) * (lam - lon0);
+  const M = a * ((1 - e2/4 - 3*e2**2/64 - 5*e2**3/256)*phi
+    - (3*e2/8 + 3*e2**2/32 + 45*e2**3/1024)*Math.sin(2*phi)
+    + (15*e2**2/256 + 45*e2**3/1024)*Math.sin(4*phi)
+    - (35*e2**3/3072)*Math.sin(6*phi));
+  const E = k0*N*(A + (1-T+C)*A**3/6 + (5-18*T+T**2+72*C-58*ep2)*A**5/120) + 500000;
+  let No = k0*(M + N*Math.tan(phi)*(A**2/2 + (5-T+9*C+4*C**2)*A**4/24 + (61-58*T+T**2+600*C-330*ep2)*A**6/720));
+  if (lat < 0) No += 10000000;
+  return `${zone}${lat>=0?'N':'S'} ${Math.round(E)}E ${Math.round(No)}N`;
+}
+
+// Offline NOAA Solar Calculator (returns local minutes from midnight)
+function calcSolarNOAA(lat, lon, dateObj) {
+  const d = dateObj || new Date();
+  const start = new Date(d.getFullYear(), 0, 0);
+  const doy = Math.floor((d - start) / 86400000);
+  const tzOffsetMin = -d.getTimezoneOffset();
+  const gamma = (2 * Math.PI / 365) * (doy - 1);
+  const eqtime = 229.18 * (0.000075 + 0.001868*Math.cos(gamma) - 0.032077*Math.sin(gamma)
+    - 0.014615*Math.cos(2*gamma) - 0.040849*Math.sin(2*gamma));
+  const decl = 0.006918 - 0.399912*Math.cos(gamma) + 0.070257*Math.sin(gamma)
+    - 0.006758*Math.cos(2*gamma) + 0.000907*Math.sin(2*gamma)
+    - 0.002697*Math.cos(3*gamma) + 0.00148*Math.sin(3*gamma);
+
+  function calcEvent(zenithDeg, isRise) {
+    const cosH = (Math.cos(zenithDeg*DEG) / (Math.cos(lat*DEG)*Math.cos(decl))) - Math.tan(lat*DEG)*Math.tan(decl);
+    if (cosH > 1 || cosH < -1) return null;
+    const haDeg = Math.acos(cosH) * RAD;
+    const utcMin = 720 - 4 * (lon + (isRise ? haDeg : -haDeg)) - eqtime;
+    return ((utcMin + tzOffsetMin) % 1440 + 1440) % 1440;
+  }
+  return {
+    sunrise: calcEvent(90.833, true),
+    sunset: calcEvent(90.833, false),
+    dusk: calcEvent(96.0, false)
+  };
+}
+
+function fmtMin(m) {
+  if (m === null || isNaN(m)) return '--:--';
+  const mm = ((Math.round(m) % 1440) + 1440) % 1440;
+  return String(Math.floor(mm / 60)).padStart(2,'0') + ':' + String(mm % 60).padStart(2,'0');
+}
+
+function getEffectiveAlt() {
+  if (observerState.altOverride !== null && !isNaN(observerState.altOverride)) return observerState.altOverride;
+  if (observerState.gpxSnapAlt !== null) return Math.round(observerState.gpxSnapAlt);
+  return Math.round(observerState.alt);
+}
+
+/* ==========================================================================
+   4. GLOBAL SYNC ACROSS ALL 4 TABS
+   ========================================================================== */
+function syncAllTabs() {
+  // Auto-snap altitude to active GPX if close (< 2500m)
+  observerState.gpxSnapAlt = null;
+  observerState.gpxDistFromTrail = null;
+  if (activeTrack && activeTrack.points.length) {
+    let bestD = Infinity, bestAlt = null;
+    for (const p of activeTrack.points) {
+      const d = haversine(observerState.lat, observerState.lon, p.lat, p.lon);
+      if (d < bestD) { bestD = d; bestAlt = p.alt; }
+    }
+    observerState.gpxDistFromTrail = Math.round(bestD);
+    if (bestD < 2500) observerState.gpxSnapAlt = Math.round(bestAlt);
+  }
+
+  // Header status chip
+  const chip = document.getElementById('hdr-pos-chip');
+  if (observerState.source === 'gps') {
+    chip.className = 'chip-status gps';
+    chip.textContent = `GPS ±${Math.round(observerState.accuracy || 0)}m`;
+  } else {
+    chip.className = 'chip-status sim';
+    chip.textContent = 'SIMU';
+  }
+
+  // AR HUD altitude
+  document.getElementById('hud-alt').textContent = `${getEffectiveAlt()} m`;
+
+  // Update GPX snap box, NOAA solar, Effort & Mini-map
+  updateGpxAndSolarUI();
+
+  // Update SOS tab
+  updateSosUI();
+}
+
+/* ==========================================================================
+   5. VISEUR AR RENDERER (3D TOPO / CAMERA + STRICT 2D ANTI-COLLISION)
+   ========================================================================== */
+const arCanvas = document.getElementById('ar-canvas');
+const arCtx = arCanvas.getContext('2d');
+let lastFrameTs = 0;
+
+function resizeAR() {
+  const stage = document.getElementById('ar-stage');
+  const dpr = Math.min(window.devicePixelRatio || 1, appCfg.eco ? 1.25 : 2);
+  arCanvas.width = Math.max(1, Math.floor(stage.clientWidth * dpr));
+  arCanvas.height = Math.max(1, Math.floor(stage.clientHeight * dpr));
+  arCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function getAllPeaks() {
+  return PEAKS.concat(appCfg.customPois || []);
+}
+
+function renderAR(ts) {
+  requestAnimationFrame(renderAR);
+  if (!document.getElementById('view-ar').classList.contains('active')) return;
+  const minInterval = appCfg.eco ? 45 : 16; // ~22 FPS in Eco Mode
+  if (ts - lastFrameTs < minInterval) return;
+  lastFrameTs = ts;
+
+  const w = arCanvas.clientWidth, h = arCanvas.clientHeight;
+  if (!w || !h) return;
+
+  const effAz = ((azDeg + appCfg.azOffset) % 360 + 360) % 360;
+  document.getElementById('hud-az').textContent = `${String(Math.round(effAz)).padStart(3,'0')}° ${cardinal(effAz)}`;
+
+  arCtx.clearRect(0, 0, w, h);
+
+  const fovH = appCfg.fov;
+  const fovV = fovH * (h / w);
+  const horizonY = h * 0.54 + (pitchDeg / fovV) * h;
+
+  // Background (3D Topo Simu if camera is off or sleeping)
+  if (!camActive || camSleeping) {
+    drawTopoSimu(w, h, effAz, horizonY, fovH);
+  } else {
+    // Subtle horizon reticle over real camera
+    arCtx.strokeStyle = 'rgba(245,158,11,0.38)';
+    arCtx.lineWidth = 1;
+    arCtx.setLineDash([6, 6]);
+    arCtx.beginPath(); arCtx.moveTo(0, horizonY); arCtx.lineTo(w, horizonY); arCtx.stroke();
+    arCtx.setLineDash([]);
+  }
+
+  // Compass tape ticks at top of sky
+  drawCompassTape(w, effAz, fovH);
+
+  // Project visible peaks
+  const obsAlt = getEffectiveAlt();
+  const candidates = [];
+  for (const pk of getAllPeaks()) {
+    const dist = haversine(observerState.lat, observerState.lon, pk.lat, pk.lon);
+    if (dist < 150 || dist > appCfg.radiusKm * 1000) continue;
+    const b = bearing(observerState.lat, observerState.lon, pk.lat, pk.lon);
+    let dAz = ((b - effAz + 540) % 360) - 180;
+    if (Math.abs(dAz) > fovH * 0.56) continue;
+    const el = elevationAngle(obsAlt, pk.a, dist);
+    const sx = (w / 2) + (dAz / fovH) * w;
+    const sy = horizonY - (el / fovV) * h;
+    if (sy < 46 || sy > h - 125) continue;
+    candidates.push({ pk, dist, b, dAz, el, sx, sy, score: pk.a * 1.4 - dist / 40 });
+  }
+
+  // Simple foreground occultation filter by angular bin (3 deg buckets)
+  let visible = candidates;
+  if (appCfg.occult) {
+    candidates.sort((a, b) => a.dist - b.dist);
+    const binMaxEl = {};
+    visible = [];
+    for (const c of candidates) {
+      const bin = Math.round(c.b / 2.5);
+      const prevMax = binMaxEl[bin];
+      if (prevMax !== undefined && c.el < prevMax - 0.35) continue;
+      if (prevMax === undefined || c.el > prevMax) binMaxEl[bin] = c.el;
+      visible.push(c);
+    }
+  }
+
+  // Strict 2D Anti-Collision Label Solver (4 vertical tiers + horizontal clamping)
+  visible.sort((a, b) => b.score - a.score);
+  const placedBoxes = [];
+  lastRenderedLabels = [];
+  const marginX = 8, minTopY = 56, maxBotY = h - 132;
+  arCtx.font = '700 11px -apple-system,BlinkMacSystemFont,Roboto,sans-serif';
+
+  for (const item of visible.slice(0, 18)) {
+    const txt1 = item.pk.n;
+    const txt2 = `${item.pk.a}m • ${(item.dist/1000).toFixed(1)}km`;
+    const tw = Math.max(arCtx.measureText(txt1).width, arCtx.measureText(txt2).width) + 14;
+    const bh = 32;
+    // Clamp strictly inside canvas edges so zero text is ever cut off
+    const bx = Math.max(marginX, Math.min(w - tw - marginX, item.sx - tw / 2));
+
+    const tierOffsets = [-46, -84, -122, -160, 16];
+    let chosenY = null;
+    for (const off of tierOffsets) {
+      const by = Math.max(minTopY, Math.min(maxBotY - bh, item.sy + off));
+      const overlaps = placedBoxes.some(r =>
+        !(bx + tw + 4 < r.x || bx > r.x + r.w + 4 || by + bh + 4 < r.y || by > r.y + r.h + 4)
+      );
+      if (!overlaps) { chosenY = by; break; }
+    }
+    if (chosenY === null) continue;
+
+    const box = { x: bx, y: chosenY, w: tw, h: bh, item };
+    placedBoxes.push(box);
+    lastRenderedLabels.push(box);
+
+    // Draw summit dot & clean dashed leader line
+    const isRef = item.pk.t === 'R', isCol = item.pk.t === 'C';
+    const colAccent = isRef ? '#38bdf8' : (isCol ? '#22c55e' : '#f59e0b');
+    arCtx.strokeStyle = colAccent;
+    arCtx.lineWidth = 1.2;
+    arCtx.setLineDash([3, 3]);
+    arCtx.beginPath();
+    arCtx.moveTo(item.sx, item.sy);
+    arCtx.lineTo(bx + tw / 2, chosenY + (chosenY < item.sy ? bh : 0));
+    arCtx.stroke();
+    arCtx.setLineDash([]);
+
+    arCtx.fillStyle = colAccent;
+    arCtx.beginPath(); arCtx.arc(item.sx, item.sy, 3.5, 0, Math.PI * 2); arCtx.fill();
+
+    // Label pill
+    arCtx.fillStyle = appCfg.theme === 'sun' ? 'rgba(255,255,255,0.92)' : 'rgba(8,12,20,0.84)';
+    arCtx.strokeStyle = colAccent;
+    arCtx.lineWidth = 1;
+    roundRect(arCtx, bx, chosenY, tw, bh, 7);
+    arCtx.fill(); arCtx.stroke();
+
+    arCtx.fillStyle = appCfg.theme === 'sun' ? '#020617' : '#f8fafc';
+    arCtx.font = '700 11px -apple-system,BlinkMacSystemFont,Roboto,sans-serif';
+    arCtx.fillText(txt1, bx + 7, chosenY + 13);
+    arCtx.fillStyle = colAccent;
+    arCtx.font = '600 10px ui-monospace,monospace';
+    arCtx.fillText(txt2, bx + 7, chosenY + 26);
+  }
+
+  // Center crosshair
+  arCtx.strokeStyle = 'rgba(228,30,43,0.75)';
+  arCtx.lineWidth = 1.4;
+  arCtx.beginPath();
+  arCtx.moveTo(w/2 - 10, h/2); arCtx.lineTo(w/2 - 3, h/2);
+  arCtx.moveTo(w/2 + 3, h/2); arCtx.lineTo(w/2 + 10, h/2);
+  arCtx.moveTo(w/2, h/2 - 10); arCtx.lineTo(w/2, h/2 - 3);
+  arCtx.moveTo(w/2, h/2 + 3); arCtx.lineTo(w/2, h/2 + 10);
+  arCtx.stroke();
+}
+
+function drawTopoSimu(w, h, az, horizonY, fovH) {
+  const theme = appCfg.theme;
+  const sky = arCtx.createLinearGradient(0, 0, 0, Math.max(10, horizonY));
+  if (theme === 'night') {
+    sky.addColorStop(0, '#000000'); sky.addColorStop(1, '#260303');
+  } else if (theme === 'sun') {
+    sky.addColorStop(0, '#0284c7'); sky.addColorStop(1, '#bae6fd');
+  } else {
+    sky.addColorStop(0, '#020617'); sky.addColorStop(0.65, '#0c1930'); sky.addColorStop(1, '#1e293b');
+  }
+  arCtx.fillStyle = sky;
+  arCtx.fillRect(0, 0, w, h);
+
+  // 3 procedural layered mountain ridges keyed to true azimuth
+  const layers = [
+    { amp: 48, freq: 0.045, yOff: -12, col: theme==='night'?'#1a0202':(theme==='sun'?'#475569':'#111c30') },
+    { amp: 34, freq: 0.085, yOff: 14,  col: theme==='night'?'#120101':(theme==='sun'?'#334155':'#0b1322') },
+    { amp: 22, freq: 0.14,  yOff: 48,  col: theme==='night'?'#080000':(theme==='sun'?'#1e293b':'#05080f') }
+  ];
+  layers.forEach((L, idx) => {
+    arCtx.beginPath();
+    arCtx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 6) {
+      const worldDeg = az - fovH / 2 + (x / w) * fovH;
+      const n = Math.sin(worldDeg * L.freq + idx * 2.1) * 0.6
+              + Math.sin(worldDeg * L.freq * 2.3 + idx) * 0.28
+              + Math.cos(worldDeg * L.freq * 0.5) * 0.22;
+      const y = horizonY + L.yOff - n * L.amp;
+      arCtx.lineTo(x, y);
+    }
+    arCtx.lineTo(w, h);
+    arCtx.closePath();
+    arCtx.fillStyle = L.col;
+    arCtx.fill();
+    arCtx.strokeStyle = theme==='night'?'rgba(255,60,60,0.22)':'rgba(245,158,11,0.16)';
+    arCtx.lineWidth = 1;
+    arCtx.stroke();
+  });
+}
+
+function drawCompassTape(w, az, fovH) {
+  const y = 44;
+  arCtx.fillStyle = 'rgba(148,163,184,0.75)';
+  arCtx.font = '700 10px ui-monospace,monospace';
+  const startDeg = Math.floor((az - fovH / 2) / 15) * 15;
+  const endDeg = az + fovH / 2 + 15;
+  for (let d = startDeg; d <= endDeg; d += 15) {
+    const x = w / 2 + ((d - az) / fovH) * w;
+    if (x < 10 || x > w - 10) continue;
+    const norm = ((d % 360) + 360) % 360;
+    const isCard = norm % 90 === 0;
+    arCtx.strokeStyle = norm === 0 ? '#e41e2b' : 'rgba(148,163,184,0.5)';
+    arCtx.lineWidth = isCard ? 1.8 : 1;
+    arCtx.beginPath(); arCtx.moveTo(x, y); arCtx.lineTo(x, y + (isCard ? 8 : 4)); arCtx.stroke();
+    if (norm % 45 === 0) {
+      const lbl = cardinal(norm);
+      arCtx.fillStyle = norm === 0 ? '#e41e2b' : '#cbd5e1';
+      arCtx.fillText(lbl, x - arCtx.measureText(lbl).width / 2, y + 18);
+    }
+  }
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// AR Canvas touch drag (pan) + tap peak or toggle Pure Mode
+let dragStart = null, dragMoved = false;
+arCanvas.addEventListener('pointerdown', (e) => {
+  dragStart = { x: e.clientX, y: e.clientY, az: azDeg, pitch: pitchDeg };
+  dragMoved = false;
+  resetCamIdleTimer();
+});
+arCanvas.addEventListener('pointermove', (e) => {
+  if (!dragStart || frozenAR) return;
+  const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
+  if (Math.hypot(dx, dy) > 6) dragMoved = true;
+  if (dragMoved && !gyroActive) {
+    azDeg = (dragStart.az - (dx / arCanvas.clientWidth) * appCfg.fov + 360) % 360;
+    pitchDeg = Math.max(-25, Math.min(35, dragStart.pitch + (dy / arCanvas.clientHeight) * 55));
+  }
+});
+arCanvas.addEventListener('pointerup', (e) => {
+  if (!dragMoved) {
+    const rect = arCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    const hit = lastRenderedLabels.find(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+    if (hit) {
+      openPeakSheet(hit.item);
+    } else {
+      closePeakSheet();
+      toggleDrawer(false);
+      document.getElementById('ar-stage').classList.toggle('pure');
+    }
+  }
+  dragStart = null;
+});
+
+function openPeakSheet(item) {
+  selectedPeak = item;
+  document.getElementById('ps-name').textContent = item.pk.n;
+  document.getElementById('ps-meta').textContent = `${item.pk.m} • ${item.pk.a} m`;
+  document.getElementById('ps-dist').textContent = `${(item.dist / 1000).toFixed(1)} km`;
+  document.getElementById('ps-az').textContent = `${Math.round(item.b)}° ${cardinal(item.b)}`;
+  document.getElementById('ps-elev').textContent = `${item.el >= 0 ? '+' : ''}${item.el.toFixed(1)}°`;
+  document.getElementById('peak-sheet').classList.add('open');
+  toggleDrawer(false);
+}
+function closePeakSheet() { document.getElementById('peak-sheet').classList.remove('open'); }
+function toggleDrawer(force) {
+  const el = document.getElementById('ar-drawer');
+  const next = typeof force === 'boolean' ? force : !el.classList.contains('open');
+  el.classList.toggle('open', next);
+  if (next) closePeakSheet();
+}
+
+/* ==========================================================================
+   6. CAMERA LEICA, COMPASS SMOOTHING & GPS SENSORS
+   ========================================================================== */
+async function toggleCamera(forceState) {
+  const want = typeof forceState === 'boolean' ? forceState : !camActive;
+  const video = document.getElementById('ar-video');
+  const btn = document.getElementById('btn-cam');
+  if (!want) {
+    if (camStream) camStream.getTracks().forEach(t => t.stop());
+    camStream = null; camTrack = null; camActive = false; camSleeping = false;
+    video.style.display = 'none';
+    document.getElementById('cam-sleep-banner').style.display = 'none';
+    btn.classList.remove('on');
+    clearTimeout(camIdleTimer);
+    return;
+  }
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false
+    });
+    camTrack = camStream.getVideoTracks()[0];
+    video.srcObject = camStream;
+    video.style.display = 'block';
+    camActive = true; camSleeping = false;
+    btn.classList.add('on');
+    document.getElementById('cam-sleep-banner').style.display = 'none';
+    updateDiagTile('cam', 'ok', 'Actif', 'Flux arrière WebRTC OK');
+    resetCamIdleTimer();
+  } catch (err) {
+    updateDiagTile('cam', 'bad', 'Refusé', err.message || 'HTTPS requis');
+    alert('Caméra indisponible : ' + (location.protocol === 'file:' ? 'ouvre l\'application en HTTPS (GitHub Pages).' : err.message));
+  }
+}
+
+function resetCamIdleTimer() {
+  clearTimeout(camIdleTimer);
+  if (camActive && appCfg.eco && !camSleeping) {
+    camIdleTimer = setTimeout(() => {
+      if (!camActive || !appCfg.eco) return;
+      camSleeping = true;
+      if (camStream) camStream.getTracks().forEach(t => t.stop());
+      document.getElementById('ar-video').style.display = 'none';
+      document.getElementById('cam-sleep-banner').style.display = 'block';
+    }, 35000);
+  }
+}
+
+async function applyHardwareZoom(zoomFactor) {
+  if (!camTrack || !camTrack.getCapabilities) return;
+  try {
+    const caps = camTrack.getCapabilities();
+    if (caps.zoom) {
+      const z = Math.max(caps.zoom.min, Math.min(caps.zoom.max, zoomFactor));
+      await camTrack.applyConstraints({ advanced: [{ zoom: z }] });
+    }
+  } catch {}
+}
+
+function handleOrientation(e) {
+  if (!gyroActive || frozenAR) return;
+  let heading = null;
+  if (typeof e.webkitCompassHeading === 'number') {
+    heading = e.webkitCompassHeading;
+  } else if (typeof e.alpha === 'number') {
+    heading = (360 - e.alpha + appCfg.declination) % 360;
+  }
+  if (heading !== null) {
+    // Circular sin/cos low-pass filter (zero 359° -> 0° jump)
+    const alpha = 0.16;
+    const rad = heading * DEG;
+    smoothSin = smoothSin * (1 - alpha) + Math.sin(rad) * alpha;
+    smoothCos = smoothCos * (1 - alpha) + Math.cos(rad) * alpha;
+    azDeg = (Math.atan2(smoothSin, smoothCos) * RAD + 360) % 360;
+  }
+  if (typeof e.beta === 'number') {
+    const p = Math.max(-25, Math.min(35, e.beta - 90));
+    pitchDeg = pitchDeg * 0.85 + p * 0.15;
+  }
+}
+
+async function toggleGyro() {
+  const btn = document.getElementById('btn-gyro');
+  if (gyroActive) {
+    gyroActive = false;
+    window.removeEventListener('deviceorientationabsolute', handleOrientation);
+    window.removeEventListener('deviceorientation', handleOrientation);
+    btn.classList.remove('on');
+    updateDiagTile('gyro', 'warn', 'Pause', 'Glisse l\'écran manuellement');
+    return;
+  }
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const res = await DeviceOrientationEvent.requestPermission();
+      if (res !== 'granted') throw new Error('Permission refusée');
+    }
+    gyroActive = true;
+    window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+    window.addEventListener('deviceorientation', handleOrientation, true);
+    btn.classList.add('on');
+    updateDiagTile('gyro', 'ok', 'Actif', 'Lissage sin/cos actif');
+  } catch (err) {
+    updateDiagTile('gyro', 'bad', 'Bloqué', err.message);
+  }
+}
+
+function startGPS() {
+  if (!('geolocation' in navigator)) {
+    updateDiagTile('gps', 'bad', 'Absent', 'Non supporté');
+    return;
+  }
+  updateDiagTile('gps', 'warn', 'Recherche...', 'Acquisition satellites GNSS...');
+  if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+  gpsWatchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      observerState.lat = pos.coords.latitude;
+      observerState.lon = pos.coords.longitude;
+      if (typeof pos.coords.altitude === 'number' && !isNaN(pos.coords.altitude)) {
+        observerState.alt = Math.round(pos.coords.altitude);
+      }
+      observerState.accuracy = pos.coords.accuracy;
+      observerState.source = 'gps';
+      observerState.lastFixTs = Date.now();
+      observerState.siteName = 'Position GPS réelle';
+      updateDiagTile('gps', 'ok', `±${Math.round(pos.coords.accuracy)} m`, `Fix actif • Alt ${getEffectiveAlt()}m`);
+      syncAllTabs();
+    },
+    (err) => {
+      updateDiagTile('gps', 'bad', 'Refusé', err.message || 'HTTPS requis');
+    },
+    { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+  );
+}
+
+/* ==========================================================================
+   7. GPX PROFILE, 2D VECTOR MINI-MAP, EFFORT & NOAA SOLAR UI
+   ========================================================================== */
+function loadRoute(id, customObj) {
+  activeTrack = customObj || buildClassicRoute(id);
+  scrubIdx = Math.floor(activeTrack.points.length / 2);
+  syncAllTabs();
+}
+
+function parseGPX(xmlText, fileName) {
+  const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+  const trkpts = Array.from(doc.querySelectorAll('trkpt, rtept'));
+  if (trkpts.length < 2) throw new Error('Aucune trace valide dans ce fichier GPX.');
+  const wpts = Array.from(doc.querySelectorAll('wpt')).map(w => ({
+    lat: parseFloat(w.getAttribute('lat')),
+    lon: parseFloat(w.getAttribute('lon')),
+    name: w.querySelector('name')?.textContent?.trim() || 'Point'
+  }));
+  const points = [];
+  let cum = 0;
+  trkpts.forEach((pt, idx) => {
+    const lat = parseFloat(pt.getAttribute('lat'));
+    const lon = parseFloat(pt.getAttribute('lon'));
+    const ele = parseFloat(pt.querySelector('ele')?.textContent || '1000');
+    if (idx > 0) cum += haversine(points[idx-1].lat, points[idx-1].lon, lat, lon);
+    let label = '';
+    for (const w of wpts) {
+      if (haversine(lat, lon, w.lat, w.lon) < 120) { label = w.name; break; }
+    }
+    if (idx === 0 && !label) label = 'Départ GPX';
+    if (idx === trkpts.length - 1 && !label) label = 'Arrivée GPX';
+    points.push({ lat, lon, alt: ele, dist: cum, label });
+  });
+  const trkName = doc.querySelector('trk > name, metadata > name')?.textContent?.trim() || fileName.replace(/\.gpx$/i, '');
+  // Mark highest point as summit if unlabeled
+  let maxI = 0;
+  points.forEach((p, i) => { if (p.alt > points[maxI].alt) maxI = i; });
+  if (!points[maxI].label) points[maxI].label = `Sommet (${Math.round(points[maxI].alt)} m)`;
+  return { name: trkName, summitName: points[maxI].label, points };
+}
+
+function computeTrackMetrics(track) {
+  const pts = track.points;
+  let dPlus = 0, dMinus = 0, steepDist = 0, maxAlt = -9999, minAlt = 9999, maxIdx = 0;
+  const slopes = [0];
+  for (let i = 0; i < pts.length; i++) {
+    if (pts[i].alt > maxAlt) { maxAlt = pts[i].alt; maxIdx = i; }
+    if (pts[i].alt < minAlt) minAlt = pts[i].alt;
+    if (i > 0) {
+      const dd = Math.max(1, pts[i].dist - pts[i-1].dist);
+      const da = pts[i].alt - pts[i-1].alt;
+      if (da > 0) dPlus += da; else dMinus += Math.abs(da);
+      const deg = Math.abs(Math.atan2(da, dd) * RAD);
+      slopes.push(deg);
+      if (deg >= 30) steepDist += dd;
+    }
+  }
+  return { totalDist: pts[pts.length - 1].dist, dPlus, dMinus, steepDist, maxAlt, minAlt, maxIdx, slopes };
+}
+
+function updateGpxAndSolarUI() {
+  if (!activeTrack) return;
+  const m = computeTrackMetrics(activeTrack);
+  document.getElementById('gpx-max-lbl').textContent = `Max ${Math.round(m.maxAlt)} m`;
+  document.getElementById('gpx-dist').textContent = `${(m.totalDist / 1000).toFixed(1)} km`;
+  document.getElementById('gpx-dplus').textContent = `+${Math.round(m.dPlus)}m`;
+  document.getElementById('gpx-steep').textContent = `${Math.round(m.steepDist)} m`;
+
+  // Auto-snap banner
+  const snapBox = document.getElementById('gpx-snap-box');
+  const snapTxt = document.getElementById('gpx-snap-text');
+  if (observerState.gpxSnapAlt !== null) {
+    snapBox.className = 'alert-banner ok';
+    snapTxt.textContent = `Auto-Snap actif : altitude calée sur la trace (${observerState.gpxSnapAlt} m) • écart sentier ${observerState.gpxDistFromTrail} m.`;
+  } else {
+    snapBox.className = 'alert-banner warn';
+    snapTxt.textContent = `Hors trace (${((observerState.gpxDistFromTrail||0)/1000).toFixed(1)} km du sentier) • Altitude observer : ${getEffectiveAlt()} m.`;
+  }
+
+  // Effort calculation
+  const pace = Math.max(150, parseFloat(document.getElementById('inp-pace').value) || 350);
+  const pack = Math.max(0, parseFloat(document.getElementById('inp-pack').value) || 7);
+  const weight = Math.max(40, parseFloat(document.getElementById('inp-weight').value) || 78);
+  const temp = parseFloat(document.getElementById('rng-temp').value) || 14;
+  document.getElementById('lbl-temp').textContent = `${temp}°C`;
+
+  // Adjusted Munter/Naismith total duration (hours)
+  const packFactor = 1 + Math.max(0, pack - 5) * 0.018;
+  const hrsFlat = (m.totalDist / 1000) / 4.2;
+  const hrsUp = m.dPlus / pace;
+  const hrsDown = m.dMinus / (pace * 1.9);
+  const totalHrs = (Math.max(hrsFlat, hrsUp + hrsDown) + 0.5 * Math.min(hrsFlat, hrsUp + hrsDown)) * packFactor;
+  const totalMin = Math.round(totalHrs * 60);
+  document.getElementById('eff-time').textContent = `${Math.floor(totalMin/60)}h${String(totalMin%60).padStart(2,'0')}`;
+
+  // Water & Energy
+  const tempFactor = 1 + Math.max(0, temp - 15) * 0.035;
+  const waterL = Math.max(0.75, totalHrs * 0.45 * tempFactor);
+  document.getElementById('eff-water').textContent = `${waterL.toFixed(1)} L`;
+  const kcal = Math.round((weight + pack) * (m.totalDist/1000) * 0.92 + (weight + pack) * (m.dPlus/1000) * 8.2);
+  document.getElementById('eff-kcal').textContent = `${kcal} kcal`;
+  document.getElementById('mam-alert').style.display = m.maxAlt >= 2500 ? 'flex' : 'none';
+
+  // NOAA Solar & Turnaround Limit
+  const now = new Date();
+  const solar = calcSolarNOAA(observerState.lat, observerState.lon, now);
+  document.getElementById('noaa-loc').textContent = `${observerState.lat.toFixed(2)}°, ${observerState.lon.toFixed(2)}°`;
+  document.getElementById('sun-rise').textContent = fmtMin(solar.sunrise);
+  document.getElementById('sun-set').textContent = fmtMin(solar.sunset);
+  document.getElementById('sun-dusk').textContent = fmtMin(solar.dusk);
+
+  // Turnaround = sunset - 45% of total duration - 20 min safety margin
+  const turnaroundMin = solar.sunset !== null ? (solar.sunset - Math.round(totalMin * 0.45) - 20) : null;
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const tb = document.getElementById('turnaround-banner');
+  const tt = document.getElementById('turnaround-text');
+  const hudSun = document.getElementById('hud-sun-pill');
+
+  if (turnaroundMin !== null) {
+    if (nowMin > turnaroundMin) {
+      const late = Math.round(nowMin - turnaroundMin);
+      tb.className = 'alert-banner danger';
+      tt.innerHTML = `<strong>DEMI-TOUR DÉPASSÉ DE ${late} MIN</strong> (limite ${fmtMin(turnaroundMin)}) • Coucher ${fmtMin(solar.sunset)} — <strong>Frontale obligatoire</strong>.`;
+      hudSun.className = 'sun-pill overdue';
+      hudSun.textContent = `⚠️ LIMITE ${fmtMin(turnaroundMin)} (+${late}m)`;
+    } else {
+      const rem = Math.round(turnaroundMin - nowMin);
+      tb.className = 'alert-banner ok';
+      tt.innerHTML = `<strong>Demi-tour conseillé : ${fmtMin(turnaroundMin)}</strong> (dans ${Math.floor(rem/60)}h${String(rem%60).padStart(2,'0')}) • Coucher ${fmtMin(solar.sunset)}.`;
+      hudSun.className = 'sun-pill';
+      hudSun.textContent = `☀️ ${fmtMin(solar.sunset)} • ↩ ${fmtMin(turnaroundMin)}`;
+    }
+  }
+
+  // Waypoint timetable with departure clock
+  const depVal = document.getElementById('inp-dep-time').value;
+  let depMin = nowMin;
+  if (depVal && depVal.includes(':')) {
+    const [hh, mm] = depVal.split(':').map(Number);
+    depMin = hh * 60 + mm;
+  }
+  const tbody = document.getElementById('wp-tbody');
+  tbody.innerHTML = '';
+  const namedPts = activeTrack.points.filter((p, i) => p.label || i === 0 || i === m.maxIdx || i === activeTrack.points.length - 1);
+  namedPts.forEach(p => {
+    const frac = m.totalDist > 0 ? p.dist / m.totalDist : 0;
+    const tClock = fmtMin(depMin + totalMin * frac);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${p.label || 'Passage'}</td><td class="mono">${(p.dist/1000).toFixed(1)}</td><td class="mono">${Math.round(p.alt)}m</td><td class="mono" style="color:var(--accent);font-weight:700">${tClock}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  drawGpxProfile(activeTrack, m, depMin, totalMin);
+  drawGpxMiniMap(activeTrack);
+}
+
+function drawGpxProfile(track, m, depMin, totalMin) {
+  const c = document.getElementById('gpx-profile-canvas');
+  const w = c.clientWidth || 320, h = 170;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = w * dpr; c.height = h * dpr;
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const padL = 38, padR = 12, padT = 16, padB = 24;
+  const pw = w - padL - padR, ph = h - padT - padB;
+  const pts = track.points;
+  const altRange = Math.max(50, m.maxAlt - m.minAlt);
+  const xOf = (d) => padL + (d / Math.max(1, m.totalDist)) * pw;
+  const yOf = (a) => padT + ph - ((a - m.minAlt) / altRange) * ph;
+
+  // Grid & Y labels
+  ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '600 10px ui-monospace,monospace';
+  for (let i = 0; i <= 3; i++) {
+    const a = m.minAlt + (altRange * i) / 3;
+    const y = yOf(a);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillText(Math.round(a) + 'm', 3, y + 3);
+  }
+
+  // Slope-colored segments
+  for (let i = 1; i < pts.length; i++) {
+    const x1 = xOf(pts[i-1].dist), y1 = yOf(pts[i-1].alt);
+    const x2 = xOf(pts[i].dist), y2 = yOf(pts[i].alt);
+    const deg = m.slopes[i];
+    const col = deg >= 30 ? '#e41e2b' : (deg >= 15 ? '#f59e0b' : '#22c55e');
+    ctx.fillStyle = col + '2b';
+    ctx.beginPath(); ctx.moveTo(x1, padT + ph); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x2, padT + ph); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+
+  // Clean X axis labels (zero legend collision!)
+  ctx.fillStyle = '#94a3b8';
+  [0, 0.5, 1].forEach(f => {
+    const lbl = ((m.totalDist * f) / 1000).toFixed(1) + ' km';
+    const x = padL + pw * f;
+    ctx.fillText(lbl, f === 1 ? x - 34 : (f === 0.5 ? x - 16 : x), h - 6);
+  });
+
+  // Active Scrub Cursor
+  const sp = pts[Math.max(0, Math.min(pts.length - 1, scrubIdx))];
+  const sx = xOf(sp.dist), sy = yOf(sp.alt);
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(sx, padT); ctx.lineTo(sx, padT + ph); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath(); ctx.arc(sx, sy, 4.5, 0, Math.PI * 2); ctx.fill();
+
+  const slp = m.slopes[Math.max(0, Math.min(m.slopes.length - 1, scrubIdx))] || 0;
+  const estClock = fmtMin(depMin + totalMin * (sp.dist / Math.max(1, m.totalDist)));
+  document.getElementById('scrub-readout').textContent =
+    `${(sp.dist/1000).toFixed(1)}km • ${Math.round(sp.alt)}m • ${Math.round(slp)}° • ${estClock}`;
+}
+
+function drawGpxMiniMap(track) {
+  const c = document.getElementById('gpx-map-canvas');
+  const w = c.clientWidth || 320, h = 165;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = w * dpr; c.height = h * dpr;
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const pts = track.points;
+  let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
+  pts.forEach(p => {
+    if (p.lat < minLat) minLat = p.lat; if (p.lat > maxLat) maxLat = p.lat;
+    if (p.lon < minLon) minLon = p.lon; if (p.lon > maxLon) maxLon = p.lon;
+  });
+  const pad = 22;
+  const cosLat = Math.cos(((minLat + maxLat) / 2) * DEG);
+  const spanX = Math.max(0.002, (maxLon - minLon) * cosLat);
+  const spanY = Math.max(0.002, maxLat - minLat);
+  const scale = Math.min((w - pad*2) / spanX, (h - pad*2) / spanY);
+  const cx = (minLon + maxLon) / 2, cy = (minLat + maxLat) / 2;
+  const px = (lon) => w / 2 + (lon - cx) * cosLat * scale;
+  const py = (lat) => h / 2 - (lat - cy) * scale;
+
+  // Subtle topo grid
+  ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+  ctx.lineWidth = 1;
+  for (let gx = 40; gx < w; gx += 40) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+  for (let gy = 40; gy < h; gy += 40) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+
+  // Track polyline
+  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  pts.forEach((p, i) => {
+    const x = px(p.lon), y = py(p.lat);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Start marker
+  ctx.fillStyle = '#22c55e';
+  ctx.beginPath(); ctx.arc(px(pts[0].lon), py(pts[0].lat), 5, 0, Math.PI * 2); ctx.fill();
+
+  // Scrubbed cursor synced with profile
+  const sp = pts[Math.max(0, Math.min(pts.length - 1, scrubIdx))];
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath(); ctx.arc(px(sp.lon), py(sp.lat), 5.5, 0, Math.PI * 2); ctx.fill();
+
+  // Observer real/sim position if near bounding box
+  const ox = px(observerState.lon), oy = py(observerState.lat);
+  if (ox >= 4 && ox <= w - 4 && oy >= 4 && oy <= h - 4) {
+    ctx.strokeStyle = '#e41e2b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(ox, oy, 7, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // North Arrow
+  ctx.fillStyle = '#e41e2b'; ctx.font = '800 11px sans-serif';
+  ctx.fillText('▲ N', w - 32, 18);
+  ctx.fillStyle = '#94a3b8'; ctx.font = '600 10px sans-serif';
+  ctx.fillText('2D Hors-Ligne', 8, 16);
+}
+
+// Profile touch/mouse scrubbing
+function scrubAt(clientX) {
+  const c = document.getElementById('gpx-profile-canvas');
+  const rect = c.getBoundingClientRect();
+  const frac = Math.max(0, Math.min(1, (clientX - rect.left - 38) / Math.max(1, rect.width - 50)));
+  if (!activeTrack) return;
+  scrubIdx = Math.round(frac * (activeTrack.points.length - 1));
+  updateGpxAndSolarUI();
+}
+const profCanvas = document.getElementById('gpx-profile-canvas');
+let scrubbing = false;
+profCanvas.addEventListener('pointerdown', (e) => { scrubbing = true; scrubAt(e.clientX); });
+profCanvas.addEventListener('pointermove', (e) => { if (scrubbing) scrubAt(e.clientX); });
+window.addEventListener('pointerup', () => { scrubbing = false; });
+
+/* ==========================================================================
+   8. TERRAIN IA, STORM CHRONO & HARDWARE DIAGNOSTICS
+   ========================================================================== */
+const FIELD_KB = {
+  orage: `⚡ ORAGE EN MONTAGNE (Règle 30/30)\n• Si délai éclair→tonnerre < 30 s (< 10 km) : quitte immédiatement crêtes, sommets, câbles, via ferrata et arbres isolés.\n• Éloigne les bâtons métalliques à 15-20 m.\n• Position de sécurité : accroupi sur ton sac sec, pieds joints, mains sur les genoux (ne t'allonge jamais au sol).\n• Attends 30 min après le dernier coup de tonnerre avant de remonter.`,
+  hypothermie: `🥶 HYPOTHERMIE (Conduite terrain)\n• Signes précoces : frissons intenses, maladresse des doigts, confusion ou apathie.\n• Actions : abriter du vent, retirer vêtements mouillés, isoler du sol (sac/matelas), couverture de survie face dorée vers l'extérieur, boisson chaude sucrée UNIQUEMENT si la personne est consciente.\n• Ne jamais frictionner les membres ni donner d'alcool. Si somnolence ou arrêt des frissons : urgence vitale (112 / SMS 114).`,
+  mam: `🫁 MAL AIGU DES MONTAGNES (> 2500 m)\n• Symptômes : maux de tête persistants, nausées, vertiges, insomnie, fatigue anormale.\n• Règle d'or : ne jamais monter plus haut avec des symptômes. Repos, hydratation, antalgique simple.\n• Si ataxie (perte d'équilibre), toux mousseuse ou confusion (Œdème cérébral/pulmonaire) : REDESCENTE IMMÉDIATE de 500 à 1000 m + secours 112.`,
+  eau: `💧 TRAITEMENT DE L'EAU EN MONTAGNE\n• Même une source claire peut contenir des bactéries ou parasites (pâturages en amont).\n• Préfère une eau courante haute et fraîche.\n• Traitement sûr : filtre à fibres creuses (0,1 µm) + pastille chlore/dioxyde de chlore (30 à 60 min selon froid), OU ébullition franche 1 min (3 min au-dessus de 2000 m).`,
+  brouillard: `🌫️ BROUILLARD / PERTE DE SENTIER\n• Stoppe immédiatement dès que tu perds le balisage : ne coupe jamais droit dans la pente.\n• Vérifie ton écart au sentier dans l'onglet GPX (Auto-Snap) et la mini-carte 2D.\n• Reviens au dernier repère sûr (cairn, marque GR, intersection). Si la nuit tombe : prépare un point abrité avant le crépuscule civil.`,
+  batterie: `🔋 AUTONOMIE XIAOMI 14T AU FROID\n• Sous 0 °C, une batterie lithium chute brutalement : garde le 14T dans une poche intérieure proche du corps.\n• Active le Mode Avion hors zone réseau (la recherche 4G/5G vide la batterie) + Mode Éco (🔋 en haut) + thème OLED Noir Pur.\n• Dans HyperOS : Paramètres → Applications → Chrome → Économiseur de batterie → Pas de restriction.`,
+  entorse: `🩹 ENTORSE / TRAUMATISME CHEVILLE\n• Ne retire pas la chaussure immédiatement si tu dois encore marcher un peu (l'œdème empêcherait de la remettre), sauf suspicion de fracture ouverte.\n• Strapping ferme par-dessus chaussette, bâtons obligatoires pour décharger le poids, glace/neige 15 min si arrêt.\n• Si appui impossible : alerte PGHM (112 / SMS 114) avec ton Plus Code.`,
+  flore: `🫐 BAIES & FLORE DE MONTAGNE\n• Myrtille sauvage : baie bleu-noir isolée, jus violet, arbuste bas. Comestible.\n• ⚠️ DANGER CONFUSION : Belladone (baies noires brillantes avec calice en étoile, mortelle), Parisette à 4 feuilles (baie noire unique toxique), Chèvrefeuille des Alpes (baies rouges toxiques).\n• Règle absolue : au moindre doute, ne consomme rien.`
+};
+
+function answerFieldQuery(q) {
+  const s = (q || '').toLowerCase();
+  const keys = Object.keys(FIELD_KB);
+  for (const k of keys) {
+    if (s.includes(k)) return FIELD_KB[k];
+  }
+  if (s.includes('froid') || s.includes('gel')) return FIELD_KB.hypothermie;
+  if (s.includes('eclair') || s.includes('tonnerre') || s.includes('foudre')) return FIELD_KB.orage;
+  if (s.includes('tete') || s.includes('altitude')) return FIELD_KB.mam;
+  if (s.includes('source') || s.includes('boire')) return FIELD_KB.eau;
+  if (s.includes('perdu') || s.includes('nuit')) return FIELD_KB.brouillard;
+  if (s.includes('cheville') || s.includes('bless')) return FIELD_KB.entorse;
+  if (s.includes('baie') || s.includes('myrtille') || s.includes('plante')) return FIELD_KB.flore;
+  return `ℹ️ Base locale hors-ligne : aucun mot-clé exact pour « ${q} ».\nThèmes disponibles instantanément sans réseau : orage, hypothermie, MAM altitude, eau, brouillard, batterie, entorse, flore.`;
+}
+
+function updateDiagTile(key, level, status, sub) {
+  const tile = document.getElementById('diag-' + key);
+  if (!tile) return;
+  tile.className = 'diag-tile ' + level;
+  document.getElementById('st-' + key).textContent = status;
+  document.getElementById('sub-' + key).textContent = sub;
+}
+
+async function runInitialDiagnostics() {
+  const isLocalFile = location.protocol === 'file:';
+  const isSecure = window.isSecureContext;
+  document.getElementById('proto-warning').style.display = isLocalFile ? 'flex' : 'none';
+
+  if (isSecure) {
+    updateDiagTile('pwa', swReady ? 'ok' : 'warn', swReady ? 'Hors-ligne OK' : 'HTTPS OK',
+      swReady ? 'Service Worker actif • Prêt sans réseau' : 'Enregistrement du cache PWA...');
+  } else {
+    updateDiagTile('pwa', 'bad', location.protocol, 'HTTPS (GitHub Pages) requis');
+  }
+
+  // WakeLock & Audio check
+  const hasWL = 'wakeLock' in navigator;
+  const hasAudio = !!(window.AudioContext || window.webkitAudioContext);
+  updateDiagTile('wake', hasWL && hasAudio ? 'ok' : 'warn',
+    hasWL ? 'Prêt' : 'Audio seul',
+    `WakeLock: ${hasWL?'Oui':'Non'} • Audio 3100Hz: ${hasAudio?'Oui':'Non'}`);
+
+  // Honest Gemini Nano browser probe
+  const hasNano = !!(window.ai?.languageModel || window.LanguageModel);
+  updateDiagTile('nano', hasNano ? 'ok' : 'warn',
+    hasNano ? 'Détecté' : 'Non exposé',
+    hasNano ? 'API locale Chrome disponible' : 'Base terrain locale 100 % autonome active');
+}
+
+// Storm Chrono
+document.getElementById('btn-storm').addEventListener('click', () => {
+  const btn = document.getElementById('btn-storm');
+  if (!stormStartTs) {
+    stormStartTs = Date.now();
+    btn.className = 'danger';
+    btn.textContent = '🔊 2. TONNERRE ENTENDU (Stopper)';
+  } else {
+    const dt = (Date.now() - stormStartTs) / 1000;
+    stormStartTs = null;
+    const distKm = +(dt * 0.343).toFixed(2);
+    stormStrikes.unshift({ ts: new Date(), distKm, dt: dt.toFixed(1) });
+    if (stormStrikes.length > 5) stormStrikes.pop();
+    btn.className = 'primary';
+    btn.textContent = '⚡ 1. ÉCLAIR VU (Lancer chrono)';
+    renderStorm();
+  }
+});
+document.getElementById('btn-storm-clear').addEventListener('click', () => {
+  stormStartTs = null; stormStrikes = [];
+  document.getElementById('btn-storm').className = 'primary';
+  document.getElementById('btn-storm').textContent = '⚡ 1. ÉCLAIR VU (Lancer chrono)';
+  renderStorm();
+});
+
+function renderStorm() {
+  if (!stormStrikes.length) {
+    document.getElementById('storm-dist').textContent = '-- km';
+    document.getElementById('storm-trend').textContent = 'En attente';
+    document.getElementById('storm-history').textContent = '';
+    return;
+  }
+  const latest = stormStrikes[0];
+  document.getElementById('storm-dist').textContent = `${latest.distKm.toFixed(1)} km`;
+  const trendEl = document.getElementById('storm-trend');
+  if (stormStrikes.length >= 2) {
+    const ref = stormStrikes[Math.min(2, stormStrikes.length - 1)];
+    const delta = latest.distKm - ref.distKm;
+    if (delta < -0.5) { trendEl.textContent = '⚠️ EN APPROCHE'; trendEl.style.color = '#ff6b74'; }
+    else if (delta > 0.5) { trendEl.textContent = '✅ S\'ÉLOIGNE'; trendEl.style.color = '#22c55e'; }
+    else { trendEl.textContent = '↔ STATIONNAIRE'; trendEl.style.color = '#f59e0b'; }
+  } else {
+    trendEl.textContent = '1 mesure (besoin 2+)';
+    trendEl.style.color = 'var(--muted)';
+  }
+  document.getElementById('storm-advice').textContent =
+    latest.distKm < 3 ? '🚨 DANGER IMMÉDIAT (< 3 km) : position accroupie sur le sac loin des crêtes et bâtons !' :
+    latest.distKm < 10 ? '⚠️ ORAGE PROCHE (< 10 km) : quitte les sommets, arêtes et zones exposées.' :
+    'Orage distant (> 10 km) : surveille l\'évolution avec une seconde mesure.';
+  document.getElementById('storm-history').textContent =
+    stormStrikes.map(s => `${s.ts.toTimeString().slice(0,5)} → ${s.distKm.toFixed(1)} km (${s.dt}s)`).join('  |  ');
+}
+
+/* ==========================================================================
+   9. SOS 112 / SMS 114, WAKE LOCK, STROBE MORSE & SAFE 0.5s WHISTLE
+   ========================================================================== */
+function updateSosUI() {
+  const isReal = observerState.source === 'gps';
+  document.getElementById('sos-sim-banner').style.display = isReal ? 'none' : 'flex';
+  document.getElementById('sos-acc').textContent = isReal ? `±${Math.round(observerState.accuracy)} m` : 'Simulé';
+  document.getElementById('sos-acc').style.color = isReal ? 'var(--green)' : '#ff6b74';
+  updateFixAge();
+
+  const olc = encodeOLC(observerState.lat, observerState.lon);
+  const wgs = `${observerState.lat.toFixed(5)}, ${observerState.lon.toFixed(5)}`;
+  const dms = `${toDMS(observerState.lat, true)} ${toDMS(observerState.lon, false)}`;
+  const utm = toUTM(observerState.lat, observerState.lon);
+  const alt = getEffectiveAlt();
+
+  document.getElementById('sos-olc').textContent = olc;
+  document.getElementById('sos-wgs').textContent = wgs;
+  document.getElementById('sos-alt').textContent = `${alt} m`;
+  document.getElementById('sos-dms-utm').textContent = `${dms}  •  UTM ${utm}`;
+
+  const nb = document.getElementById('sel-sos-nb').value;
+  const tag = isReal ? `GPS ±${Math.round(observerState.accuracy)}m` : '[TEST SIMULATION]';
+  document.getElementById('sos-preview').value =
+    `URGENCE MONTAGNE (${tag})\nSituation: ${sosSituation} (${nb} pers.)\nPlus Code: ${olc}\nWGS84: ${wgs} | Alt: ${alt}m\nUTM: ${utm}`;
+}
+
+function updateFixAge() {
+  const el = document.getElementById('sos-age');
+  if (observerState.source !== 'gps' || !observerState.lastFixTs) {
+    el.textContent = 'Aucun fix';
+    return;
+  }
+  const sec = Math.max(0, Math.round((Date.now() - observerState.lastFixTs) / 1000));
+  el.textContent = sec < 60 ? `il y a ${sec} s` : `il y a ${Math.floor(sec/60)}m${sec%60}s`;
+}
+setInterval(updateFixAge, 1000);
+
+function guardedAction(fn) {
+  if (observerState.source !== 'gps') {
+    pendingSmsAction = fn;
+    document.getElementById('modal-site-name').textContent = observerState.siteName;
+    document.getElementById('modal-backdrop').classList.add('open');
+  } else {
+    fn();
+  }
+}
+
+async function acquireWakeLock() {
+  try {
+    if ('wakeLock' in navigator && !wakeLockObj) {
+      wakeLockObj = await navigator.wakeLock.request('screen');
+      document.getElementById('wake-badge').textContent = '⚡ WakeLock ON';
+      document.getElementById('wake-badge').className = 'badge green';
+      wakeLockObj.addEventListener('release', () => {
+        wakeLockObj = null;
+        document.getElementById('wake-badge').textContent = 'Écran auto';
+        document.getElementById('wake-badge').className = 'badge';
+      });
+    }
+  } catch {}
+}
+async function releaseWakeLock() {
+  if (wakeLockObj) { try { await wakeLockObj.release(); } catch {} wakeLockObj = null; }
+}
+
+// Strobe SOS Morse (... --- ...) + Camera LED Torch if supported
+let strobeTimer = null, strobeStream = null, strobeTrack = null;
+const MORSE_SEQ = [
+  [1,180],[0,180],[1,180],[0,180],[1,180],[0,420],
+  [1,540],[0,180],[1,540],[0,180],[1,540],[0,420],
+  [1,180],[0,180],[1,180],[0,180],[1,180],[0,1400]
+];
+async function startStrobe() {
+  await acquireWakeLock();
+  const ov = document.getElementById('strobe-overlay');
+  ov.classList.add('open');
+  // Try LED Torch
+  try {
+    strobeStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    strobeTrack = strobeStream.getVideoTracks()[0];
+  } catch {}
+  let idx = 0;
+  async function step() {
+    if (!ov.classList.contains('open')) return;
+    const [on, ms] = MORSE_SEQ[idx % MORSE_SEQ.length];
+    ov.classList.toggle('lit', !!on);
+    document.getElementById('strobe-symbol').textContent = on ? (ms > 300 ? '———' : '●') : 'SOS';
+    if (strobeTrack && strobeTrack.applyConstraints) {
+      try { await strobeTrack.applyConstraints({ advanced: [{ torch: !!on }] }); } catch {}
+    }
+    idx++;
+    strobeTimer = setTimeout(step, ms);
+  }
+  step();
+}
+function stopStrobe() {
+  clearTimeout(strobeTimer);
+  document.getElementById('strobe-overlay').classList.remove('open', 'lit');
+  if (strobeStream) { strobeStream.getTracks().forEach(t => t.stop()); strobeStream = null; strobeTrack = null; }
+  if (!whistleActive) releaseWakeLock();
+}
+
+// Safe 0.5s Press-and-Hold 3100 Hz Alpine Whistle
+let audioCtx = null, whistleActive = false, whistleLoop = null, holdTimer = null, holdRaf = null;
+function toggleWhistle() {
+  const lbl = document.getElementById('whistle-lbl');
+  if (whistleActive) {
+    whistleActive = false;
+    clearInterval(whistleLoop);
+    lbl.textContent = '📢 Maintenir 0,5 s : Sifflet 3100 Hz (6 coups/min)';
+    if (!document.getElementById('strobe-overlay').classList.contains('open')) releaseWakeLock();
+    return;
+  }
+  whistleActive = true;
+  acquireWakeLock();
+  lbl.textContent = '🔇 STOPPER LE SIFFLET 3100 Hz (Actif)';
+  const beep = () => {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 3100;
+      gain.gain.setValueAtTime(0.01, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.95, audioCtx.currentTime + 0.04);
+      gain.gain.setValueAtTime(0.95, audioCtx.currentTime + 1.2);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.35);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + 1.4);
+    } catch {}
+  };
+  beep();
+  whistleLoop = setInterval(beep, 10000); // International alpine distress: 6 blasts/min
+}
+
+/* ==========================================================================
+   10. EVENT WIRING, PWA REGISTRATION & BOOT
+   ========================================================================== */
+function applyTheme(t) {
+  appCfg.theme = t;
+  document.documentElement.setAttribute('data-theme', t);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.content = t === 'sun' ? '#ffffff' : '#000000';
+  document.getElementById('btn-theme').textContent = t === 'oled' ? '☀️' : (t === 'sun' ? '🌙' : '⬛');
+  saveConfig();
+}
+
+function applyEco(on) {
+  appCfg.eco = on;
+  const b = document.getElementById('btn-eco');
+  b.style.borderColor = on ? 'var(--green)' : 'var(--border)';
+  b.style.color = on ? 'var(--green)' : 'var(--text)';
+  resizeAR();
+  saveConfig();
+}
+
+async function boot() {
+  await DB.init();
+  const saved = await DB.get('cfg');
+  if (saved) Object.assign(appCfg, saved);
+
+  // Populate simulation sites
+  const selSite = document.getElementById('sel-sim-site');
+  SIM_SITES.forEach(s => {
+    const o = document.createElement('option'); o.value = s.id; o.textContent = s.name;
+    selSite.appendChild(o);
+  });
+  selSite.value = appCfg.simSiteId || 'pdd';
+  const initSite = SIM_SITES.find(s => s.id === selSite.value) || SIM_SITES[0];
+  observerState.lat = initSite.lat; observerState.lon = initSite.lon;
+  observerState.alt = initSite.alt; observerState.siteName = initSite.name;
+  azDeg = initSite.az;
+
+  // Apply persisted UI controls
+  applyTheme(appCfg.theme);
+  applyEco(appCfg.eco);
+  document.getElementById('rng-fov').value = appCfg.fov;
+  document.getElementById('lbl-fov').textContent = appCfg.fov + '°';
+  document.getElementById('sel-radius').value = String(appCfg.radiusKm);
+  document.getElementById('inp-decl').value = appCfg.declination;
+  document.getElementById('btn-occult').textContent = `🏔️ Occultation : ${appCfg.occult ? 'ON' : 'OFF'}`;
+  document.getElementById('btn-reset-cal').textContent = `🧭 Reset calage (${appCfg.azOffset>=0?'+':''}${Math.round(appCfg.azOffset)}°)`;
+  document.getElementById('inp-proche').value = appCfg.procheTel || '';
+
+  // Default departure time = now
+  const now = new Date();
+  document.getElementById('inp-dep-time').value =
+    String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+
+  // Load route (saved custom GPX or classic)
+  if (appCfg.customGpx && appCfg.customGpx.points?.length > 1) {
+    loadRoute('custom', appCfg.customGpx);
+  } else {
+    document.getElementById('sel-route').value = appCfg.routeId || 'sancy';
+    loadRoute(appCfg.routeId || 'sancy');
+  }
+
+  // Tab switching
+  document.querySelectorAll('nav.tabbar button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('nav.tabbar button').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('section.view').forEach(v => v.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+      if (btn.dataset.tab === 'view-ar') resizeAR();
+      if (btn.dataset.tab === 'view-gpx') updateGpxAndSolarUI();
+      if (btn.dataset.tab === 'view-sos') updateSosUI();
+    });
+  });
+
+  // Top bar actions
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    const order = ['oled', 'sun', 'night'];
+    applyTheme(order[(order.indexOf(appCfg.theme) + 1) % order.length]);
+  });
+  document.getElementById('btn-eco').addEventListener('click', () => applyEco(!appCfg.eco));
+  document.getElementById('btn-fs').addEventListener('click', () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{});
+    else document.exitFullscreen?.().catch(()=>{});
+  });
+
+  // AR Dock & Leica focal controls
+  document.querySelectorAll('.focal-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.focal-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      appCfg.fov = parseInt(b.dataset.fov, 10);
+      document.getElementById('rng-fov').value = appCfg.fov;
+      document.getElementById('lbl-fov').textContent = appCfg.fov + '°';
+      applyHardwareZoom(parseFloat(b.dataset.zoom));
+      saveConfig();
+    });
+  });
+  document.getElementById('rng-fov').addEventListener('input', (e) => {
+    appCfg.fov = parseInt(e.target.value, 10);
+    document.getElementById('lbl-fov').textContent = appCfg.fov + '°';
+    saveConfig();
+  });
+  document.getElementById('btn-cam').addEventListener('click', () => toggleCamera());
+  document.getElementById('cam-sleep-banner').addEventListener('click', () => toggleCamera(true));
+  document.getElementById('btn-gyro').addEventListener('click', toggleGyro);
+  document.getElementById('btn-freeze').addEventListener('click', () => {
+    frozenAR = !frozenAR;
+    document.getElementById('btn-freeze').classList.toggle('on', frozenAR);
+  });
+  document.getElementById('btn-settings').addEventListener('click', () => toggleDrawer());
+  document.getElementById('btn-rain').addEventListener('click', () => document.getElementById('rain-lock').classList.add('open'));
+
+  // Rain unlock 1.5s hold
+  const unlockBtn = document.getElementById('btn-unlock-rain');
+  const unlockProg = document.getElementById('unlock-progress');
+  let uStart = 0, uRaf = null;
+  const cancelUnlock = () => { uStart = 0; cancelAnimationFrame(uRaf); unlockProg.style.height = '0%'; };
+  unlockBtn.addEventListener('pointerdown', () => {
+    uStart = performance.now();
+    const tick = (t) => {
+      if (!uStart) return;
+      const pct = Math.min(100, ((t - uStart) / 1500) * 100);
+      unlockProg.style.height = pct + '%';
+      if (pct >= 100) { document.getElementById('rain-lock').classList.remove('open'); cancelUnlock(); }
+      else uRaf = requestAnimationFrame(tick);
+    };
+    uRaf = requestAnimationFrame(tick);
+  });
+  unlockBtn.addEventListener('pointerup', cancelUnlock);
+  unlockBtn.addEventListener('pointerleave', cancelUnlock);
+
+  // AR Drawer controls
+  selSite.addEventListener('change', (e) => {
+    const s = SIM_SITES.find(x => x.id === e.target.value);
+    if (!s) return;
+    appCfg.simSiteId = s.id;
+    observerState.source = 'sim'; observerState.accuracy = null; observerState.lastFixTs = null;
+    observerState.lat = s.lat; observerState.lon = s.lon; observerState.alt = s.alt; observerState.siteName = s.name;
+    azDeg = s.az;
+    saveConfig();
+    syncAllTabs();
+  });
+  document.getElementById('sel-radius').addEventListener('change', (e) => { appCfg.radiusKm = +e.target.value; saveConfig(); });
+  document.getElementById('inp-decl').addEventListener('change', (e) => { appCfg.declination = parseFloat(e.target.value) || 0; saveConfig(); });
+  document.getElementById('inp-alt-override').addEventListener('input', (e) => {
+    observerState.altOverride = e.target.value ? parseFloat(e.target.value) : null;
+    syncAllTabs();
+  });
+  document.getElementById('btn-occult').addEventListener('click', () => {
+    appCfg.occult = !appCfg.occult;
+    document.getElementById('btn-occult').textContent = `🏔️ Occultation : ${appCfg.occult ? 'ON' : 'OFF'}`;
+    saveConfig();
+  });
+  document.getElementById('btn-reset-cal').addEventListener('click', () => {
+    appCfg.azOffset = 0;
+    document.getElementById('btn-reset-cal').textContent = '🧭 Reset calage (0°)';
+    saveConfig();
+  });
+  document.getElementById('btn-cal-peak').addEventListener('click', () => {
+    if (!selectedPeak) return;
+    // Align current view center azimuth directly onto the known peak bearing
+    appCfg.azOffset = ((selectedPeak.b - azDeg + 540) % 360) - 180;
+    document.getElementById('btn-reset-cal').textContent = `🧭 Reset calage (${appCfg.azOffset>=0?'+':''}${Math.round(appCfg.azOffset)}°)`;
+    saveConfig();
+    closePeakSheet();
+  });
+  document.getElementById('btn-add-poi').addEventListener('click', () => {
+    const name = document.getElementById('poi-name').value.trim();
+    const alt = parseInt(document.getElementById('poi-alt').value, 10) || (getEffectiveAlt() + 100);
+    if (!name) return;
+    // Place POI 3 km ahead in current azimuth
+    const rad = ((azDeg + appCfg.azOffset) % 360) * DEG;
+    const dLat = (3000 * Math.cos(rad)) / 111320;
+    const dLon = (3000 * Math.sin(rad)) / (111320 * Math.cos(observerState.lat * DEG));
+    appCfg.customPois.push({ n: name, a: alt, lat: observerState.lat + dLat, lon: observerState.lon + dLon, m: 'POI Perso', t: 'R' });
+    document.getElementById('poi-name').value = '';
+    saveConfig();
+    toggleDrawer(false);
+  });
+
+  // GPX & Effort controls
+  document.getElementById('sel-route').addEventListener('change', (e) => {
+    appCfg.routeId = e.target.value; appCfg.customGpx = null; saveConfig();
+    loadRoute(e.target.value);
+  });
+  document.getElementById('file-gpx').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const txt = await file.text();
+      const parsed = parseGPX(txt, file.name);
+      appCfg.customGpx = parsed; saveConfig();
+      loadRoute('custom', parsed);
+    } catch (err) { alert(err.message); }
+  });
+  document.getElementById('btn-sim-start').addEventListener('click', () => {
+    if (!activeTrack?.points.length) return;
+    const p0 = activeTrack.points[0];
+    observerState.source = 'sim'; observerState.accuracy = null; observerState.lastFixTs = null;
+    observerState.lat = p0.lat; observerState.lon = p0.lon; observerState.alt = Math.round(p0.alt);
+    observerState.siteName = activeTrack.name;
+    syncAllTabs();
+  });
+  document.getElementById('btn-send-ar').addEventListener('click', () => {
+    if (!activeTrack) return;
+    const m = computeTrackMetrics(activeTrack);
+    const top = activeTrack.points[m.maxIdx];
+    azDeg = bearing(observerState.lat, observerState.lon, top.lat, top.lon);
+    document.querySelector('nav.tabbar button[data-tab="view-ar"]').click();
+  });
+  ['inp-dep-time','inp-pace','inp-pack','inp-weight','rng-temp'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updateGpxAndSolarUI);
+  });
+  document.getElementById('btn-dep-now').addEventListener('click', () => {
+    const n = new Date();
+    document.getElementById('inp-dep-time').value = String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0');
+    updateGpxAndSolarUI();
+  });
+
+  // Diagnostics & Field Guide
+  document.getElementById('diag-gps').addEventListener('click', startGPS);
+  document.getElementById('btn-sos-gps').addEventListener('click', startGPS);
+  document.getElementById('diag-cam').addEventListener('click', () => {
+    document.querySelector('nav.tabbar button[data-tab="view-ar"]').click();
+    toggleCamera(true);
+  });
+  document.getElementById('diag-gyro').addEventListener('click', toggleGyro);
+  document.getElementById('diag-pwa').addEventListener('click', () => {
+    if (deferredInstallPrompt) triggerInstall();
+    else runInitialDiagnostics();
+  });
+  document.getElementById('diag-wake').addEventListener('click', async () => {
+    await acquireWakeLock();
+    updateDiagTile('wake', 'ok', wakeLockObj ? 'WakeLock OK' : 'Audio OK', 'Test matériel validé');
+    setTimeout(releaseWakeLock, 2500);
+  });
+
+  document.querySelectorAll('#ai-chips button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.getElementById('ai-output').textContent = answerFieldQuery(b.dataset.q);
+    });
+  });
+  document.getElementById('btn-ai-ask').addEventListener('click', () => {
+    document.getElementById('ai-output').textContent = answerFieldQuery(document.getElementById('ai-input').value);
+  });
+
+  // SOS Controls
+  document.querySelectorAll('#sos-chips button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#sos-chips button').forEach(x => x.classList.remove('sel'));
+      b.classList.add('sel');
+      sosSituation = b.dataset.sit;
+      updateSosUI();
+    });
+  });
+  document.getElementById('sel-sos-nb').addEventListener('change', updateSosUI);
+  document.getElementById('inp-proche').addEventListener('input', (e) => { appCfg.procheTel = e.target.value; saveConfig(); });
+  document.getElementById('btn-call-112').addEventListener('click', () => { location.href = 'tel:112'; });
+  document.getElementById('btn-sms-114').addEventListener('click', () => {
+    guardedAction(() => {
+      const body = encodeURIComponent(document.getElementById('sos-preview').value);
+      location.href = `sms:114?body=${body}`;
+    });
+  });
+  document.getElementById('btn-sms-proche').addEventListener('click', () => {
+    const tel = (appCfg.procheTel || '').trim();
+    if (!tel) { alert('Renseigne d\'abord le numéro d\'un proche.'); return; }
+    guardedAction(() => {
+      const body = encodeURIComponent(document.getElementById('sos-preview').value);
+      location.href = `sms:${tel}?body=${body}`;
+    });
+  });
+  document.getElementById('btn-copy-sos').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById('sos-preview').value);
+      document.getElementById('btn-copy-sos').textContent = '✅ Copié !';
+      setTimeout(() => document.getElementById('btn-copy-sos').textContent = '📋 Copier PGHM', 1800);
+    } catch { alert('Sélectionne et copie le texte ci-dessus.'); }
+  });
+
+  // Safety modal buttons
+  document.getElementById('btn-modal-cancel').addEventListener('click', () => document.getElementById('modal-backdrop').classList.remove('open'));
+  document.getElementById('btn-modal-gps').addEventListener('click', () => {
+    document.getElementById('modal-backdrop').classList.remove('open');
+    startGPS();
+  });
+  document.getElementById('btn-modal-force').addEventListener('click', () => {
+    document.getElementById('modal-backdrop').classList.remove('open');
+    if (pendingSmsAction) pendingSmsAction();
+  });
+
+  // Strobe & Safe 0.5s Hold Whistle
+  document.getElementById('btn-strobe').addEventListener('click', startStrobe);
+  document.getElementById('btn-stop-strobe').addEventListener('click', stopStrobe);
+
+  const wBtn = document.getElementById('btn-whistle');
+  const wFill = document.getElementById('whistle-fill');
+  let wDownTs = 0;
+  const cancelW = () => { wDownTs = 0; cancelAnimationFrame(holdRaf); wFill.style.width = '0%'; };
+  wBtn.addEventListener('pointerdown', () => {
+    if (whistleActive) { toggleWhistle(); return; }
+    wDownTs = performance.now();
+    const tick = (t) => {
+      if (!wDownTs) return;
+      const pct = Math.min(100, ((t - wDownTs) / 500) * 100);
+      wFill.style.width = pct + '%';
+      if (pct >= 100) { cancelW(); toggleWhistle(); }
+      else holdRaf = requestAnimationFrame(tick);
+    };
+    holdRaf = requestAnimationFrame(tick);
+  });
+  wBtn.addEventListener('pointerup', cancelW);
+  wBtn.addEventListener('pointerleave', cancelW);
+
+  // PWA Install Prompt + Service Worker Registration
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    document.getElementById('btn-install-pwa').style.display = 'inline-flex';
+  });
+  document.getElementById('btn-install-pwa').addEventListener('click', triggerInstall);
+
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => { swReady = true; runInitialDiagnostics(); })
+      .catch(() => runInitialDiagnostics());
+  } else {
+    runInitialDiagnostics();
+  }
+
+  window.addEventListener('resize', () => { resizeAR(); updateGpxAndSolarUI(); });
+  resizeAR();
+  syncAllTabs();
+  requestAnimationFrame(renderAR);
+}
+
+async function triggerInstall() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  document.getElementById('btn-install-pwa').style.display = 'none';
+}
+
+boot();
+</script>
+</body>
+</html>
