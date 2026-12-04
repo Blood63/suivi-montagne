@@ -189,7 +189,7 @@ nav{overflow:visible}
 nav .tab{position:relative;z-index:1}
 nav .tab.on{background:none}
 /* l'indicateur reprend exactement la géométrie des onglets (flex égal) : aligné à toute largeur, sans mesure JS */
-nav .ind{position:absolute;top:var(--pad);bottom:var(--pad);left:var(--pad);width:calc((100% - 2 * var(--pad) - (var(--n) - 1) * var(--g)) / var(--n));transform:translate3d(calc(var(--i,0) * (100% + var(--g))),0,0);border-radius:18px;background:linear-gradient(180deg,rgba(124,200,234,.26),rgba(124,200,234,.08));border:1px solid rgba(124,200,234,.25);transition:transform .42s cubic-bezier(.3,1.25,.4,1),opacity .2s;will-change:transform;z-index:0;pointer-events:none}
+nav .ind{position:absolute;top:var(--pad);bottom:var(--pad);left:calc(var(--pad) + var(--i, 0) * (100% - 2 * var(--pad) + var(--g)) / var(--n));width:calc((100% - 2 * var(--pad) - (var(--n) - 1) * var(--g)) / var(--n));border-radius:18px;background:linear-gradient(180deg,rgba(124,200,234,.26),rgba(124,200,234,.08));border:1px solid rgba(124,200,234,.25);transition:left .42s cubic-bezier(.3,1.25,.4,1),opacity .2s;z-index:0;pointer-events:none}
 nav:not(.ready) .ind{transition:none}
 nav.noind .ind{opacity:0}
 nav .tab svg{transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
