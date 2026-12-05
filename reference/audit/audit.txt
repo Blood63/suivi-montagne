@@ -1,0 +1,844 @@
+        AU D I T D ’ I N T E R FAC E · L E C T U R E S E U L E
+
+
+        Suivi montagne v42.0
+        Audit complet de l’interface
+        Navigation, hiérarchie, cohérence, saisie, accessibilité, responsive et performance, mesurés écran par écran sur tes
+        vraies données.
+
+        Version auditée : v42.0 en ligne (main 93d21e0)
+        Données : sauvegarde du 28/11/2026 (68 séances, 16 pesées, 78 journées d’activité)
+        Appareil simulé : Xiaomi 14T, 407 × 874 px, DPR 3, plus 320 px et 1 280 px
+        Date de l’audit : samedi 5 décembre 2026 · 42 constats, 84 captures
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                            1 / 22
+1. Synthèse
+
+                    1                                          15                                           26                                         17,6                                       10,7
+                 critique                                   importants                                     mineurs                       écrans de défilement pour la liste           écrans pour une fiche sommet
+                                                                                                                                                    Objectifs
+
+
+L’appli est riche, soignée et cohérente dans ses couleurs. La base d’accessibilité est solide : aucune violation critique selon axe-core, focus visible, dialogues accessibles, et
+un mode hors ligne bien signalé. En 42 versions, elle a pourtant empilé des fonctions sans réorganiser son interface, et c’est là que se concentrent les problèmes, pas dans
+le style.
+
+Les trois problèmes de fond
+     Des informations de sécurité contradictoires (C1, critique). Pour une même sortie, le demi-tour vaut 15:24, 14:57 ou « 21h31 si tu pars maintenant », le départ limite
+     12h31 avec 30 min ou 1 h de marge, et le retour 17h01 ou 15:30. C’est la première chose à corriger, avant toute refonte.
+     Trop de longueur et de doublons. La liste Objectifs fait 15 400 px et une fiche 9 400 px. Le bloc « prochaine ascension » apparaît quatre fois (Journal ×2, Prépa, fiche),
+     les conseils trois fois et le matériel « prêt » dans quatre versions différentes.
+     Une navigation qui ne reflète plus l’usage. Six onglets aux libellés de 8,75 px, Données en accès principal, deux modes plein écran concurrents pour le jour de sortie
+     (Jour J et Terrain) et des écrans importants cachés en sous-onglets (Poids, Équipement).
+
+Ce qui marche déjà bien (à garder)
+     Une identité visuelle forte : palette pin, glacier et soleil, crête en SVG, police Outfit et thème sombre cohérent.
+     Une carte « Ta prochaine étape » qui fait déjà office d’accueil, avec séance du jour, matériel manquant et actions.
+     Des feuilles et dialogues accessibles (piège de focus, Échap, aria), des squelettes de chargement (premier affichage en 0,53 s) et des messages hors ligne clairs avec «
+     Réessayer ».
+     Des analyses (séance, ascension) et un retour de sortie prérempli très complets.
+
+Verdict sur la refonte envisagée
+Confirmé : écran « Aujourd’hui », navigation à 5 entrées, saisie plus rapide. Nuancé : les fiches sont déjà visuelles, il faut surtout les raccourcir et les structurer. Contredit :
+l’identité ne manque pas de force et le thème sombre existe déjà. Il faut harmoniser (25 tailles de police, 86 émojis, 3 styles différents), pas refaire. Détail en partie 7.
+
+Quatre captures qui résument l’audit
+
+
+                                                                                                                                                                     N1/A1 · 6 onglets, libellés de 8,75 px, bouton + par-
+                                                                                                                                                                     dessus
+
+
+
+
+C1 · Mode Jour J à 19 h : « demi-tour à 21h31 » après
+le coucher du soleil
+
+                                                        C4 · Bilan de saison : semaines dans le désordre
+
+                                                                                                               F6 · Équipement : le matériel acheté apparaît barré
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                                                                                                  2 / 22
+2. Méthode et limites
+ Élément                                                     Détail
+ Code audité                                                 Copie de origin/main 93d21e0 (v42.0 en ligne), extraite avec git archive dans un dossier à part. Aucune modification du dépôt,
+                                                             aucun push, aucun appel d’écriture vers GitHub ou le gist.
+ Données                                                     Sauvegarde suivi-montagne-20261128-092953.json (lecture seule), injectée dans le stockage local d’un navigateur de test. Aucun
+                                                             jeton de synchro : la clé de synchro est supprimée à chaque chargement et la synchro apparaît « off ».
+ Navigateur                                                  Chrome sans affichage (Playwright), écran mobile tactile 407 × 874 px DPR 3, plus 320 × 640 et 1 280 × 800. Horloge fixée au
+                                                             samedi 05/12/2026 à 19:00 (Europe/Paris), service worker désactivé.
+ Réseau                                                      Tout appel externe est bloqué, sauf la police Google Fonts (lecture publique). La météo Open-Meteo est simulée (valeurs fictives
+                                                             sur 16 jours, dont un orage et du vent fort), la carte OSM intégrée et les tuiles sont bloquées.
+ Capteurs                                                    Caméra factice de Chrome (mire verte), position simulée au sommet du puy de Dôme (ce n’est pas ta position, les coordonnées sont
+                                                             floutées sur les captures), boussole absente.
+ États simulés                                               Dans des sessions de test séparées : dates prévues fictives (Sancy 08/12, Pic du Midi 09/12, Rhune 12/12) pour voir les feux, une
+                                                             trace de test pour le retour de sortie et une séance Musculation vide (C5). Rien n’a été enregistré dans tes vraies données.
+ Mesures                                                     Cibles tactiles et contrastes calculés dans la page (seuils de 44 px et WCAG AA), axe-core 4 (WCAG 2 A/AA + bonnes pratiques),
+                                                             hauteurs de page, nombre d’éléments DOM, temps de rendu (processeur ×4) et chargement (4G lente simulée).
+
+
+ Limites. Chrome sur ordinateur n’est pas MIUI/HyperOS. Le rendu des émojis, des sélecteurs de date (affichés au format US pendant le test, en français sur ton téléphone), de la
+ caméra, du GPS et de la boussole doit être vérifié sur le vrai téléphone. Les temps mesurés sont relatifs : ton Xiaomi 14T est environ 4 fois plus rapide que la simulation ×4.
+
+
+Inventaire de l’interface
+ Zone                    Contenu                                                                                                                          Hauteur (écrans de 874 px)
+ Barre de navigation     6 onglets (Journal, Objectifs, Prépa, Évolution, Terrain, Données) + bouton + central                                            fixe
+ Journal                 Prochaine étape, rappel d’écart, KPI du mois, activité quotidienne, prochaine ascension + conseils, liste des séances (à 2 107                  6.6
+                         px)
+ Objectifs               Jeu en pixel art (26 étapes), avertissement, tri, 13 cartes détaillées et modifiables                                                                              17.6
+ Fiche sommet            20 sections (Sécurité, Sur le terrain, Plan, Mon ascension, Jour J, Carte, Météo, Accès, Itinéraire… Sources)                                               10.8
+ Prépa › Préparation     Indice, critères A–D, alertes, conseils, sortie comparable, semaine type, cible week-end                                                              9.1
+ Prépa › Équipement      Checklist de sac (v42), KPI, 9 catégories modifiables                                                                                                       11.4
+ Évolution ›             Bilan de saison, conseils, graphiques hebdo/mensuel/quotidien, tableaux, sorties de référence                                                 5.2
+ Entraînement
+ Évolution › Poids       Dernière pesée, composition (9 tuiles), courbes                                                                                               5.0
+ Données                 Exports (5), import JSON, préférences, synchro gist, copies de sécurité, réinitialisation                                               2.8
+ Mode Terrain            Plein écran : AR, Trace, Soleil, SOS + feuille « Créer la séance »                                                               1 (sans barre de nav)
+ Feuilles et dialogues   11 role=dialog : saisie, import Mi Fitness, analyse, activité quotidienne, ascension, Jour J, Prévenir un proche, retour de      –
+                         sortie, import de sauvegarde, panneau synchro, stroboscope
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                                                                                3 / 22
+3. Galerie des écrans
+Captures en 407 × 874 px, DPR 3, sur tes données. Toutes les captures, y compris les pages entières (_full), sont dans /workspace/audit-interface/captures/.
+
+
+
+
+01 · Journal                      02 · Journal · séances             03 · Analyse de séance             04 · Nouvelle séance              04c · Saisie Musculation + détails
+
+
+
+
+06 · Import Mi Fitness            07 · Activité quotidienne          08 · Pesée manuelle                10 · Objectifs (jeu)              10b · Objectifs · carte
+
+
+
+
+11 · Fiche La Rhune               11a · Fiche · 25 %                 11b · Fiche · 50 %                 11c · Fiche · 75 %                12 · Fiche sommet fait
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                                                            4 / 22
+3. Galerie des écrans (suite)
+
+
+
+
+13 · Fiche Pic du Midi         14 · Mode Jour J       14b · Jour J · suite                 15 · Prévenir un proche   16 · Bilan d’ascension
+
+
+
+
+20 · Préparation               21 · Équipement        22 · Checklist Hiver                 30 · Évolution hebdo      31 · Évolution mensuel
+
+
+
+
+32 · Évolution quotidien       33 · Poids             40 · Terrain · AR (caméra factice)   41 · Terrain · Trace      42 · Terrain · Soleil
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                           5 / 22
+3. Galerie des écrans (suite)
+
+
+
+
+43 · Terrain · SOS             45 · Retour de sortie      50 · Données                 51 · Panneau synchro     52 · Toast
+
+
+
+
+60 · « Fixer la date »         61b · Objectifs datés      62 · Journal avec date       63 · Feu rouge (Sancy)   64 · Jour J daté
+
+
+
+
+70 · Fiche hors ligne          70b · Hors ligne · météo   04d · Séance vide acceptée   80 · Vide · Journal      81 · Vide · Objectifs
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                     6 / 22
+3. Galerie des écrans (suite)
+
+
+
+
+82 · Vide · Prépa              83 · Vide · Évolution     84 · Vide · Données   85 · Vide · Équipement    86 · Vide · Trace
+
+
+
+
+90 · 320 px · Journal          91 · 320 px · Objectifs   92 · 320 px · Fiche   93 · 320 px · Évolution   94 · 320 px · Saisie
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                             7 / 22
+3. Galerie des écrans (grand écran)
+
+
+
+
+     1 280 px · Journal                               1 280 px · Objectifs
+
+
+
+
+     1 280 px · Fiche                                 1 280 px · Évolution
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                          8 / 22
+4. Parcours clés
+ Parcours                              Chemin actuel                                                                        Taps / défilement          Frictions observées
+ Saisir une séance (manuelle)          + → Type (2) → Distance, Durée, D+ (saisie) → Enregistrer → l’analyse s’ouvre        ≈ 6 taps + 3 saisies,      Champs identiques pour tous les types, rien de
+                                       → Fermer                                                                             12 champs visibles         prérempli, séance vide acceptée (C5, F1)
+ Importer Mi Fitness                                                                               📷
+                                       Journal : rappel « Importer » ou carte Activité, sinon « Mi Fitness » à 2,4          ≈ 4–5 taps                 Bouton principal de l’import placé loin dans la
+                                       écrans → Choisir des captures → galerie → Tout enregistrer                                                      liste, pesée manuelle cachée dans l’import
+                                                                                                                                                       (C10)
+ Préparer un objectif                  Journal → « Voir la fiche » (1), ou Objectifs → 5,3 écrans de défilement jusqu’à     1–2 taps, puis 10,7        Fiche très longue, Jour J à 3 écrans, matériel à
+                                       La Rhune → « Fiche détaillée ». Date : « Fixer la date » → liste Objectifs →         écrans de fiche ; date     9,4 écrans (N3) ; la date fait sortir du contexte
+                                       sélecteur                                                                            en 3–4 taps                (N9)
+ Partir en sortie                      A) Fiche → défiler 3 écrans → Mode Jour J → « Je pars maintenant » ; B) onglet       A : 2 taps +               Deux modes concurrents (N2) et des heures
+                                       Terrain → Trace → Enregistrer ; Prévenir un proche : fiche → 1,7 écran → bouton      défilement ; B : 3 taps    contradictoires (C1)
+                                       → 2 champs → Ouvrir l’appli SMS                                                      ; proche : 3 taps +
+                                                                                                                            saisie
+ Voir sa progression                   Évolution (1) : le bilan de saison remplit le 1er écran, les graphiques commencent   1–2 taps                   Barres non triées (C4), indice et tendances
+                                       à environ 1,2 écran. Indice : onglet Prépa. Poids : sous-onglet                                                 séparés dans deux onglets
+
+
+Mesures d’accessibilité et de lisibilité (407 px)
+ Écran                            Cibles visibles          Cibles < 44 px          Textes sous le contraste AA              axe-core
+ Journal                          14                       4                       0 / 47                                   heading-order (moderate), nested-interactive (serious)
+ Objectifs                        9                        2                       0 / 24                                   heading-order (moderate)
+ Fiche sommet (haut)              11                       5                       0 / 38                                   aucune violation
+ Fiche sommet (milieu)            14                       8                       0 / 31                                   –
+ Jour J                           20                       18                      0 / 55                                   –
+ Préparation                      10                       3                       0 / 36                                   aucune violation
+ Équipement                       28                       21                      0 / 35                                   heading-order (moderate)
+ Évolution                        13                       6                       0 / 46                                   heading-order (moderate)
+ Poids                            10                       4                       0 / 62                                   –
+ Données                          18                       5                       0 / 24                                   aucune violation
+ Saisie séance                    35                       8                       0 / 69                                   aucune violation
+ Terrain AR                       9                        9                       2 / 13                                   color-contrast (serious)
+ Terrain SOS                      9                        6                       1 / 16                                   –
+
+
+ Typographie et styles (CSS)                                                                             Performance perçue (Chrome, processeur ×4, 4G lente simulée)
+ 25 tailles de police (10 → 64 px) · 20 rayons d’angle · 94 couleurs hex · 267 attributs                 Premier affichage : 528 ms (squelettes) · DOMContentLoaded : 3.5 s sans compression
+ style en ligne · 371 émojis (86 différents) · 21 alert() + 18 confirm() · 130 pluriels « (s) ».         (199 Ko gzip en ligne) · renderAll ≈ 190 ms · ouverture Objectifs ≈ 192 ms · fiche ≈ 114
+ Texte le plus fréquent : 13 px. Plus petit texte : 8,75 px (barre de nav).                              ms · 5804 éléments DOM. Sur le 14T, ces temps sont environ 4 fois plus courts : le
+                                                                                                         ressenti est bon.
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                                                                               9 / 22
+5. Constats détaillés
+Chaque constat indique sa gravité, l’écran concerné, une ou plusieurs captures, une recommandation concrète, l’effort (S : moins d’une demi-journée, M : 1 à 2 jours, L : plus
+de 3 jours) et s’il toucherait ta zone rouge (stockage du jeton, format data/gist, DATA_VERSION 4, numify, fusion du plan, critère p0, musculation hors critère C, fichier
+unique, préfixes de cache et img-v1, historique d’analyse, migration v29, architecture renderAll, CSP, esc/toast/safeUrl).
+
+Vue d’ensemble
+ ID    Gravité      Thème                        Écran                                                                    Effort   Zone rouge
+ C1     Critique    Cohérence des informations   Fiche sommet, mode Jour J, Prépa, Prévenir un proche, Terrain › Soleil   M        Non
+ C2     Important   Cohérence des informations   Fiche › Matériel, Jour J › Sac, Équipement › Checklist, Journal          M        Non si la checklist reste locale
+ C3     Important   Cohérence des informations   Objectifs (jeu), cartes, fiche                                           S        Non
+ C4     Important   Cohérence des informations   Évolution › Bilan de saison                                              S        Non
+ C5     Important   Formulaires                  Saisie de séance                                                         S        Non
+ N1     Important   Navigation                   Barre de navigation                                                      M        À la marge
+ N2     Important   Navigation                   Jour J (fiche) et onglet Terrain                                         L        Partiellement
+ N3     Important   Hiérarchie                   Fiche sommet                                                             L        Non
+ N4     Important   Densité                      Objectifs                                                                M        Non
+ N5     Important   Redondances                  Journal, Prépa, Fiche, Évolution                                         M        Non
+ N6     Important   Hiérarchie                   Tous les onglets                                                         S        Non
+ F1     Important   Formulaires                  Nouvelle séance                                                          M        Non, tant que les noms de champs et numify() restent identiques
+ F2     Important   Feedback                     Validations et suppressions                                              M        Non pour l’usage de toast()
+ F6     Important   Lisibilité                   Équipement                                                               S        Non
+ A1     Important   Accessibilité                Barre de navigation                                                      S        Non
+ A2     Important   Accessibilité                Jour J, Équipement, Terrain, Fiche                                       S        Non
+ C6     Mineur      Cohérence des informations   Objectifs › feux météo                                                   S        Non
+ C7     Mineur      Textes                       Fiche › Sécurité, Prépa, liste Objectifs                                 S        Non
+ C8     Mineur      Textes                       Toutes                                                                   S        Non
+ C9     Mineur      Feedback                     Import Mi Fitness → navigation                                           S        Non
+ C10    Mineur      Textes                       Import › Pesée                                                           S        Non
+ N7     Mineur      Navigation                   En-tête                                                                  S        Non
+ N8     Mineur      Hiérarchie                   Évolution, Prépa                                                         S        Non
+ N9     Mineur      Parcours                     Journal › Fixer la date                                                  S        Non
+ F3     Mineur      Cohérence visuelle           Saisie vs Retour de sortie                                               S        Non
+ F4     Mineur      Cohérence visuelle           Données, Terrain › Trace                                                 S        Non
+ F5     Mineur      Cohérence visuelle           Équipement › Checklist de sac                                            S        Non
+ A3     Mineur      Accessibilité                Terrain                                                                  S        Non
+ A4     Mineur      Accessibilité                Journal, Objectifs, Équipement, Évolution                                S        Non
+ A5     Mineur      Cohérence visuelle           Global (CSS)                                                             M        Non
+ A6     Mineur      Cohérence visuelle           Global                                                                   M        Non
+ A7     Mineur      Densité                      Journal › Séances                                                        M        Non
+ E1     Mineur      États vides                  Terrain › Trace, Évolution › mini-carte                                  S        Non
+ E2     Mineur      États vides                  Fiche › Carte                                                            S        Non
+ E3     Mineur      États vides                  Premier lancement                                                        S        Non
+ E4     Mineur      Hiérarchie                   Terrain › Soleil et SOS                                                  S        Non
+ D1     Mineur      Hiérarchie                   Données                                                                  S        Non
+ D2     Mineur      Hiérarchie                   En-tête                                                                  S        Non
+ P1     Mineur      Performance                  Global                                                                   M        Oui pour le rendu paresseux
+ R1     Mineur      Responsive                   320 px                                                                   S        Non
+ R2     Mineur      Responsive                   1280 px                                                                  M        Non
+ R3     Mineur      Identité                     Global / Terrain                                                         M        Non
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                                                                            10 / 22
+  C1    Critique     Cohérence des informations · Fiche sommet, mode Jour J, Prépa, Prévenir un proche, Terrain › Soleil
+
+
+
+
+  Problème. Pour la même sortie (La Rhune, le 05/12 à 19 h), l’appli affiche six heures de sécurité différentes. « Sur le terrain » donne un demi-tour à 15:24. La carte Jour
+  J dit « départ au plus tard 12h31, retour vers 17h01 », avec 30 min de marge. Prépa dit aussi 12h31, mais avec « 1 h de marge ». Le mode Jour J propose un « demi-tour
+  au plus tard à 21h31 si tu pars maintenant », alors que le soleil se couche à 17h31. « Prévenir un proche » préremplit des heures figées (retour 15:30, alerte 16:30). Enfin,
+  Terrain › Soleil calcule 14:57 depuis la position GPS. Sur une info de sécurité, cette incohérence est le défaut le plus grave de l’interface.
+  Recommandation. Créer une seule fonction « plan horaire » (départ au plus tard, demi-tour, retour, coucher), avec une marge unique et la même référence (point de
+  départ ou sommet), puis l’afficher partout de façon identique, sous le même libellé. Après l’heure limite, le mode Jour J doit afficher « Trop tard pour partir aujourd’hui »
+  au lieu de proposer un demi-tour de nuit. « Prévenir un proche » doit préremplir le retour et l’alerte avec ce plan.
+  Effort : M · Zone rouge : Non. Ce sont des calculs d’affichage. Attention toutefois : terrainPlan() sert aussi aux feux, il faut donc des tests de non-régression.
+
+
+
+  C2     Important     Cohérence des informations · Fiche › Matériel, Jour J › Sac, Équipement › Checklist, Journal
+  Problème. Il existe quatre notions de matériel « prêt » qui divergent. La fiche affiche « Matériel conseillé 8/10 prêts »
+  (prêt = acheté). Le mode Jour J affiche « Sac (0/10) » (prêt = mis dans le sac, coché à nouveau à chaque sortie). La
+  checklist d’Équipement affiche « 0/16 cochés », avec une autre liste, le modèle Hiver et une sortie présélectionnée
+  sur le Pic du Cabaliros au lieu du prochain objectif. Le Journal affiche enfin « Il te manque : … ». C’est la redondance
+  OBJ_GEAR / checklist que tu soupçonnais.
+  Recommandation. Garder une seule checklist par sortie (modèle de saison + matériel du sommet), réutilisée telle
+  quelle dans le mode Jour J, et présélectionner le prochain objectif daté. Le vocabulaire doit distinguer clairement «
+  possédé » (inventaire) et « dans le sac » (checklist).
+  Effort : M · Zone rouge : Non si la checklist reste locale. Oui si on veut la synchroniser, car cela touche le format data/gist.
+
+
+
+
+  C3     Important     Cohérence des informations · Objectifs (jeu), cartes, fiche
+  Problème. Le mot « niveau » a trois sens. Le jeu affiche « NIVEAU 7/26 · SOMMET 4/13
+  », la carte et la fiche « Niveau 4/13 · Modéré », et la fiche aussi « Objectif 4 sur 13 ». Le
+  même sommet est donc au niveau 7 ou au niveau 4 selon l’endroit.
+  Recommandation. Réserver « Étape » au jeu (7/26), utiliser « Difficulté » pour la
+  cotation (Modéré, 4/13) et « n° 4 » pour le rang. Ce n’est qu’une question de libellés.
+  Effort : S · Zone rouge : Non.
+
+
+
+  C4     Important     Cohérence des informations · Évolution › Bilan de saison
+  Problème. Les barres hebdomadaires du bilan 2026 ne sont pas triées (S40 S41 S37 S38 S39 S25 S42 S31 S23 S17 S43…). Elles suivent
+  l’ordre d’insertion des séances (Object.keys). Les étiquettes se touchent (« S40S41 ») et le graphique n’a ni échelle ni mois. La mini-carte
+  reste un rectangle vide de 120 px quand il n’y a pas de trace. Ce bloc occupe tout le premier écran des trois vues d’Évolution.
+  Recommandation. Trier les semaines dans l’ordre chronologique, ou passer à un histogramme par mois. Ajouter une échelle de D+,
+  masquer la mini-carte tant qu’il n’y a pas de trace et réduire le bloc à une ligne de KPI repliable.
+  Effort : S · Zone rouge : Non.
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                                                        11 / 22
+  C5     Important    Formulaires · Saisie de séance
+  Problème. Une séance « Musculation » complètement vide s’enregistre sans avertissement. L’analyse s’ouvre et la séance compte dans la
+  régularité : le critère D passe de 8 à 17 % et l’indice gagne 1 point. Une fausse manipulation gonfle donc la préparation.
+  Recommandation. Exiger au moins une durée ou des exercices (ou une distance selon le type), sinon afficher une erreur sous le champ. En cas
+  d’enregistrement accidentel, proposer « Annuler » dans le toast.
+  Effort : S · Zone rouge : Non. C’est une validation d’interface : numify() et les critères restent inchangés.
+
+
+
+
+  N1    Important     Navigation · Barre de navigation
+  Problème. La barre compte six onglets plus un bouton + flottant. Les libellés font 8,75 px (clamp 8,5–12 px à 407 px
+  de large), « Prépa » est abrégé, et Données, rarement utilisé, occupe une place principale. Terrain est en réalité un
+  mode plein écran présenté comme un onglet. Équipement et Poids restent cachés en sous-onglets.
+  Recommandation. Passer à quatre entrées plus « Plus » (voir la refonte) : Accueil · Journal · Objectifs · Progrès ·
+  Plus. Libellés à 11–12 px au minimum, Terrain lancé par un gros bouton depuis l’accueil et la fiche.
+  Effort : M · Zone rouge : À la marge : show()/TABS ne sont pas en zone rouge, mais un nouvel écran Accueil devra être ajouté à
+  renderAll.
+
+
+
+  N2     Important    Navigation · Jour J (fiche) et onglet Terrain
+  Problème. Deux modes plein écran se disputent le jour de sortie. Le mode Jour J, ouvert depuis la fiche, regroupe départ,
+  météo, sac, partage de position, « Sommet atteint » et Secours 112. L’onglet Terrain regroupe AR, trace, soleil, SOS 112,
+  SMS 114 et stroboscope. Le 112 et le demi-tour existent dans les deux, avec des calculs différents (voir C1), et il faut savoir
+  lequel ouvrir.
+  Recommandation. Fusionner les deux en un seul « Mode Sortie ». L’écran d’entrée reprend le Jour J (départ, demi-tour,
+  météo, sac), puis viennent les sous-onglets Trace, Viseur, Soleil et SOS. On y entre depuis l’accueil, la fiche ou la
+  notification.
+  Effort : L · Zone rouge : Partiellement : renderAll appelle TERRAIN.paint(), le Jour J utilise l’historique et le service worker diffère son
+  rechargement pendant le mode. À cadrer avant de coder.
+
+
+
+
+  N3     Important    Hiérarchie · Fiche sommet
+  Problème. La fiche compte 20 sections sur environ 9 400 px, soit 10,7 écrans. L’ordre ne suit pas l’usage : le Jour J arrive
+  au 3e écran, la carte et la météo aux 4e–5e, le matériel au 9e. « Ta préparation » prend environ 2 000 px, soit 2,3 écrans, et
+  reprend l’onglet Prépa.
+  Recommandation. Garder l’en-tête actuel (photo + pastilles), puis ajouter des onglets internes collants : Aperçu (feu, demi-
+  tour, bouton Partir), Itinéraire (carte, accès, étapes, variantes), Préparation (indice, plan, matériel) et Infos (saison,
+  dangers, sources). Les sections longues seraient repliables.
+  Effort : L · Zone rouge : Non (renderSummit).
+
+
+
+
+  N4     Important    Densité · Objectifs
+  Problème. La liste empile 13 cartes de 960 à 1 400 px, soit 15 400 px, ou 17,6 écrans. Chaque carte répète photo, 5 tuiles
+  de chiffres, notes, fermetures et trois champs modifiables (Statut, Date prévue, Date réalisée). La Rhune, le prochain
+  objectif, n’apparaît qu’après 5,3 écrans de défilement.
+  Recommandation. Utiliser des cartes compactes d’environ 140 px : vignette, nom, D+ et durée, statut, feu et date. Les
+  champs modifiables et les détails partent dans la fiche. Le prochain objectif est épinglé en tête, les sommets faits sont
+  regroupés et repliés.
+  Effort : M · Zone rouge : Non.
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                              12 / 22
+  N5     Important    Redondances · Journal, Prépa, Fiche, Évolution
+  Problème. Le bloc « prochaine ascension » apparaît quatre fois. Le Journal en a même deux, « Ta prochaine étape » puis «
+  Prochaine ascension » avec conseils. On le retrouve dans Prépa (anneau, critères A–D, conseils) et dans la fiche (« Ta
+  préparation » + « Conseils »). Évolution affiche « Conseils entraînement » et une « Cible week-end » mot pour mot
+  identique à celle de Prépa.
+  Recommandation. Une source par information : l’accueil donne le résumé, la fiche le détail par sommet et Progrès les
+  tendances. Supprimer la 2e carte du Journal et la Cible week-end en double.
+  Effort : M · Zone rouge : Non.
+
+
+
+
+  N6     Important    Hiérarchie · Tous les onglets
+  Problème. L’en-tête collant (environ 86 px), la barre flottante (environ 76 px + marge) et le bouton + prennent environ 20 %
+  de la hauteur utile. Le bouton + masque du contenu (la tuile « durée » du Journal, le texte des cartes) et apparaît aussi sur
+  Objectifs, Prépa ou Évolution, où ajouter une séance n’est pas l’action attendue.
+  Recommandation. Afficher le bouton + seulement sur Accueil et Journal, ou le transformer en menu (Séance, Import,
+  Pesée). Réduire l’en-tête au défilement et réserver une marge basse pour qu’il ne recouvre rien.
+  Effort : S · Zone rouge : Non.
+
+
+
+
+  F1    Important    Formulaires · Nouvelle séance
+  Problème. Le formulaire affiche 12 champs quel que soit le type (une séance de Musculation propose Distance, D+, D-,
+  Pas, Sauts corde…), plus 10 champs « Détails montre ». Il fait environ 2,3 écrans et rien n’est prérempli d’après la dernière
+  séance du même type.
+  Recommandation. Champs selon le type : Marche/Rando (distance, durée, D+, sac), Tapis (durée, distance, pente),
+  Musculation (durée, exercices), Corde (sauts, durée), le reste dans « Plus de détails ». Préremplir depuis la dernière séance
+  du même type et mettre « Refaire » en avant. Comme la plupart des séances viennent de Mi Fitness, garder l’import en
+  premier.
+  Effort : M · Zone rouge : Non, tant que les noms de champs et numify() restent identiques.
+
+
+
+
+  F2    Important    Feedback · Validations et suppressions
+  Problème. Le code contient 21 alert() et 18 confirm() natifs (« Prix invalide », « Poids invalide », suppressions…). Ces fenêtres système sont
+  bloquantes, sans le style de l’appli, et ne proposent pas d’annulation après coup.
+  Recommandation. Erreurs affichées sous le champ concerné. Les suppressions passent par un toast « Supprimé · Annuler » (retour de 5 s) et
+  une boîte de dialogue maison seulement pour les actions destructrices globales.
+  Effort : M · Zone rouge : Non pour l’usage de toast(). Modifier toast() lui-même serait en zone rouge.
+
+
+
+
+  F6    Important     Lisibilité · Équipement
+  Problème. Un article acheté est coché et barré. Or le barré signifie d’habitude « supprimé » ou « fait » : la moitié de ton équipement a l’air
+  rayée de la liste. Chaque ligne porte aussi un crayon et une corbeille (environ 60 icônes à l’écran), ce qui crée du bruit et un risque de
+  suppression au pouce.
+  Recommandation. Remplacer le barré par un badge « ✓ possédé » (texte normal). Les actions passent dans un menu « ⋯ » ou derrière un
+  glissement, et chaque catégorie est repliable.
+  Effort : S · Zone rouge : Non.
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                                13 / 22
+  A1    Important      Accessibilité · Barre de navigation
+  Problème. Les libellés de la barre font 8,75 px, c’est le plus petit texte de l’appli (60 occurrences mesurées sous 9
+  px). Ils sont difficiles à lire en marchant ou en plein soleil.
+  Recommandation. 11–12 px au minimum, ce qui devient possible en passant à 5 entrées.
+  Effort : S · Zone rouge : Non.
+
+
+
+  A2     Important      Accessibilité · Jour J, Équipement, Terrain, Fiche
+  Problème. Beaucoup de cibles font moins de 44 px : 18 sur 20 dans le mode Jour J (cases du sac 40 px, liens 31 px), 21 sur
+  28 dans Équipement (cases 20 px), et 9 sur 9 dans Terrain (onglets 34 px, « Quitter » 30 px, focales 29 px). S’y ajoutent
+  les liens externes de la fiche (31 px), le badge Synchro (26 px), les sélecteurs segmentés et les boutons .sm (36 px). Le
+  mode Terrain sert dehors, parfois avec des gants.
+  Recommandation. Imposer min-height 44 px partout et 48–56 px dans les modes Sortie/Terrain, avec des espacements de
+  8 px au minimum.
+  Effort : S · Zone rouge : Non.
+
+
+
+
+  C6     Mineur      Cohérence des informations · Objectifs › feux météo
+  Problème. Le feu affiche le nom de la couleur (« Rouge », « Orange ») au lieu d’une décision, et la cause n’apparaît
+  qu’en petit (« 15:18 · vent 72 km/h »). Il est en plus placé au milieu d’une carte haute d’un écran, donc invisible
+  quand on parcourt la liste.
+  Recommandation. Libellés « Déconseillé », « Vigilance » et « Favorable » suivis de la cause principale (« vent 72
+  km/h », « orage »). Faire remonter le feu en tête de carte et sur l’accueil.
+  Effort : S · Zone rouge : Non.
+
+
+
+  C7     Mineur      Textes · Fiche › Sécurité, Prépa, liste Objectifs
+                                                                                                 ⛔
+  Problème. Le message sur le petit train de la Rhune apparaît quatre fois à l’écran : bandeau , note, encadré « À noter », et une deuxième fois
+  dans ce même encadré (« depuis le 01/11/2026 jusqu’à la saison 2027 : Petit train fermé depuis le 01/11/2026… »).
+  Recommandation. Dédoublonner les fermetures (CLOSURES) et la note. Une alerte par fermeture suffit, avec dates et lien.
+  Effort : S · Zone rouge : Non.
+
+
+
+
+  C8     Mineur      Textes · Toutes
+  Problème. On trouve 130 pluriels du type « (s) » : « 16 pesée(s) », « 78 jour(s) d’activité », « 1 capture(s) analysée(s) non enregistrée(s) ». C’est
+  lourd et ça fait inachevé.
+  Recommandation. Utiliser une petite fonction d’accord (1 pesée, 16 pesées), appliquée progressivement.
+  Effort : S · Zone rouge : Non (seuls les textes passés à toast() changent, pas la fonction).
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                                       14 / 22
+  C9     Mineur    Feedback · Import Mi Fitness → navigation
+  Problème. Après avoir ouvert puis quitté la saisie manuelle de pesée sans aucune capture, un toast « 1 capture(s) analysée(s) non enregistrée(s)
+  : elles restent dans l’import » s’affiche sur l’écran suivant. Le message est faux et arrive hors contexte.
+  Recommandation. Ne pas compter un formulaire manuel vide comme une capture, et n’afficher ce rappel que s’il reste de vraies captures
+  analysées.
+  Effort : S · Zone rouge : Non.
+
+
+
+
+  C10     Mineur     Textes · Import › Pesée
+  Problème. Le titre et le sous-titre de la carte sont identiques (« Saisie manuelle / Saisie manuelle »). La pesée manuelle est en plus rangée dans
+  la feuille « Import Mi Fitness », donc difficile à trouver.
+  Recommandation. Titre « Nouvelle pesée ». Proposer « + Pesée » directement depuis Poids, et à terme dans le menu du bouton +.
+  Effort : S · Zone rouge : Non.
+
+
+
+
+  N7     Mineur    Navigation · En-tête
+  Problème. L’en-tête affiche « Fiche sommet » au lieu du nom du sommet. À 320 px, les titres sont tronqués (« Jou… », « Fich… ») et « SUIVI
+  MONTAGNE » passe sur deux lignes. Une fiche ouverte depuis le Journal laisse « Journal » surligné dans la barre.
+  Recommandation. Mettre le nom du sommet comme titre et retirer le surtitre sous 360 px. Garder l’onglet d’origine, mais avec un bouton retour
+  explicite.
+  Effort : S · Zone rouge : Non.
+
+
+
+
+  N8     Mineur    Hiérarchie · Évolution, Prépa
+  Problème. Deux sélecteurs segmentés de même style s’empilent (Entraînement/Poids puis Hebdomadaire/Mensuel/Quotidien), ce qui brouille la
+  hiérarchie. Poids et Équipement, deux vrais écrans, sont cachés en sous-onglets.
+  Recommandation. Le niveau 1 devient un vrai onglet ou une entrée de « Plus », le niveau 2 un petit sélecteur en pastilles.
+  Effort : S · Zone rouge : Non.
+
+
+
+
+  N9     Mineur    Parcours · Journal › Fixer la date
+
+  Problème. « Fixer la date » envoie vers la liste Objectifs, scrollée sur la 4e carte, avec le champ date sélectionné. On perd le contexte et il faut
+  ensuite revenir en arrière.
+  Recommandation. Ouvrir une petite feuille « Date prévue » directement depuis la carte de l’accueil (2 taps), qui reste sur place.
+  Effort : S · Zone rouge : Non.
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                                      15 / 22
+  F3    Mineur     Cohérence visuelle · Saisie vs Retour de sortie
+  Problème. L’ordre des boutons s’inverse : « Enregistrer | Annuler » dans la saisie, « Annuler | Créer la séance » dans le
+  retour de sortie et « Ouvrir l’appli SMS | Fermer » dans Prévenir un proche.
+  Recommandation. Règle unique : action principale à droite (ou pleine largeur en bas), secondaire à gauche.
+  Effort : S · Zone rouge : Non.
+
+
+
+
+  F4    Mineur     Cohérence visuelle · Données, Terrain › Trace
+  Problème. Les sélecteurs de fichier natifs ne sont pas stylés (« Choisir un fichier / Aucun fichier choisi »), au milieu d’une interface soignée.
+  Recommandation. Champ fichier caché derrière un bouton stylé («              📂 Importer un GPX »), comme dans l’import Mi Fitness.
+  Effort : S · Zone rouge : Non.
+
+
+
+
+  F5    Mineur     Cohérence visuelle · Équipement › Checklist de sac
+  Problème. La checklist utilise des cases natives blanches de 20 × 20 px, alors que l’inventaire juste en dessous a des cases vertes stylées.
+  « Pas encore acheté » est collé au libellé, sans espace.
+  Recommandation. Réutiliser le composant de case de l’inventaire (≥ 44 px de zone tactile) et afficher le badge « à acheter » séparé.
+  Effort : S · Zone rouge : Non.
+
+
+
+  A3     Mineur    Accessibilité · Terrain
+  Problème. Le blanc sur rouge #ff2a2a (onglet actif, focale choisie) donne un contraste de 3,7:1, sous le minimum de 4,5:1 (axe-core). Ailleurs,
+  aucun contraste insuffisant n’a été mesuré : le gris #a9b8b5 sur fond sombre dépasse 7:1.
+  Recommandation. Rouge plus foncé (#c81e1e, environ 5,6:1) ou texte noir sur le rouge.
+  Effort : S · Zone rouge : Non.
+
+
+
+
+  A4     Mineur    Accessibilité · Journal, Objectifs, Équipement, Évolution
+  Problème. axe-core relève un ordre de titres invalide sur 4 écrans (h4 sans h3, h3 sous h1). La carte « Activité quotidienne » (#dailyCard,
+  role=button) contient elle-même des boutons (interactifs imbriqués). Le socle reste bon : aucune violation critique, focus visible, piège de focus
+  dans les dialogues, 88 aria-label.
+  Recommandation. Corriger les niveaux de titres et sortir les boutons de la carte cliquable (ou la rendre non cliquable avec un lien « détails »).
+  Effort : S · Zone rouge : Non.
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                                    16 / 22
+  A5     Mineur    Cohérence visuelle · Global (CSS)
+  Problème. Le code compte 25 tailles de police (de 10 à 64 px), 20 rayons d’angle, 94 couleurs hexadécimales et 267 attributs style en ligne. Trois
+  styles cohabitent : l’appli (Outfit, verre dépoli), le jeu (pixel art + police monospace dans un cadre jaune) et le mode Terrain (rouge sur noir).
+  Recommandation. Créer de petits jetons de design : 6 tailles (12/13/15/18/22/30), 3 rayons (10/14/20), 8 couleurs sémantiques. Le jeu garde son
+  style mais adopte la police de l’appli pour le texte d’état.
+  Effort : M · Zone rouge : Non (CSS dans le même fichier).
+
+
+
+
+  A6     Mineur    Cohérence visuelle · Global
+  Problème. L’appli utilise 371 émojis (86 différents) comme icônes de titres et de boutons, à côté des icônes SVG de la barre. Leur rendu dépend
+  du téléphone : le « Refaire » s’est affiché en carré vide pendant le test.
+  Recommandation. Un jeu d’environ 25 icônes SVG au trait (le style de la barre) pour les actions et les titres de section. Les émojis restent
+  possibles dans les textes.
+  Effort : M · Zone rouge : Non.
+
+
+
+
+  A7     Mineur    Densité · Journal › Séances
+  Problème. Chaque séance affiche jusqu’à 13 pastilles (km, D+, D-, durée, vitesse, m/h, FC, pas, sac, ressenti, kcal, TE…) et 3 boutons, soit
+  environ 330 px. On ne voit que 2 à 3 séances par écran, et la liste ne commence qu’à 2 100 px (2,4 écrans).
+  Recommandation. Une ligne de résumé (date, type, D+, durée, km) et le détail ou l’analyse au tap. Les actions Refaire/Modifier/Supprimer
+  passent dans un menu.
+  Effort : M · Zone rouge : Non.
+
+
+
+
+  E1    Mineur    États vides · Terrain › Trace, Évolution › mini-carte
+  Problème. Les zones de dessin vides (profil, carte, mini-carte du bilan) apparaissent comme de grands rectangles noirs,
+  sans texte.
+  Recommandation. Ajouter un texte d’aide dans le cadre (« Importe un GPX ou touche Enregistrer ») ou masquer le cadre
+  tant qu’il n’y a rien.
+  Effort : S · Zone rouge : Non.
+
+
+
+
+  E2    Mineur     États vides · Fiche › Carte
+  Problème. La carte OpenStreetMap intégrée reste un cadre vide, sans message, quand elle ne charge pas (réseau bloqué pendant le test, même
+  cas hors ligne).
+  Recommandation. Afficher « Carte indisponible hors ligne · Préparer hors-ligne » à la place du cadre.
+  Effort : S · Zone rouge : Non.
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                                    17 / 22
+  E3    Mineur     États vides · Premier lancement
+  Problème. Sur un nouvel appareil, rien n’invite à restaurer une sauvegarde ou à configurer la synchro. L’appli affiche directement « Puy de Dôme
+  0 % » et un plan.
+  Recommandation. Ajouter une carte d’accueil unique (« Restaurer mes données · Configurer la synchro · Commencer à zéro »), masquée
+  ensuite.
+  Effort : S · Zone rouge : Non (aucun accès au stockage du jeton, simple lien vers Données).
+
+
+
+
+  E4     Mineur    Hiérarchie · Terrain › Soleil et SOS
+  Problème. La moitié de l’écran reste vide alors que les informations vitales (demi-tour, coucher) sont en texte courant dans
+  une petite carte.
+  Recommandation. Afficher le demi-tour et le coucher en gros chiffres (40 px et plus) et utiliser l’espace pour la position et
+  un bouton 112 plus haut.
+  Effort : S · Zone rouge : Non.
+
+
+
+
+  D1    Mineur     Hiérarchie · Données
+  Problème. Les cinq boutons d’export sont mis au même niveau : l’export JSON, la sauvegarde vitale, se perd parmi quatre CSV. « Réinitialiser les
+  données » arrive en bas, juste après « Restaurer », sans séparation forte.
+  Recommandation. Une carte Sauvegarde (Exporter JSON + date du dernier export), des « Exports CSV » repliés et une « Zone sensible »
+  séparée et rouge pour la réinitialisation.
+  Effort : S · Zone rouge : Non.
+
+
+
+
+  D2     Mineur    Hiérarchie · En-tête
+  Problème. Le badge « Synchro off » reste en permanence dans l’en-tête (26 px de haut, cible trop petite). À 320 px, il prend la place du titre.
+  Recommandation. Le transformer en point d’état discret, ou ne l’afficher qu’en cas d’erreur ou de synchro non configurée sur l’accueil.
+  Effort : S · Zone rouge : Non (affichage seulement, sans toucher au stockage du jeton).
+
+
+
+
+  P1    Mineur    Performance · Global
+  Problème. index.html pèse 606 Ko (199 Ko compressé sur GitHub Pages). Environ 5 800 éléments DOM sont rendus en permanence parce que
+  renderAll prérend tous les onglets. renderAll prend environ 190 ms et l’ouverture d’Objectifs autant (processeur ralenti ×4, soit environ 50 ms sur
+  un Xiaomi 14T). Le premier affichage arrive vite (0,53 s, grâce aux squelettes), mais DOMContentLoaded tombe à 3,5 s en 4G lente simulée sans
+  compression.
+  Recommandation. Le ressenti est correct aujourd’hui. Les gains viendront surtout des listes compactes (N4, A7). Le rendu paresseux des
+  onglets cachés serait le levier suivant.
+  Effort : M · Zone rouge : Oui pour le rendu paresseux (architecture renderAll), non pour les listes compactes.
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                                     18 / 22
+  R1    Mineur    Responsive · 320 px
+  Problème. À 320 px, les titres sont tronqués, une tuile affiche « ≈ 740 m » sur deux lignes et « Aller-retour » coupé, et la
+  barre de 6 onglets est serrée.
+  Recommandation. Tuiles en grille 2 colonnes sous 360 px, en-tête compact et 5 entrées.
+  Effort : S · Zone rouge : Non.
+
+
+
+
+  R2     Mineur    Responsive · 1280 px
+  Problème. Sur ordinateur, l’appli reste sur une seule colonne de 820 px avec le bouton + flottant au milieu du contenu. C’est
+  acceptable pour une appli pensée pour le téléphone.
+  Recommandation. Plus tard : fiche en 2 colonnes (infos | carte + météo) au-delà de 1 024 px.
+  Effort : M · Zone rouge : Non.
+
+
+
+
+  R3     Mineur    Identité · Global / Terrain
+  Problème. Il n’existe ni thème clair ni thème « plein soleil » : le réglage clair du téléphone est ignoré. C’est cohérent avec l’identité sombre, mais
+  en plein soleil le mode Terrain rouge sur noir est peu lisible, alors que SUMMIT 14T proposait un thème « sun ».
+  Recommandation. Ajouter un thème « Plein soleil » (fort contraste, fond clair) dans le mode Sortie seulement.
+  Effort : M · Zone rouge : Non.
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                                        19 / 22
+6. Top 10 des améliorations à plus fort impact
+   1. Une seule source pour les heures de sécurité (C1). Un même départ limite, demi-tour et retour partout, et un mode Jour J qui refuse un départ trop
+      tardif. M · hors zone rouge.
+   2. Écran « Aujourd’hui » (N5, N6). Prochain objectif + feu + demi-tour, séance du jour, forme de la semaine, et deux gros boutons « Partir » et «
+      Noter/Importer ». Le doublon du Journal disparaît. M · renderAll touché à la marge.
+   3. Navigation à 5 entrées avec libellés lisibles (N1, A1). Accueil · Journal · Objectifs · Progrès · Plus, libellés de 11–12 px. M.
+   4. Liste Objectifs compacte (N4, C6). 13 cartes d’environ 140 px au lieu de 15 400 px, prochain objectif épinglé, feu lisible en tête. M.
+   5. Fiche sommet en onglets internes (N3). Aperçu · Itinéraire · Préparation · Infos, Jour J et feu dans l’Aperçu. L.
+   6. Un seul « Mode Sortie » (N2). Fusion du Jour J et de Terrain, avec cibles de 48 px et plus et un thème « plein soleil ». L · à cadrer (TERRAIN.paint,
+      historique, SW).
+   7. Une seule checklist de sac (C2, F5). Partagée entre la fiche, le Jour J et Équipement, présélectionnée sur le prochain objectif. M · locale, donc hors
+      zone rouge.
+   8. Saisie adaptée au type et préremplie (F1, C5). 4 à 6 champs selon le type, validation minimale, « Refaire » mis en avant. M.
+   9. Cibles tactiles de 44 px et plus partout (A2, A3). Surtout Terrain, Jour J et Équipement. S.
+ 10. Lot de corrections rapides. Tri du bilan de saison (C4), libellés « niveau » (C3), barré d’Équipement (F6), pluriels (C8), toasts fantômes (C9), boîtes
+     système (F2). S à M.
+
+ Les points 1, 9 et 10 se font sans toucher à la structure et rendent l’appli plus sûre tout de suite. Les points 2 à 8 forment la refonte.
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                                  20 / 22
+7. Refonte proposée : évaluation honnête
+ Piste                               Verdict                Ce que montre l’audit                                                           Proposition ajustée
+ Écran d’accueil « Aujourd’hui »     Confirmée              La carte « Ta prochaine étape » du Journal joue déjà ce rôle, mais elle est     Accueil sur un écran : prochain objectif (feu,
+                                                            suivie d’un rappel, de KPI, de l’activité quotidienne et d’une 2e carte         demi-tour unique, matériel manquant), séance
+                                                            prochaine ascension : la liste des séances n’arrive qu’à 2,4 écrans. Les        du jour, forme sur 7 jours, « Partir » et «
+                                                            éléments d’un accueil existent, il manque l’écran.                              Noter/Importer ». Le Journal redevient une
+                                                                                                                                            simple liste.
+ Navigation 4–5 entrées + « Plus »   Confirmée              6 onglets à 8,75 px, Données en accès principal, Terrain qui n’est pas un       Accueil · Journal · Objectifs · Progrès
+                                                            onglet (il masque la barre), Poids et Équipement cachés.                        (entraînement, poids, bilan) · Plus (Équipement,
+                                                                                                                                            Données, Réglages). Prépa se répartit entre
+                                                                                                                                            l’Accueil, Progrès et la fiche. Le bouton +
+                                                                                                                                            n’apparaît que sur Accueil et Journal.
+ Fiches sommet plus visuelles        Nuancée                Elles sont déjà visuelles (photo, tuiles de chiffres, badges). Le vrai          Plutôt « plus courtes et structurées » : en-tête
+                                                            problème est leur longueur (20 sections, 10,7 écrans), l’ordre et les           actuel + onglets internes, Aperçu orienté
+                                                            doublons avec Prépa.                                                            décision (feu, demi-tour, Partir).
+ Saisie de séance plus rapide        Confirmée, avec une    12 champs constants quel que soit le type, rien de prérempli. Mais la           Champs selon le type, préremplissage,
+                                     nuance                 plupart de tes 68 séances viennent de l’import Mi Fitness : le gain             validation minimale, et le bouton + qui propose
+                                                            principal est dans l’import et « Refaire », pas seulement dans le formulaire.   « Importer une capture » en premier.
+ Identité visuelle plus forte        Contredite en partie   L’identité est forte et le thème sombre existe déjà (j’avais tort de le         Harmoniser plutôt que refaire : jetons de
+                                                            proposer). Ce qui manque, c’est la cohérence : 25 tailles, 20 rayons, 94        design, icônes SVG homogènes, police de
+                                                            couleurs, 86 émojis, et trois styles (appli, jeu pixel, Terrain rouge).         l’appli dans le bandeau du jeu, thème « plein
+                                                                                                                                            soleil » pour le mode Sortie.
+
+Ce que la refonte ne doit pas toucher
+Elle peut se faire en restant dans un seul fichier, sans changer le format des données ni le gist (DATA_VERSION 4), sans toucher au stockage du jeton, à numify(), à la fusion
+du plan, aux critères p0/C ni à la CSP. Seuls deux points demandent ton accord explicite, parce qu’ils frôlent la zone rouge : ajouter un écran Accueil dans renderAll et un
+éventuel rendu paresseux des onglets (architecture renderAll), ainsi que la fusion Jour J + Terrain (TERRAIN.paint dans renderAll, historique, rechargement différé du SW).
+Synchroniser la checklist toucherait le format gist : je recommande de la laisser locale.
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                                                                   21 / 22
+8. Feuille de route en 3 lots
+
+  Lot 1 · Sûreté et corrections rapides (≈ 1 PR, effort S–M, hors zone rouge)
+       C1 : plan horaire unique (départ limite, demi-tour, retour) partout, mode Jour J « trop tard », proche prérempli.
+       C3, C4, C6, C7, C8, C9, C10 : libellés de niveau, tri du bilan, feux « Déconseillé · cause », dédoublonnage des fermetures, pluriels, toast fantôme, pesée.
+       C5 : validation minimale de la saisie. F3, F4, F5, F6 : ordre des boutons, champs fichier stylés, cases de checklist, fin du barré dans Équipement.
+       A1, A2, A3, A4 : libellés de nav à 11–12 px, cibles de 44 px (48 en Terrain), contraste rouge, titres. E1, E2, E4 : états vides et chiffres Terrain lisibles. D1, D2 : Données
+       et badge synchro.
+       Résultat attendu : la même appli, mais cohérente, lisible au pouce et sans contradiction de sécurité.
+
+
+  Lot 2 · Navigation et accueil (1–2 PR, effort M)
+       Écran « Aujourd’hui » et barre Accueil · Journal · Objectifs · Progrès · Plus, avec le bouton + contextuel (menu Séance / Import / Pesée).
+       Suppression des doublons (N5) : une seule carte prochaine ascension, conseils centralisés, Cible week-end unique.
+       Liste Objectifs compacte (N4) avec date fixée depuis l’accueil (N9), saisie adaptée au type (F1), dialogues maison et « Annuler » (F2), checklist unique et locale
+       (C2), liste de séances compacte (A7).
+       Zone rouge : ajout de l’écran Accueil dans renderAll, sans changer son architecture, à valider avant de lancer Cursor.
+
+
+  Lot 3 · Fiche et mode Sortie (2 PR, effort L)
+       Fiche sommet en onglets internes (Aperçu · Itinéraire · Préparation · Infos), sections repliables, nom du sommet dans l’en-tête (N3, N7).
+       « Mode Sortie » unique, fusion du Jour J et de Terrain (N2), thème « plein soleil » (R3), boutons de 48–56 px.
+       Harmonisation visuelle : jetons, icônes SVG, échelle typographique (A5, A6), et 2 colonnes au-delà de 1 024 px (R2).
+       En option : rendu paresseux des onglets (P1). Zone rouge (architecture renderAll), seulement si un besoin se fait sentir.
+
+
+  Comme d’habitude, chaque lot commencerait par des maquettes à valider, puis une PR Cursor séparée, avec tests dans les deux fuseaux, sauvegarde du gist avant écriture, et rien de
+  publié sans ton accord.
+
+
+Annexe : captures
+84 fichiers PNG dans /workspace/audit-interface/captures/ : écrans en 407 × 874 DPR 3 (01 à 86), pages entières (*_full.png), 320 px (90–94), 1 280 px (95–99), état vide
+(80–86), mode clair système (89, identique au sombre). Les coordonnées GPS simulées sont floutées sur 42 et 43, et aucun jeton n’apparaît.
+
+
+
+
+Audit interface · Suivi montagne v42.0 · 05/12/2026                                                                                                                            22 / 22
+
