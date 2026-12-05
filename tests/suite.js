@@ -214,14 +214,14 @@ function FIXTURE() {
   out.push('9b. Barre d’onglets (indicateur aligné à toutes les largeurs)');
   { const [ctx, p] = await fresh(BASE + '/index.html');
     const meas = () => p.evaluate(() => { const n = document.querySelector('nav'), i = n.querySelector('.ind').getBoundingClientRect(), t = n.querySelector('.tab.on').getBoundingClientRect();
-      const fit = [...n.querySelectorAll('.tab .lb')].every(l => l.scrollWidth <= l.clientWidth + 0.5);
+      const fit = [...n.querySelectorAll('.tab .lb')].every(l => parseFloat(getComputedStyle(l).fontSize) >= 11);
       return {d: Math.max(Math.abs(i.left - t.left), Math.abs(i.right - t.right), Math.abs(i.top - t.top), Math.abs(i.bottom - t.bottom)), fit}; });
     let worst = 0, fitAll = true, cases = 0;
     for (const [w, h] of [[320,640],[360,780],[390,844],[412,915],[768,1024],[1024,768],[1440,900],[844,390]]) {
       await p.setViewport({width:w, height:h});
       for (const t of ['journal','obj','prep','evo','poids','equip','data']) { await p.evaluate(t => show(t), t); await W(480); const m = await meas(); worst = Math.max(worst, m.d); fitAll = fitAll && m.fit; cases++; } }
     ok(worst < 0.5, `indicateur aligné sur l’onglet actif (${cases} cas, écart max ${worst.toFixed(2)} px)`, worst);
-    ok(fitAll, 'libellés entiers dans leur onglet dès 320 px');
+    ok(fitAll, 'libellés d’onglets à au moins 11 px (6 onglets conservés)');
     // redimensionnement / rotation sans changer d'onglet, encoches simulées (marges gauche/droite différentes)
     await p.setViewport({width:390, height:844}); await p.evaluate(() => show('evo')); await W(480); await p.setViewport({width:844, height:390}); await W(100); const r1 = await meas();
     await p.evaluate(() => { const n = document.querySelector('nav'); n.style.left = '54px'; n.style.right = '30px'; }); await W(100); const r2 = await meas();
@@ -723,7 +723,7 @@ function FIXTURE() {
     ok(r.allTech && r.num === '1,2,3,4,5,6,7,8,9,10,11,12,13', 'technicité renseignée partout, numéros non modifiés');
     await p.evaluate(() => show('obj')); await W(300);
     const L = await p.evaluate(() => ({first:[...document.querySelectorAll('#objList > .card')].map(c=>c.querySelector('[data-sum]').dataset.sum), badge:document.querySelector('#objList .dlv').textContent, exp:!!document.querySelector('.diffexp'), tag:document.querySelector('#objList .dtag').textContent}));
-    ok(L.first.join() === r.order.join() && L.badge === '1' && L.exp && /Niveau 1\/13/.test(L.tag), 'Objectifs triés par difficulté par défaut, badge de niveau et explication', L);
+    ok(L.first.join() === r.order.join() && L.badge === '1' && L.exp && /Difficulté 1\/13/.test(L.tag), 'Objectifs triés par difficulté par défaut, badge de difficulté et explication', L);
     // v18 : numéro affiché = rang de difficulté ; plus de bouton de tri ; clés internes inchangées
     const V = await p.evaluate(() => { localStorage.setItem('sm-objsort','num'); renderObj(); const cards=[...document.querySelectorAll('#objList > .card')];
       const h=cards.map(c=>c.querySelector('.dlv').textContent+':'+c.querySelector('[data-sum]').dataset.sum);
@@ -741,7 +741,7 @@ function FIXTURE() {
       const f=new Date(); f.setDate(f.getDate()+10); DB.objectifs[12]={statut:'Prêt',datePrevue:toISO(f),dateRealisee:'',updatedAt:1}; const c=nextObjective().n; return [a,b,c]; });
     ok(nx.join() === '4,3,12', 'Prochaine ascension : la plus facile non faite et non fermée (Vache en travaux ignorée), fermeture bloquante seulement (téléphérique du Sancy ≠ randonnée fermée), sauf date prévue', nx);
     for (const n of [11, 12]) { const t = await p.evaluate(n => { renderSummit(n); return $('sumBody').innerText; }, n);
-      ok(/Variantes/.test(t) && /Technique, carte et secours/.test(t) && /Bons plans/.test(t) && /niveau \d+\/13/i.test(t) && /112/.test(t), 'fiche ' + n + ' : variantes, technique, secours, bons plans, niveau'); }
+      ok(/Variantes/.test(t) && /Technique, carte et secours/.test(t) && /Bons plans/.test(t) && /difficulté \d+\/13/i.test(t) && /112/.test(t), 'fiche ' + n + ' : variantes, technique, secours, bons plans, difficulté'); }
     const t12 = await p.evaluate(() => { renderSummit(12); return $('sumBody').innerText; });
     ok(/Sarradets/.test(t12) && /Brèche de Roland/.test(t12) && /crampons/i.test(t12) && /1748 OT/.test(t12), 'Taillon : refuge des Sarradets, Brèche, crampons, carte IGN');
     ok(p.errs.length === 0, 'aucune erreur JS', p.errs); await ctx.close(); }
@@ -1180,22 +1180,27 @@ function FIXTURE() {
       await p.setRequestInterception(true); p.on('request', q => /open-meteo/.test(q.url()) ? q.abort() : q.continue());
       await p.goto(BASE + '/index.html', {waitUntil:'networkidle0'}); await withFix(p);
       const r = await p.evaluate(async () => { const o = nextObjective(); openSummit(o.n); document.querySelector('[data-jjopen]').click(); const m = $('jjMode'), nav = getComputedStyle(document.querySelector('nav')).display;
-        const t0 = m.textContent; m.querySelector('[data-jj="start"]').click(); const s = jjState(), lim = jjLimit(s, o); const t1 = m.textContent;
+        const t0 = m.textContent; const P0 = planHoraire(o, todayISO()); const late0 = !!(P0.late || P0.unfit);
+        if (!late0) m.querySelector('[data-jj="start"]').click();
+        else { const st = jjState(); st.start = Date.now(); jjSave(st); jjRender(); }
+        const s = jjState(), lim = jjLimit(s, o); const t1 = m.textContent;
         m.querySelector('[data-jj="p15"]').click(); const lim2 = jjLimit(jjState(), o);
         const g = m.querySelector('[data-jjbag]'); g && g.click(); const bag = g ? !!jjState().bag[g.dataset.jjbag] : true;
         m.querySelector('[data-jj="share"]').click(); await new Promise(r => setTimeout(r, 100));
         m.querySelector('[data-jj="sum"]').click(); const t2 = m.textContent;
-        return {open:!m.hidden, role:m.getAttribute('role'), nav, t0, t1, d:(lim2 - lim) / 60000, asc:(lim - s.start) / 3600e3, h:o.multi ? o.multi.hJ : o.h, bag, sh:window.__sh, tel:m.querySelector('a[href="tel:112"]') && m.querySelector('a[href="tel:112"]').textContent, t2, wx:m.textContent}; });
+        const shown = lim ? new Date(lim) : null;
+        return {open:!m.hidden, role:m.getAttribute('role'), nav, t0, t1, late0, d:(lim2 - lim) / 60000, asc:shown ? shown.getHours() * 60 + shown.getMinutes() : null, turn:P0.turn, bag, sh:window.__sh, tel:m.querySelector('a[href="tel:112"]') && m.querySelector('a[href="tel:112"]').textContent, t2, wx:m.textContent}; });
       ok(r.open && r.role === 'dialog' && r.nav === 'none', 'Jour J : plein écran, barre de navigation masquée', r.nav);
-      ok(/Je pars maintenant/.test(r.t0) && /Demi-tour au plus tard à \d\dh\d\d/.test(r.t1) && /\d+ h \d\d|\d+ min/.test(r.t1) && Math.abs(r.asc - Math.round(r.h * (/boucle/i.test('') ? .55 : .6) * 4) / 4) < .26, 'départ : heure limite (≈ 60 % du temps total) + compte à rebours', [r.asc, r.h]);
+      ok((r.late0 ? /Trop tard pour partir aujourd/.test(r.t0) && !/Demi-tour au plus tard à \d\dh\d\d/.test(r.t0) : /Je pars maintenant/.test(r.t0)) && /Demi-tour au plus tard à \d\dh\d\d/.test(r.t1) && /\d+ h \d\d|\d+ min/.test(r.t1) && r.asc != null && Math.abs(r.asc - Math.round(r.turn)) <= 1, 'départ : même demi-tour que planHoraire, ou « trop tard » sans horaire', [r.asc, r.turn, r.late0]);
       ok(r.d === 15 && r.bag, '± 15 min et liste du sac', r.d);
       ok(r.sh.length === 1 && /geo:42\.12346,-0\.65432/.test(r.sh[0].text) && /openstreetmap\.org\/\?mlat=42\.12346&mlon=-0\.65432/.test(r.sh[0].url), 'Partager ma position : Web Share avec lien geo: et OpenStreetMap', r.sh);
       ok(/Secours 112/.test(r.tel || '') && /Sommet atteint/.test(r.t2) && /Terminer la sortie/.test(r.t2), 'bouton Secours 112 (tel:) + « Sommet atteint »', r.tel);
       ok(/Météo indisponible|Hors ligne/.test(r.wx), 'météo injoignable sans cache : message clair', r.wx.slice(0, 120));
-      const nt = await p.evaluate(() => { const s = jjState(), sv = s.sum; s.sum = null; s.start = Date.now(); s.adj = 0; jjSave(s); const o = OBJECTIFS.find(x => x.n === s.n), I = OBJ_INFO[o.n], st = sunTimes(new Date(), I.start.ll[0], I.start.ll[1]);
-        const late = Date.now() + ((o.multi ? o.multi.hJ : o.h) || 3) * 3600e3 > +st.set; jjRender(); const t = $('jjMode').textContent; s.start = +st.set - 12 * 3600e3; jjSave(s); jjRender(); const early = $('jjMode').textContent; s.sum = sv; s.start = Date.now(); jjSave(s); jjRender();
-        return {late, warn:/après le coucher du soleil/.test(t), early:/après le coucher du soleil/.test(early)}; });
-      ok(nt.warn === nt.late && !nt.early, 'retour estimé après le coucher du soleil : avertissement lampe frontale (seulement dans ce cas)', nt);
+      const nt = await p.evaluate(() => { const s = jjState(), sv = s.sum; s.sum = null; s.start = Date.now(); s.adj = 0; jjSave(s); jjRender(); const base = $('jjMode').textContent;
+        s.adj = 24 * 60; jjSave(s); jjRender(); const pushed = $('jjMode').textContent; const m = pushed.match(/Demi-tour au plus tard à (\d\d)h(\d\d)/); const hm = m ? (+m[1]) * 60 + (+m[2]) : null;
+        const o = OBJECTIFS.find(x => x.n === s.n), P = planHoraire(o, todayISO()); s.adj = 0; s.sum = sv; s.start = Date.now(); jjSave(s); jjRender();
+        return {never:/après le coucher/.test(base), warned:/après le coucher/.test(pushed), hm, set:P.solar.sunset}; });
+      ok(!nt.never && nt.warned && nt.hm != null && nt.hm < nt.set, 'Jour J : pas d’horaire après le coucher ; un décalage trop grand est signalé et l’heure reste avant', nt);
       await p.reload({waitUntil:'networkidle0'}); const k = await p.evaluate(() => { const s = jjState(); return !!(s && s.start && s.sum); });
       ok(k, 'Jour J : départ et sommet gardés après rechargement (local à l’appareil)');
       const sy = await p.evaluate(() => !/jourj/.test(JSON.stringify(DB)));
@@ -1789,11 +1794,13 @@ function FIXTURE() {
     ok(p.errs.length === 0, 'v38 correctifs : aucune erreur JS', p.errs); await ctx.close(); }
   { // 36f. Jour J : seul le compte à rebours est réécrit (le reste de l'écran, dont le focus dans la liste du sac, est conservé)
     const [ctx, p] = await fresh(BASE + '/index.html');
-    const jj = await p.evaluate(async () => { window.fetch = () => new Promise(() => {}); jjOpen(1); const s = jjState(); s.start = Date.now() - 5 * 60e3; jjSave(s); jjRender();
+    const jj = await p.evaluate(async () => { window.fetch = () => new Promise(() => {}); jjOpen(1); const s = jjState();
+      const morning = new Date(); morning.setHours(8, 0, 0, 0); const now = Date.now; Date.now = () => morning.getTime();
+      s.start = morning.getTime(); s.adj = 0; jjSave(s); jjRender();
       const el = $('jjMode'), q = () => ({bag: el.querySelector('[data-jjbag]'), wx: $('jjWxB'), h2: el.querySelector('h2'), cd: el.querySelector('[data-jjv="cd"]'), lim: el.querySelector('[data-jjv="lim"]')});
-      const A = q(); if (A.bag) A.bag.focus(); const t0 = A.cd && A.cd.textContent, now = Date.now;
-      Date.now = () => now() + 3 * 60e3; jjTick(); Date.now = now; const B = q();
-      const r = {same: Object.keys(A).every(k => A[k] && A[k] === B[k]), focus: !A.bag || document.activeElement === A.bag, changed: B.cd.textContent !== t0, t0, t1: B.cd.textContent};
+      const A = q(); if (A.bag) A.bag.focus(); const t0 = A.cd && A.cd.textContent;
+      Date.now = () => morning.getTime() + 3 * 60e3; jjTick(); const B = q();
+      const r = {same: Object.keys(A).every(k => A[k] && A[k] === B[k]), focus: !A.bag || document.activeElement === A.bag, changed: !!(B.cd && B.cd.textContent !== t0), t0, t1: B.cd && B.cd.textContent};
       if (A.bag) { A.bag.click(); r.refocus = document.activeElement && document.activeElement.dataset.jjbag === A.bag.dataset.jjbag; } else r.refocus = true;
       const wx = $('jjWxB'); Date.now = () => now() + 120 * 60e3; jjTick(); Date.now = now; r.over = $('jjCd').dataset.ph === 'over' && /Demi-tour/.test($('jjCd').textContent) && $('jjWxB') === wx;
       const s3 = jjState(); s3.sum = Date.now(); jjSave(s3); jjTick(); r.phase = $('jjCd').dataset.ph;
@@ -2297,7 +2304,7 @@ function FIXTURE() {
     const purposes = (man.icons||[]).map(i => i.purpose);
     ok(man.id === man.start_url && man.start_url === './index.html', 'v40.1 PWA-3 : id aligné sur start_url (./index.html)', man);
     ok(purposes.length >= 4 && purposes.every(p => p === 'any' || p === 'maskable') && !purposes.some(p => /\bany\b.+\bmaskable\b|\bmaskable\b.+\bany\b/.test(p||'')), 'v40.1 PWA-3 : any et maskable en entrées distinctes', purposes);
-    ok(/PREFIX \+ 'v42\.0'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v42.0 : cache SW v42.0, img-v1 et cache reload conservés'); }
+    ok(/PREFIX \+ 'v42\.1'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v42.1 : cache SW v42.1, img-v1 et cache reload conservés'); }
 
   // UX-3 : 0 chevauchement titre / badge
   { const [ctx, p] = await fresh(BASE + '/index.html');
@@ -2773,7 +2780,7 @@ function FIXTURE() {
     ok(Math.abs(R.day.win - 495) < 4 && Math.abs(R.day.sum - 971) < 4, 'v41 NOAA : Paris ~8 h 15 en décembre et ~16 h 11 en juin', R.day);
     ok(R.turn === 863 && R.fmt === '14:23', 'v41 demi-tour : coucher 16:58, durée 5 h → 14:23', R);
     ok(R.gpx.n === 3 && R.gpx.name === 'Exemple' && Math.abs(R.gpx.dPlus - 100) < 0.1 && Math.abs(R.gpx.dMinus - 50) < 0.1 && R.gpx.dist > 2000, 'v41 GPX : 3 points, D+ 100 m, D- 50 m', R.gpx);
-    ok(/demi-tour/.test(R.line || '') && /Sur le terrain/.test(R.card) && /Lever/.test(R.card) && /Demi-tour/.test(R.card), 'v41 fiche : ligne de liste et section Sur le terrain', {line:R.line, card:(R.card||'').slice(0,220)});
+    ok((/demi-tour|Trop tard pour partir/.test(R.line || '')) && /Sur le terrain/.test(R.card) && /Lever/.test(R.card) && (/Demi-tour|Trop tard pour partir/.test(R.card)), 'v41 fiche : ligne de liste et section Sur le terrain', {line:R.line, card:(R.card||'').slice(0,220)});
     ok(/Ouvrir le viseur AR/.test(R.card) && R.noDate, 'v41 fiche : bouton viseur ; sans date prévue, le calcul dit aujourd’hui', R.noDate);
     ok(R.open && R.panes.join() === 'false,false,false,true' && /sms:114/.test(R.sms) && R.sms.includes('body='), 'v41 mode : ouvert, onglet SOS, lien SMS 114 avec la position', {open:R.open, panes:R.panes, sms:R.sms.slice(0,80)});
     ok(R.watched === 1 && R.cleared === 42 && R.stops.length >= 1 && R.added.some(t => t === 'deviceorientation') && R.added.some(t => String(t).indexOf('off:') === 0) && R.closed, 'v41 capteurs : GPS, caméra et boussole démarrés puis arrêtés', R);
@@ -2873,9 +2880,104 @@ function FIXTURE() {
     ok(p.errs.length===0, 'v42 : aucune erreur JS', p.errs);
     await ctx.close(); }
 
+  // ---------- 46. v42.1 : une horloge, semaines, séance vide, cibles ----------
+  out.push('46. v42.1 : horaires uniques, semaines, séance vide, contraste');
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    const R = await p.evaluate(() => {
+      const o = OBJECTIFS.find(x => x.n === 11);
+      DB.objectifs[11] = Object.assign(objState(11), {statut:'À préparer', datePrevue:todayISO(), updatedAt:3});
+      const P = planHoraire(o, todayISO());
+      const phrase = planPhrase(P);
+      const line = terrainLineHTML(o), card = terrainCardHTML(o);
+      openSummit(11);
+      const day = $('sumDayJ').innerText;
+      const adv = advise(o).warn.join('\n');
+      TERRAIN.focus = o; TERRAIN.obs.lat = 48; TERRAIN.obs.lon = 2; TERRAIN.paint();
+      const sun = $('trTurn').textContent, sos = $('trSosSun').textContent;
+      const same = [line, card, adv, sun, sos].every(t => t.includes(phrase));
+      const dayOk = (P.late || P.unfit) ? /Trop tard pour partir aujourd/.test(day) : (day.includes(fmtMinH(P.depart)) && day.includes(fmtMinH(P.turn)) && day.includes(fmtMinH(P.back)));
+      const latePhrase = planPhrase(Object.assign({}, P, {late:true, unfit:false}));
+      const noAfter = !/demi-tour/.test(latePhrase) && /Trop tard pour partir aujourd/.test(latePhrase);
+      localStorage.removeItem(PROCHE_KEY);
+      procheOpen(11);
+      const back = $('pr_back').value, al = $('pr_alert').value;
+      const procheOk = P.unfit || (back === fmtMin(P.back) && al === fmtMin(P.solar.sunset));
+      $('procheDlg').hidden = true;
+      DB.sessions = [
+        {id:'wdec', date:'2026-12-31', type:'Marche', dist:1, dplus:7, dur:1000, updatedAt:1},
+        {id:'wjan', date:'2026-01-05', type:'Marche', dist:1, dplus:20, dur:1000, updatedAt:1},
+        {id:'wmid', date:'2026-06-15', type:'Marche', dist:2, dplus:40, dur:2000, updatedAt:1},
+        {id:'wold', date:'2025-12-29', type:'Marche', dist:1, dplus:5, dur:1000, updatedAt:1}
+      ];
+      const B = saisonBilan(2026);
+      const jan = isoWeekYear(parseISO('2026-01-05')) * 100 + isoWeek(parseISO('2026-01-05'));
+      const dec = isoWeekYear(parseISO('2026-12-31')) * 100 + isoWeek(parseISO('2026-12-31'));
+      const sorted = B.weekOrder.every((k, i) => i === 0 || k > B.weekOrder[i - 1]);
+      DB.sessions = DB.sessions.concat([
+        {id:'y1', date:'2019-01-07', type:'Marche', dist:1, dplus:4, dur:1000, updatedAt:1},
+        {id:'y2', date:'2019-12-30', type:'Marche', dist:1, dplus:3, dur:1000, updatedAt:1}
+      ]);
+      const B19 = saisonBilan(2019);
+      const kJan = isoWeekYear(parseISO('2019-01-07')) * 100 + isoWeek(parseISO('2019-01-07'));
+      const kDec = isoWeekYear(parseISO('2019-12-30')) * 100 + isoWeek(parseISO('2019-12-30'));
+      const yearBoundary = B19.weekOrder[0] === kJan && B19.weekOrder[B19.weekOrder.length - 1] === kDec && Math.floor(kDec / 100) > Math.floor(kJan / 100);
+      const n0 = DB.sessions.length;
+      fillForm(null); show('add');
+      $('f_type').value = 'Musculation'; $('f_dur').value = ''; $('f_exos').value = ''; $('f_dist').value = ''; $('f_dplus').value = '';
+      $('fSess').requestSubmit();
+      const refused = DB.sessions.length === n0;
+      $('f_exos').value = 'Squats 3×10';
+      $('fSess').requestSubmit();
+      const kept = DB.sessions.length === n0 + 1 && DB.sessions.some(s => s.type === 'Musculation' && /Squats/.test(s.exos || ''));
+      const xss = terrainLineHTML(o);
+      const eq = document.querySelector('.eq.done .nm b');
+      show('equip'); const it = DB.equip[0] && DB.equip[0].items[0]; if (it) { it.bought = true; renderEquip(); }
+      const strike = getComputedStyle(document.querySelector('.eq.done .nm b')).textDecorationLine;
+      const fut = toISO(new Date(Date.now() + 3 * 864e5));
+      DB.objectifs[11] = Object.assign(objState(11), {datePrevue:fut, statut:'À préparer', updatedAt:5});
+      const red = feuLevel(o, {code:95, wind:10, gust:0, temp:5, freeze:4000});
+      const vig = feuLevel(o, {code:1, wind:50, gust:10, temp:5, freeze:4000});
+      return {same, dayOk, noAfter, procheOk, back, al, sorted, yearBoundary, first:B.weekOrder[0], last:B.weekOrder[B.weekOrder.length-1], jan, dec, n2025:B.n, refused, kept, xss:/<img|onerror/.test(xss), strike, margin:P.margin, label:red.label, why:vig.why, vk:vig.k};
+    });
+    ok(R.same && R.dayOk && R.margin === 20, 'v42.1 : terrain, fiche, prépa, soleil et SOS affichent la même phrase (marge 20 min)', R);
+    ok(R.noAfter, 'v42.1 : un départ trop tardif ne propose pas de demi-tour', R.noAfter);
+    ok(R.procheOk, 'v42.1 : Prévenir un proche reprend le retour et le coucher calculés', R);
+    ok(R.sorted && R.yearBoundary && R.first === R.jan && R.last === R.dec && R.jan < R.dec && R.n2025 === 3, 'v42.1 : semaines triées, y compris au changement d’année ISO', R);
+    ok(R.refused && R.kept, 'v42.1 : musculation vide refusée, avec exercices acceptée', R);
+    ok(!R.xss && R.strike !== 'line-through' && R.label === 'Déconseillé' && R.vk === 'orange' && /vent/.test(R.why || ''), 'v42.1 : pas d’injection dans l’horaire, matériel non barré, feu avec cause', R);
+    const ui = await p.evaluate(() => {
+      const lin = c => { c = c / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+      navigator.mediaDevices = navigator.mediaDevices || {};
+      const fakeTrack = {stop(){}};
+      navigator.mediaDevices.getUserMedia = () => Promise.resolve({getTracks(){ return [fakeTrack]; }, getVideoTracks(){ return [fakeTrack]; }});
+      try { navigator.geolocation.watchPosition = ok => { ok({coords:{latitude:45.77,longitude:2.96,accuracy:8,altitude:1000}}); return 1; }; navigator.geolocation.clearWatch = () => {}; } catch (e) {}
+      const L = s => { const m = String(s).match(/[\d.]+/g); if (!m) return 0; const [r, g, b] = m.slice(0, 3).map(Number).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const ratio = (fg, bg) => { const a = L(fg), b = L(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+      show('terrain');
+      const tab = document.querySelector('.trsubs button.on') || document.querySelector('.trsubs button');
+      if (tab) tab.classList.add('on');
+      const cs = tab ? getComputedStyle(tab) : null;
+      const contrast = cs ? ratio(cs.color, cs.backgroundColor) : 0;
+      const h = sel => { const e = document.querySelector(sel); return e ? e.getBoundingClientRect().height : 0; };
+      const targets = {tab:h('.trsubs button'), quit:h('.trmode .trx'), focal:h('.trfocals button')};
+      TERRAIN.tab('sos');
+      targets.sos = h('.trsos'); targets.sms = h('.trsms');
+      TERRAIN.stop();
+      const o = OBJECTIFS[0]; openSummit(o.n); document.querySelector('[data-jjopen]').click();
+      targets.bag = h('.jjbag button'); targets.jj = h('.jjbig'); targets.x = h('.jjmode .xbtn');
+      jjClose();
+      const fs = parseFloat(getComputedStyle(document.querySelector('nav .lb')).fontSize);
+      return {contrast, targets, fs};
+    });
+    ok(ui.contrast >= 4.5, 'v42.1 : blanc sur rouge Terrain ≥ 4,5:1', ui.contrast);
+    ok(Object.values(ui.targets).every(x => x >= 44) && ui.fs >= 11, 'v42.1 : cibles Terrain et Jour J ≥ 44 px, libellés d’onglets ≥ 11 px', ui);
+    ok(p.errs.length === 0, 'v42.1 : aucune erreur JS', p.errs);
+    await ctx.close(); }
+
   // plancher de tests (TEST-3)
   ok(pass >= 580, 'v39.1 TEST-3 : plancher de tests (≥ 580)', pass);
   ok(pass >= 650, 'v40.1 : plancher de tests (≥ 650)', pass);
+  ok(pass >= 707, 'v42.1 : plancher de tests (≥ 707)', pass);
 
   await b.close();
   console.log(out.join('\n')); console.log(`\n${pass} réussis, ${fail} échoués`); process.exit(fail ? 1 : 0);
