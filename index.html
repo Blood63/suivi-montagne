@@ -41,10 +41,10 @@ header .brand{position:relative;display:flex;align-items:center;gap:12px}
 header .logo{width:40px;height:40px;flex:none;border-radius:13px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
 header h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.2px}
 header small{color:var(--mut);font-size:12.5px}
-main{padding:16px 14px calc(176px + env(safe-area-inset-bottom));max-width:820px;margin:0 auto}
+main{padding:16px 14px calc(220px + env(safe-area-inset-bottom));max-width:820px;margin:0 auto}
 nav{--n:6;--g:2px;--pad:6px;position:fixed;left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;display:flex;gap:var(--g);padding:var(--pad);border-radius:24px;
   background:rgba(14,30,27,.82);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.45);max-width:720px;margin:0 auto}
-nav button{flex:1;min-width:0;background:none;border:0;color:var(--mut);padding:7px 1px 6px;font:500 clamp(8.5px,2.15vw,12px)/1.1 var(--font);letter-spacing:-.04em;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:18px;transition:color .2s,background .25s,transform .15s}
+nav button{flex:1;min-width:0;min-height:44px;background:none;border:0;color:var(--mut);padding:7px 1px 6px;font:500 clamp(11px,2.6vw,12px)/1.15 var(--font);letter-spacing:-.03em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:18px;transition:color .2s,background .25s,transform .15s}
 nav button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--snow);background:linear-gradient(180deg,rgba(124,200,234,.22),rgba(124,200,234,.08))}
 nav button.on svg{stroke:var(--glacier)}
@@ -132,7 +132,7 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 .skip:focus{transform:none}
 .eq:first-of-type{border-top:0}
 .eq input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--pine3);padding:0}
-.eq .nm{flex:1;min-width:0}.eq.done .nm b{text-decoration:line-through;color:var(--mut)}
+.eq .nm{flex:1;min-width:0}.eq.done .nm b{text-decoration:none;color:var(--snow)}.eq.done .nm b::after{content:' ✓ possédé';font-weight:650;color:#86efac;font-size:12px}
 .eq .pr{white-space:nowrap;font-size:13px;color:var(--mut)}
 .iconbtn{background:none;border:0;color:var(--mut);font-size:16px;padding:4px;border-radius:10px}
 .toast{pointer-events:none;max-width:92vw;text-align:center;position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(16,40,36,.95);backdrop-filter:blur(10px);border:1px solid rgba(124,200,234,.45);color:var(--txt);padding:10px 16px;border-radius:14px;z-index:9;display:none;box-shadow:0 10px 30px rgba(0,0,0,.4)}
@@ -168,7 +168,7 @@ header h1.swap{animation:ttl .35s cubic-bezier(.2,.8,.2,1)}
 body.syncing .offpill{opacity:0}
 /* v28 : indicateur de synchro toujours visible + panneau de détails */
 body.has-sb .syncpill{visibility:hidden}
-.sbadge{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 16px);display:flex;align-items:center;gap:6px;font:600 12px/1 var(--font);color:var(--snow);background:rgba(8,18,16,.55);border:1px solid rgba(255,255,255,.22);padding:6px 10px;border-radius:999px;cursor:pointer;z-index:2;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbadge{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 10px);display:flex;align-items:center;gap:6px;min-height:44px;min-width:44px;font:600 12px/1 var(--font);color:var(--snow);background:rgba(8,18,16,.55);border:1px solid rgba(255,255,255,.22);padding:8px 12px;border-radius:999px;cursor:pointer;z-index:2;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sbadge .sdot{width:9px;height:9px;border-radius:50%;flex:none;background:#8b9a97}
 .sbadge[data-s="ok"] .sdot{background:#34d399}.sbadge[data-s="pending"] .sdot{background:#fbbf24}.sbadge[data-s="syncing"] .sdot{background:#7cc8ea;animation:sbp 1s infinite alternate}
 .sbadge[data-s="offline"] .sdot{background:#fb923c}.sbadge[data-s="error"] .sdot{background:#f87171}.sbadge[data-s="error"]{border-color:rgba(248,113,113,.7)}.sbadge[data-s="none"] .sdot{background:transparent;border:1.5px solid #8b9a97}
@@ -269,9 +269,9 @@ nav .tab:active svg{transform:scale(.86)}
 .eyebrow2{color:var(--sun);font-size:11.5px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase}
 .ring.big{width:124px;height:124px}.ring.big svg{width:124px;height:124px}.ring.big circle{stroke-width:11}.ring.big .lbl{font-size:30px}.ring.big .lbl small{font-size:14px}
 .tip{margin-top:12px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:13.5px}
-body.pg-equip nav .fab,body.pg-data nav .fab{transform:translate3d(0,24px,0) scale(.7);opacity:0;pointer-events:none}
+body.pg-equip nav .fab,body.pg-data nav .fab,body.pg-obj nav .fab,body.pg-prep nav .fab,body.pg-evo nav .fab,body.pg-terrain nav .fab{transform:translate3d(0,24px,0) scale(.7);opacity:0;pointer-events:none}
 input[type=file]{padding:8px}
-input[type=file]::file-selector-button{font:600 14px var(--font);color:var(--snow);background:rgba(124,200,234,.14);border:1px solid rgba(124,200,234,.35);border-radius:10px;padding:8px 12px;margin-right:10px}
+input[type=file]::file-selector-button{font:600 14px var(--font);color:var(--snow);background:rgba(124,200,234,.14);border:1px solid rgba(124,200,234,.35);border-radius:10px;padding:10px 14px;min-height:44px;margin-right:10px;cursor:pointer}
 /* ===== v5 : import Mi Fitness, conseils, fiches sommet, poids ===== */
 .adv h4,.h4{margin:14px 0 6px;font-size:14px;font-weight:650;color:var(--snow)}
 .adv-sec{margin-top:12px}
@@ -482,10 +482,10 @@ body.pg-obj header:not(.scrolled) small{color:#dfe9e6}
 .trmode{position:fixed;inset:0;z-index:80;background:#050000;color:#ffd0d0;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));font-family:var(--font)}
 .trmode .trtop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .trmode h2{margin:0;color:#ff3b3b;font-size:16px;letter-spacing:.04em}
-.trmode .trx{background:transparent;border:1px solid rgba(255,59,59,.45);color:#ff8a8a;border-radius:999px;padding:6px 12px;font:600 13px var(--font)}
+.trmode .trx{background:transparent;border:1px solid rgba(255,59,59,.45);color:#ff8a8a;border-radius:999px;padding:10px 14px;min-height:44px;min-width:44px;font:600 13px var(--font)}
 .trsubs{display:flex;gap:6px;margin-bottom:10px}
-.trsubs button{flex:1;background:#1a0505;color:#ffb4b4;border:1px solid #3a1010;border-radius:999px;padding:8px 4px;font:700 13px var(--font)}
-.trsubs button.on{background:#ff2a2a;color:#fff;border-color:#ff2a2a}
+.trsubs button{flex:1;background:#1a0505;color:#ffb4b4;border:1px solid #3a1010;border-radius:999px;padding:10px 4px;min-height:44px;font:700 13px var(--font)}
+.trsubs button.on{background:#7f1d1d;color:#fff;border-color:#7f1d1d}
 .trpane{display:none;flex:1;min-height:0;overflow:auto}
 .trpane.on{display:flex;flex-direction:column;gap:10px}
 .trstage{position:relative;flex:1;min-height:280px;border:1px solid #5a1818;border-radius:18px;overflow:hidden;background:#140000}
@@ -493,14 +493,15 @@ body.pg-obj header:not(.scrolled) small{color:#dfe9e6}
 .trstage video{object-fit:cover;display:none}
 .trhud{position:absolute;left:10px;right:10px;bottom:10px;z-index:2;text-align:center;color:#ffb4b4;font:600 13px/1.35 ui-monospace,monospace;text-shadow:0 1px 2px #000}
 .trfocals{position:absolute;left:0;right:0;bottom:36px;z-index:2;display:flex;justify-content:center;gap:8px}
-.trfocals button{background:#2a0a0a;color:#ffb4b4;border:1px solid #5a1818;border-radius:999px;padding:6px 12px;font:700 12px var(--font)}
-.trfocals button.on{background:#ff2a2a;color:#fff;border-color:#ff2a2a}
+.trfocals button{background:#2a0a0a;color:#ffb4b4;border:1px solid #5a1818;border-radius:999px;padding:10px 14px;min-height:44px;font:700 13px var(--font)}
+.trfocals button.on{background:#7f1d1d;color:#fff;border-color:#7f1d1d}
 .trcard{border:1px solid #5a1818;border-radius:16px;padding:12px 14px;background:#120404}
 .trcard h3{margin:0 0 8px;color:#ff8a8a;font-size:14px}
-.trpos{font:700 20px/1.2 ui-monospace,monospace;color:#ff4d4d}
-.trsos{display:block;width:100%;text-align:center;background:#e10600;color:#fff;border:0;border-radius:16px;padding:16px;font:800 18px var(--font);text-decoration:none}
-.trsms{display:block;width:100%;text-align:center;background:#2a0a0a;color:#ffb4b4;border:1px solid #5a1818;border-radius:14px;padding:12px;font:700 14px var(--font);text-decoration:none;margin-top:8px}
-.trstrobe{width:100%;margin-top:8px;background:#1a0505;color:#ffb4b4;border:1px solid #5a1818;border-radius:14px;padding:12px;font:700 14px var(--font)}
+.trpos{font:700 26px/1.2 ui-monospace,monospace;color:#ffb4b4}
+#trRise,#trSet,#trDusk,#trLen{font-size:28px;font-variant-numeric:tabular-nums}
+.trsos{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;text-align:center;background:#7f1d1d;color:#fff;border:0;border-radius:16px;padding:16px;font:800 18px var(--font);text-decoration:none}
+.trsms{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;text-align:center;background:#2a0a0a;color:#ffb4b4;border:1px solid #5a1818;border-radius:14px;padding:12px;font:700 14px var(--font);text-decoration:none;margin-top:8px}
+.trstrobe{width:100%;min-height:48px;margin-top:8px;background:#1a0505;color:#ffb4b4;border:1px solid #5a1818;border-radius:14px;padding:12px;font:700 14px var(--font)}
 #trStrobe{position:fixed;inset:0;z-index:90;background:#000;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
 #trStrobe.open{display:flex}
 #trStrobe.lit{background:#fff;color:#000}
@@ -521,8 +522,12 @@ body.terrain-on nav,body.terrain-on .fab{display:none!important}
 .jjcd{font:800 52px/1.1 system-ui;text-align:center;margin:10px 0 2px;font-variant-numeric:tabular-nums;color:#4ade80}.jjcd.warn{color:#fb923c}.jjcd.over{color:#f87171;font-size:40px}.jjcd.ok{color:#4ade80}
 .jjpill{font-size:12px;color:#4ade80;white-space:nowrap;margin:4px 8px 0 auto}.jjadj{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.jjadj .btn{min-height:44px}
 .jjwx{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:11px;opacity:.95}.jjwx div{background:rgba(255,255,255,.05);border-radius:10px;padding:8px 2px;min-width:0;overflow-wrap:anywhere}.jjwx b{display:block;font-size:19px}
-.jjbag{display:flex;flex-wrap:wrap;gap:6px}.jjbag button{min-height:40px;border-radius:20px;border:1px solid rgba(255,255,255,.2);background:none;color:inherit;font:inherit;font-size:13px;padding:6px 12px;max-width:100%}.jjbag button.ok{background:rgba(74,222,128,.15);border-color:#4ade80}
-.jj112{background:#b91c1c!important;color:#fff!important;border-color:#b91c1c!important}
+.jjbag{display:flex;flex-wrap:wrap;gap:6px}.jjbag button{min-height:44px;border-radius:20px;border:1px solid rgba(255,255,255,.2);background:none;color:inherit;font:inherit;font-size:13px;padding:8px 12px;max-width:100%}.jjbag button.ok{background:rgba(74,222,128,.15);border-color:#4ade80}
+.jjmode .xbtn{width:44px;height:44px}
+.jj112{background:#7f1d1d!important;color:#fff!important;border-color:#7f1d1d!important}
+#sacBox .refck{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 0}
+#sacBox .refck input{width:28px;height:28px;flex:none}
+#sacBox .refck .sacmiss{margin-left:6px}
 .lvb{position:absolute;z-index:3;pointer-events:none;image-rendering:pixelated}
 .lvglow{width:40px;height:40px;margin:-20px 0 0 -20px;box-shadow:0 0 0 4px #ffe14d,0 0 0 8px #1a1420,0 0 0 12px rgba(255,225,77,.5)}
 .lvdust{width:4px;height:4px;background:#e8dcc0;box-shadow:-8px 4px 0 #e8dcc0,-16px 0 0 #cbbf9f,-22px 6px 0 #cbbf9f}
@@ -622,8 +627,8 @@ header .brand>div{min-width:0;overflow:hidden}
         <div class="full auto" id="f_auto">Vitesse : – · Vitesse ascensionnelle : –</div>
       </div>
       <div class="row sheet-actions">
-        <button class="btn" type="submit" id="btnSave">Enregistrer</button>
         <button class="btn sec" type="button" id="btnCancel">Annuler</button>
+        <button class="btn" type="submit" id="btnSave">Enregistrer</button>
       </div>
       <p class="small mut" style="margin:8px 0 0">Décimales avec virgule ou point. Vitesse = distance / durée ; vitesse ascensionnelle = D+ / durée (m/h). Tapis : D+ calculé automatiquement = distance × inclinaison (modifiable).</p>
     </form>
@@ -707,11 +712,15 @@ header .brand>div{min-width:0;overflow:hidden}
     <p class="small mut">Les données restent sur ce téléphone (stockage local du navigateur). Exporte régulièrement un fichier JSON pour ne rien perdre.</p>
     <div class="row">
       <button class="btn" id="btnExpJson">Exporter JSON</button>
-      <button class="btn sec" id="btnExpCsv">Exporter CSV (séances)</button>
-      <button class="btn sec" id="btnExpCsvM">Exporter CSV (mois)</button>
-      <button class="btn sec" id="btnExpCsvW">Exporter CSV (pesées)</button>
-      <button class="btn sec" id="btnExpCsvD">Exporter CSV (activité quotidienne)</button>
     </div>
+    <details style="margin-top:10px"><summary>Autres exports (CSV)</summary>
+      <div class="row" style="margin-top:8px">
+        <button class="btn sec" id="btnExpCsv">Exporter CSV (séances)</button>
+        <button class="btn sec" id="btnExpCsvM">Exporter CSV (mois)</button>
+        <button class="btn sec" id="btnExpCsvW">Exporter CSV (pesées)</button>
+        <button class="btn sec" id="btnExpCsvD">Exporter CSV (activité quotidienne)</button>
+      </div>
+    </details>
     <div style="margin-top:12px">
       <label for="impFile">Importer une sauvegarde JSON (au choix : fusionner, ou remplacer partout)</label>
       <input type="file" id="impFile" accept="application/json,.json">
@@ -812,8 +821,9 @@ header .brand>div{min-width:0;overflow:hidden}
       <p class="small" id="trRecStat"></p>
       <p class="small" id="trTrackStat"></p>
     </div>
-    <canvas id="trProfile" height="170" style="width:100%;background:#120404;border-radius:12px"></canvas>
-    <canvas id="trMap" height="165" style="width:100%;background:#120404;border-radius:12px"></canvas>
+    <p class="small mut" id="trNoTrack">Aucune trace pour l’instant : le profil et la mini-carte s’affichent dès qu’une trace est importée ou enregistrée.</p>
+    <canvas id="trProfile" height="170" hidden style="width:100%;background:#120404;border-radius:12px"></canvas>
+    <canvas id="trMap" height="165" hidden style="width:100%;background:#120404;border-radius:12px"></canvas>
   </section>
   <section class="trpane" data-trpane="soleil">
     <div class="trcard">
@@ -873,8 +883,8 @@ header .brand>div{min-width:0;overflow:hidden}
     <p class="small mut" id="pr_who"></p>
     <div class="smspre" id="pr_preview"></div>
     <div class="row" style="margin-top:10px">
-      <a class="btn" id="pr_sms" href="sms:">Ouvrir l’appli SMS</a>
       <button type="button" class="btn sec" id="pr_close">Fermer</button>
+      <a class="btn" id="pr_sms" href="sms:">Ouvrir l’appli SMS</a>
     </div>
   </div>
 </div>
@@ -1331,7 +1341,7 @@ function snapshot(reason,force){ const today=todayISO(); let a=snapshots(); if(!
   a.unshift({t:Date.now(),day:today,auto:!force,reason,n:DB.sessions.length,w:(DB.weights||[]).length,d:(DB.daily||[]).length,noGpx:1,data:snapData(DB)}); a=a.slice(0,5);
   for(;;){ try{ localStorage.setItem(SNAP_KEY,JSON.stringify(a)); return; }catch(e){ if(a.length<=1) return; a.pop(); } } }
 function renderSnaps(){ const a=snapshots(), el=$('snapList'); if(!el) return;
-  el.innerHTML=a.length? a.map((s,i)=>`<div class="snaprow"><div class="nm"><b>${fmtDT(s.t)}</b><div class="small mut">${esc(s.reason)} · ${nSes(s.n)}${s.w!=null?' · '+s.w+' pesée(s)':''}${s.d?' · '+s.d+' jour(s) d’activité':''}</div></div><button class="btn sm sec" data-snap="${i}">Restaurer</button></div>`).join('') : '<div class="small mut">Aucune copie pour l’instant.</div>'; }
+  el.innerHTML=a.length? a.map((s,i)=>`<div class="snaprow"><div class="nm"><b>${fmtDT(s.t)}</b><div class="small mut">${esc(s.reason)} · ${nSes(s.n)}${s.w!=null?' · '+pl(s.w,'pesée','pesées'):''}${s.d?' · '+pl(s.d,'jour d’activité','jours d’activité'):''}</div></div><button class="btn sm sec" data-snap="${i}">Restaurer</button></div>`).join('') : '<div class="small mut">Aucune copie pour l’instant.</div>'; }
 function restoreSnap(i){ const s=snapshots()[i]; if(!s) return; let o; try{ o=JSON.parse(s.data); }catch(e){ alert('Copie illisible.'); return; }
   if(!validImport(o)){ alert('Copie illisible.'); return; }
   if(s.noGpx){ o.objectifs=o.objectifs||{}; for(const [k,v] of Object.entries(DB.objectifs||{})) if(v&&v.gpx&&!(o.objectifs[k]&&o.objectifs[k].gpx)) o.objectifs[k]=Object.assign({},o.objectifs[k]||{datePrevue:'',statut:'À préparer',dateRealisee:'',updatedAt:v.updatedAt||1},{gpx:v.gpx,updatedAt:Math.max(Date.now(),(v.updatedAt||0)+1)}); } // traces GPX actuelles conservées ; v24 : date de modification rafraîchie, sinon un objectif plus récent du gist (sans la trace) l'emporterait à la synchro
@@ -1467,6 +1477,23 @@ function num(v){ if(v==null) return null; v=String(v).trim().replace(/\s/g,'').r
 const nf = (d=1)=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:0});
 function f(n,d=1){ return (n==null||isNaN(n)||!isFinite(n))?'–':nf(d).format(n).replace(/\u202f/g,'\u00a0'); } // espace insécable classique (affichage)
 function nSes(n){ n=Math.max(0,Math.round(+n||0)); return n+' séance'+(n>1?'s':''); }
+function sessionEmpty(s){
+  if(!s) return true;
+  const t=s.type||'', dur=+s.dur||0, dist=+s.dist||0, dp=+s.dplus||0, sauts=+s.sauts||0, ex=String(s.exos||'').trim();
+  if(t==='Musculation') return dur<=0 && !ex;
+  if(t==='Corde à sauter') return dur<=0 && sauts<=0;
+  if(/tapis/i.test(t)) return dur<=0 && dist<=0;
+  return dur<=0 && dist<=0 && dp<=0;
+}
+function pl(n,sing,plur){ n=Math.max(0,Math.round(+n||0)); return n+' '+(n>1?plur:sing); }
+function sessionEmpty(s){
+  if(!s) return true;
+  const t=s.type||'', dur=+s.dur||0, dist=+s.dist||0, dp=+s.dplus||0, sauts=+s.sauts||0, ex=String(s.exos||'').trim();
+  if(t==='Musculation') return dur<=0 && !ex;
+  if(t==='Corde à sauter') return dur<=0 && sauts<=0;
+  if(/tapis/i.test(t)) return dur<=0 && dist<=0;
+  return dur<=0 && dist<=0 && dp<=0;
+}
 function dFR(iso){ if(!iso) return ''; const [y,m,d]=iso.split('-'); return d+'/'+m+'/'+y; }
 function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 const ISO_D=/^\d{4}-\d{2}-\d{2}$/;
@@ -1523,7 +1550,7 @@ const STORE=(()=>{ const NAME='suiviMontagne', VER=1, MARK=KEY+'.idb', PRE_DAYS=
         else if(idbDown){ /* v39 : garder gpxRef et updatedAt ; la trace reste dans IndexedDB */ }
         else { o.updatedAt=1; lost++; delete o.gpxRef; } }
       else delete o.gpxRef; }
-    if(lost) setTimeout(()=>toast(lost+' trace(s) GPX introuvable(s) sur cet appareil : elles seront récupérées du gist à la prochaine synchro'),600);
+    if(lost) setTimeout(()=>toast(pl(lost,'trace GPX introuvable','traces GPX introuvables')+' sur cet appareil : elles seront récupérées du gist à la prochaine synchro'),600);
     else if(idbDown&&Object.values(d.objectifs).some(o=>o&&o.gpxRef&&!o.gpx)) setTimeout(()=>toast('Traces GPX momentanément indisponibles (stockage local) : elles restent sur l’appareil'),600);
     return d; }
   const queue={};
@@ -1594,7 +1621,7 @@ function save(){ const j=STORE.lsString(DB); if(typeof sbSoon==='function') sbSo
   catch(e){ if(STORE.mode==='idb'){ try{ localStorage.setItem(KEY,STORE.lsString(DB,true)); return; }catch(e4){} } // v29 : copies dans IndexedDB ; on retire toutes les traces GPX de localStorage
     // v22 : stockage plein → on libère les copies de sécurité les plus anciennes une par une, en gardant la plus récente
     const a=(()=>{ try{ const x=JSON.parse(localStorage.getItem(SNAP_KEY)||'[]'); return Array.isArray(x)?x:[]; }catch(_){ return []; } })(); // v29 : seulement les copies écrites dans localStorage
-    for(let k=a.length-1;k>=1;k--){ try{ localStorage.setItem(SNAP_KEY,JSON.stringify(a.slice(0,k))); localStorage.setItem(KEY,j); toast('Stockage presque plein : '+(a.length-k)+' copie(s) de sécurité ancienne(s) supprimée(s), la plus récente est gardée. Pense à exporter tes données.'); return; }catch(e2){} }
+    for(let k=a.length-1;k>=1;k--){ try{ localStorage.setItem(SNAP_KEY,JSON.stringify(a.slice(0,k))); localStorage.setItem(KEY,j); toast('Stockage presque plein : '+pl(a.length-k,'copie de sécurité ancienne supprimée','copies de sécurité anciennes supprimées')+', la plus récente est gardée. Pense à exporter tes données.'); return; }catch(e2){} }
     if(a.length&&confirm('Stockage du navigateur plein. Pour enregistrer, il faut supprimer la dernière copie de sécurité locale (du '+fmtDT(a[0].t)+'). La supprimer ? (sinon, exporte tes données : Données → Exporter JSON)')){
       try{ localStorage.removeItem(SNAP_KEY); localStorage.setItem(KEY,j); toast('Copie de sécurité locale supprimée pour libérer de la place'); return; }catch(e3){} }
     alert('Stockage du navigateur plein : cette modification n’est pas enregistrée sur l’appareil. Exporte tes données (Données → Exporter JSON).'); throw e; } }
@@ -1816,7 +1843,7 @@ function renderObj(){ try{ JEU.render(); }catch(e){ console.warn('bandeau',e); }
   $('objList').innerHTML=objOrder().map(o=>{ const st=objState(o.n), R=diffRank(o.n), D=diffScore(o);
     return `<div class="card">${photoHTML(o,"sp-card")}<div class="sumlink" data-sum="${o.n}" role="button" tabindex="0" aria-label="Fiche détaillée : ${esc(o.sommet)}"><div class="row" style="justify-content:space-between;gap:6px;flex-wrap:nowrap"><span class="dlv" title="Objectif ${R} sur ${N} (rang de difficulté)">${R}</span><h3 style="margin:0;flex:1;min-width:0">${esc(o.sommet)}<span class="go">fiche ›</span></h3>${o.altSom>=2500?'<span class="alt">⚠️ altitude</span>':''}${o.multi?'<span class="tag">'+o.multi.jours+' jours</span>':''}</div>
     <div class="small">${esc(o.iti)}<br><span class="mut">Départ :</span> ${esc(o.depart)}</div>
-    <div class="small dwhy"><span class="dtag d${Math.min(4,Math.floor(D.s/10))}">Niveau ${R}/${N} · ${diffLabel(D.s)}</span> <span class="mut">${esc(diffWhy(o))}</span></div>
+    <div class="small dwhy"><span class="dtag d${Math.min(4,Math.floor(D.s/10))}">Difficulté ${R}/${N} · ${diffLabel(D.s)}</span> <span class="mut">${esc(diffWhy(o))}</span></div>
     <div class="kpis" style="margin:8px 0">
       <div class="kpi"><b>${f(o.altDep,0)} m</b><small>alt. départ</small></div><div class="kpi"><b>${f(o.altSom,0)} m</b><small>alt. sommet</small></div><div class="kpi"><b>≈ ${f(o.dplus,0)} m</b><small>${o.multi?'D+ cumulé':'D+ estimé'}</small></div>
       <div class="kpi"><b>≈ ${f(o.dist,1)} km</b><small>distance</small></div><div class="kpi" style="grid-column:span 2"><b style="font-size:13.5px">${esc(o.duree)}</b><small>durée estimée</small></div></div></div>
@@ -1899,8 +1926,8 @@ const JEU=(()=>{ const H=450,OV=60,HKH=78,PREP_OK=0.8;
     else if(l.t==='prep'){ a='Prépa '+esc(l.nm); b=`<span class="y">Préparation ${l.pct} %</span> — atteins ${PREP_OK*100} % (ou passe le statut à « Prêt ») pour débloquer l’ascension`; }
     else { a='Ascension '+esc(l.nm); b='<span class="y">Prépa validée ✓</span> — passe le statut à « Fait » après l’ascension pour débloquer le niveau suivant'; }
     const cl=lv.filter(x=>x.closed).map(x=>`<div class="jeu-cl">⛔ ${esc(x.nm)} fermé (travaux jusqu’au ${dFR(x.closed.to)}) : niveau passé, la progression n’est pas bloquée.</div>`).join('');
-    $('jeuHud').innerHTML=`<b>NIVEAU ${CUR+1}/26 · SOMMET ${(l.k+1)}/13 ★ ${a.toUpperCase()}</b><br>${b}<div class="jeu-bar" role="progressbar" aria-valuemin="0" aria-valuemax="26" aria-valuenow="${done}" aria-label="Niveaux validés"><i style="width:${(done/26*100).toFixed(1)}%"></i></div><small>${done}/26 niveaux validés</small>${cl}`;
-    $('jeuStrip').setAttribute('aria-label',`Chemin des sommets : niveau ${CUR+1} sur 26, ${l.nm}. Flèches gauche et droite pour faire défiler.`); }
+    $('jeuHud').innerHTML=`<b>ÉTAPE ${CUR+1}/26 · SOMMET ${(l.k+1)}/13 ★ ${a.toUpperCase()}</b><br>${b}<div class="jeu-bar" role="progressbar" aria-valuemin="0" aria-valuemax="26" aria-valuenow="${done}" aria-label="Étapes validées"><i style="width:${(done/26*100).toFixed(1)}%"></i></div><small>${done}/26 étapes validées</small>${cl}`;
+    $('jeuStrip').setAttribute('aria-label',`Chemin des sommets : étape ${CUR+1} sur 26, ${l.nm}. Flèches gauche et droite pour faire défiler.`); }
   function render(){ const root=$('jeu'); if(!root) return; if(!built) build(root); const prev=JSON.stringify([lv.map(x=>[x.done,!!x.closed]),CUR]);
     [lv,CUR]=levels(); if(JSON.stringify([lv.map(x=>[x.done,!!x.closed]),CUR])!==prev) for(const k in drawn) drawn[k]=0;
     layout(false); hud(); $('jeuIn').querySelectorAll('canvas').forEach(c=>{ const k=+c.dataset.k, r=c.getBoundingClientRect(), sr=$('jeuStrip').getBoundingClientRect(); if(drawn[k]===0||(sr.width&&r.right>sr.left-700&&r.left<sr.right+700)) draw(k); });
@@ -1967,8 +1994,8 @@ function stepCardHTML(){ const o=nextObjective(); if(!o) return ''; const A=advi
   if(gaps.length) miss.push(`<b>${gaps.slice(0,2).map(g=>esc(g.l)).join(', ')}</b>${gaps.length>2?` <span class="mut">+ ${gaps.length-2}</span>`:''}`);
   if(!dated) miss.push('<b>aucune date prévue</b>');
   const nx=P.items.find(x=>!x.ok), cl=closuresFor(o,today,today).find(c=>c.block);
-  const sess=nx? `<div class="stsess"><div class="eyebrow2">Séance du jour</div><h4>${esc(nx.t)}</h4><div class="small mut">${esc(nx.d)} · plan ${P.done}/${P.items.length}</div></div>`
-    : `<div class="stsess ok"><div class="eyebrow2">Séance du jour</div><h4>Plan complet ✓</h4><div class="small mut">Entretien : 2–3 séances faciles par semaine${dated?' jusqu’au '+dFR(S.datePrevue):''}.</div></div>`;
+  const sess=nx? `<div class="stsess"><div class="eyebrow2">Séance du jour</div><p class="h4">${esc(nx.t)}</p><div class="small mut">${esc(nx.d)} · plan ${P.done}/${P.items.length}</div></div>`
+    : `<div class="stsess ok"><div class="eyebrow2">Séance du jour</div><p class="h4">Plan complet ✓</p><div class="small mut">Entretien : 2–3 séances faciles par semaine${dated?' jusqu’au '+dFR(S.datePrevue):''}.</div></div>`;
   const b1= isJ? `<button class="btn" type="button" data-step="jj">🚀 Mode Jour J</button>` : !dated? `<button class="btn" type="button" data-step="date">📅 Fixer la date</button>` : `<button class="btn" type="button" data-step="add">➕ Noter une séance</button>`;
   return `<div class="card hero-card adv stepc"><div class="row" style="justify-content:space-between"><div class="eyebrow2">Ta prochaine étape</div>${dated?`<span class="tag">📅 ${isJ?'aujourd’hui':dFR(S.datePrevue)}</span>`:''}</div>
     <div class="prep" style="margin-top:6px" data-sum="${o.n}" role="button" tabindex="0" aria-label="Fiche ${esc(o.sommet)}">${ringSVG(R.r,78)}<div style="flex:1;min-width:0"><h2 style="margin:0">${esc(o.sommet)}</h2><div class="small mut">${esc(o.iti)}</div><span class="tag" style="margin-top:6px">${rLabel(R.r)}</span></div></div>
@@ -1985,7 +2012,19 @@ const JJ_KEY=KEY+'.jourj';
 function jjState(){ try{ const s=JSON.parse(localStorage.getItem(JJ_KEY)||'null'); return s&&typeof s==='object'&&OBJECTIFS.some(o=>o.n===s.n)? s : null; }catch(e){ return null; } }
 function jjSave(s){ try{ if(s) localStorage.setItem(JJ_KEY,JSON.stringify(s)); else localStorage.removeItem(JJ_KEY); }catch(e){} }
 function jjAscentH(o){ const M=o.multi, h=(M?M.hJ:o.h)||3, I=OBJ_INFO[o.n]||{}; return Math.round((/boucle/i.test(I.type||'')?.55:.6)*h*4)/4; }
-function jjLimit(s,o){ return s.start? s.start+jjAscentH(o)*3600e3+(s.adj||0)*60e3 : null; }
+function jjShownMin(s,o){
+  const P=planHoraire(o, todayISO());
+  if(!P.solar||P.solar.sunset==null||P.unfit||P.turn==null) return {P, shown:null, overSun:false};
+  const raw=P.turn+(s&&s.adj||0);
+  const cap=P.solar.sunset-1;
+  return {P, shown:Math.min(raw, cap), overSun:raw>=P.solar.sunset};
+}
+function jjLimit(s,o){
+  const x=jjShownMin(s,o);
+  if(x.shown==null) return null;
+  const d=new Date(); d.setHours(0,0,0,0);
+  return d.getTime()+Math.round(x.shown)*60000;
+}
 const jjDur=ms=>{ const m=Math.max(0,Math.round(ms/60000)); return m>=60? Math.floor(m/60)+' h '+String(m%60).padStart(2,'0') : m+' min'; };
 function jjWxHTML(n){ const wx=wxCache(n,true); if(!wx||!wx.days) return `<div class="small mut">${navigator.onLine===false?'📴 Hors ligne : pas de météo en cache pour ce sommet.':jjWx.fail?'Météo indisponible (connexion ?) : regarde le ciel et garde ton heure limite.':'Chargement de la météo…'}</div>`;
   const T=todayISO(), d=wx.days.find(x=>x.date===T), hNow=+PARIS_HM(new Date())[0], H=d&&d.hours? d.hours.filter(r=>r[0]>=hNow&&r[0]<hNow+4) : [];
@@ -1996,14 +2035,18 @@ function jjWxHTML(n){ const wx=wxCache(n,true); if(!wx||!wx.days) return `<div c
     <div class="small ${stale||off?'':'mut'}" style="margin-top:6px">Météo mise à jour à ${hhmm(new Date(wx.fetchedAt))}${stale?' · <b>⚠ ancienne</b>':''}${off?' · 📴 hors ligne':''}${orage?' · <b>⚠ orage prévu : redescends tôt</b>':''}</div>`; }
 const wxEmo=c=>c==null?'–':c>=95?'⛈️':(c>=71&&c<=77)||c===85||c===86?'❄️':c>=51?'🌧️':c>=45?'🌫️':c>=3?'☁️':c>=1?'⛅':'☀️';
 // v38 : partie « minuteur » du mode Jour J, seule rafraîchie toutes les 15 s (le reste de l’écran, dont la liste du sac, n’est pas réécrit)
-function jjParts(s,o,now){ const lim=jjLimit(s,o), rem=lim?lim-now:null, asc=jjAscentH(o);
-  const ph=s.sum?'sum':!s.start?'idle':rem>0?'run':'over';
-  const cd= s.sum? `<div class="jjcd ok">✓ ${hhmm(new Date(s.sum))}</div><div class="small" style="text-align:center">Sommet atteint · redescends tranquillement, garde de la marge sur le soleil</div>`
-    : !s.start? `<div class="small mut" style="text-align:center">Montée prévue ≈ ${fmtH(asc)} · demi-tour au plus tard à <b data-jjv="lim">${hhmm(new Date(now+asc*3600e3+(s.adj||0)*60e3))}</b> si tu pars maintenant</div><button class="btn jjbig" type="button" data-jj="start">▶ Je pars maintenant</button>`
-    : rem>0? `<div class="small mut" style="text-align:center">Demi-tour au plus tard à <b data-jjv="lim">${hhmm(new Date(lim))}</b> (montée prévue ≈ ${fmtH(asc)})</div><div class="jjcd${rem<30*60e3?' warn':''}" data-jjv="cd" role="timer" aria-live="off">${jjDur(rem)}</div><div class="small mut" style="text-align:center">avant l’heure limite · sommet non atteint = on redescend</div>`
-    : `<div class="jjcd over">Demi-tour</div><div class="small" style="text-align:center"><b>Heure limite dépassée (${hhmm(new Date(lim))}) : redescends maintenant.</b></div>`;
-  const I=OBJ_INFO[o.n]||{}, sun=I.start?sunTimes(new Date(now),I.start.ll[0],I.start.ll[1]):null, back=(lim||now+asc*3600e3)+(((o.multi?o.multi.hJ:o.h)||3)-asc)*3600e3;
-  const night=sun&&sun.set&&!s.sum&&back>+sun.set? `<div class="small" style="color:#fb923c;text-align:center;margin-top:6px">🌙 Retour estimé vers ${hhmm(new Date(back))}, après le coucher du soleil (${hhmm(sun.set)}) : lampe frontale obligatoire, ou avance l’heure limite.</div>` : '';
+function jjParts(s,o,now){
+  now=now||Date.now();
+  const x=jjShownMin(s,o), P=x.P, asc=jjAscentH(o);
+  const lim=x.shown==null?null:jjLimit(s,o), rem=lim?lim-now:null;
+  const blocked=!s.start&&(P.late||P.unfit||x.shown==null);
+  const ph=s.sum?'sum':blocked?'late':!s.start?'idle':rem>0?'run':'over';
+  const cd=s.sum? `<div class="jjcd ok">✓ ${hhmm(new Date(s.sum))}</div><div class="small" style="text-align:center">Sommet atteint · redescends tranquillement, garde de la marge sur le soleil</div>`
+    : blocked? `<div class="jjcd over"><div class="big">Trop tard</div></div><div class="small" style="text-align:center"><b>Trop tard pour partir aujourd’hui</b> (coucher ${fmtMin(P.solar&&P.solar.sunset)}).</div>`
+    : !s.start? `<div class="small mut" style="text-align:center">Départ au plus tard <b>${fmtMinH(P.depart)}</b> · demi-tour <b data-jjv="lim">${fmtMinH(P.turn)}</b> · retour ${fmtMinH(P.back)} (${P.margin} min avant le coucher)</div><button class="btn jjbig" type="button" data-jj="start">▶ Je pars maintenant</button>`
+    : rem>0? `<div class="small mut" style="text-align:center">Demi-tour au plus tard à <b data-jjv="lim">${fmtMinH(x.shown)}</b> (montée prévue ≈ ${fmtH(asc)})</div><div class="jjcd${rem<30*60e3?' warn':''}" data-jjv="cd" role="timer" aria-live="off">${jjDur(rem)}</div><div class="small mut" style="text-align:center">avant l’heure limite · sommet non atteint = on redescend</div>`
+    : `<div class="jjcd over" data-jjv="cd">0 min</div><div class="small" style="text-align:center"><b>Demi-tour au plus tard à <span data-jjv="lim">${fmtMinH(x.shown)}</span> : cette heure est passée, redescends maintenant.</b></div>`;
+  const night=x.overSun&&!s.sum? `<div class="small" style="color:#fb923c;text-align:center;margin-top:6px">🌙 Ce décalage irait après le coucher du soleil (${fmtMin(P.solar.sunset)}) : l’heure affichée reste avant le coucher.</div>` : '';
   return {ph,cd,night}; }
 function jjTick(){ const el=$('jjMode'); if(!el||el.hidden) return; const s=jjState(); if(!s){ jjClose(); return; } const o=OBJECTIFS.find(x=>x.n===s.n); if(!o) return;
   const box=el.querySelector('#jjCd'), nb=el.querySelector('#jjNight'); if(!box||!nb){ jjRender(); return; } const P=jjParts(s,o,Date.now());
@@ -2056,7 +2099,7 @@ function renderPrep(){
   $('prepWin').innerHTML=`Du ${dFR(A)} au ${dFR(B)} : ${nSes(st.n28)} · D+ total ${f(st.dp28,0)} m · D+ hebdo moyen <b>${f(st.wk,0)} m</b> · plus grosse journée <b>${f(st.maxD,0)} m</b>${st.best?' ('+dFR(st.best.date)+')':''} · plus longue journée <b>${fmtH(st.longest/3600)}</b> · meilleure journée <b>${f(st.maxKm,1)} km</b>${st.bestKm?' ('+dFR(st.bestKm.date)+')':''}`;
   $('prepList').innerHTML=OBJ_BY_DIFF.map(o=>{ const R=readiness(o,st), st2=objState(o.n);
     return `<div class="card"><div class="sumlink" data-sum="${o.n}" role="button" tabindex="0" aria-label="Fiche ${esc(o.sommet)}"><div class="prep">${ringSVG(R.r,78)}
-    <div style="flex:1;min-width:0"><h3 style="margin:0">${diffRank(o.n)}. ${esc(o.sommet)}<span class="go">fiche ›</span></h3><div class="small mut">Niveau ${diffRank(o.n)}/${OBJECTIFS.length} · ${esc(o.iti)}</div><div class="small mut">D+ cible ≈ ${f(R.T,0)} m${o.multi?' / étape':''} · sommet ${f(o.altSom,0)} m · ${fmtH(R.H)}${o.multi?' / jour':''}</div></div></div>
+    <div style="flex:1;min-width:0"><h3 style="margin:0">${diffRank(o.n)}. ${esc(o.sommet)}<span class="go">fiche ›</span></h3><div class="small mut">Difficulté ${diffRank(o.n)}/${OBJECTIFS.length} · ${esc(o.iti)}</div><div class="small mut">D+ cible ≈ ${f(R.T,0)} m${o.multi?' / étape':''} · sommet ${f(o.altSom,0)} m · ${fmtH(R.H)}${o.multi?' / jour':''}</div></div></div>
     ${barsHTML(R)}
     <div class="small mut" style="margin-top:4px">${f(st.maxD,0)} / ${f(0.65*R.T,0)} m · ${f(st.wk,0)} / ${f(o.multi?1.5*R.T:R.T,0)} m/sem · ${fmtH(st.longest/3600)} / ${fmtH(0.6*R.H)} · ${st.n28} / 12 séances</div>
     <div class="small mut" style="margin-top:4px">${dayGoalHTML(o,st)}</div>
@@ -2464,7 +2507,7 @@ function closureCardHTML(c, today){ today=today||todayISO(); const when=closureW
   if(c.info) return `<div class="warnl" style="margin:0 0 8px">ℹ️ À noter : ${esc(c.short||c.txt)} (${when})</div>`;
   return `<div class="warnl" style="margin:0 0 8px">⛔ ${c.block?(c.from<=today?'Fermé':'Fermeture'):(c.from<=today?'Fermeture partielle':'Fermeture')} ${when}${c.short?' — '+esc(c.short):''}</div>`; }
 function closureSafeHTML(c, today){ today=today||todayISO();
-  if(c.info) return `<div class="warnl">ℹ️ <b>À noter</b> ${closureWhen(c,today)} : ${esc(c.txt)}</div>`;
+  if(c.info) return `<div class="warnl">ℹ️ <b>À noter</b> ${closureWhen(c,today)} : ${esc(c.short||c.txt)}</div>`;
   return `<div class="warnl">⛔ <b>${c.block?'Fermé':(c.from<=today?'Fermeture en cours':'Fermeture')}</b> ${closureWhen(c,today)} : ${esc(c.txt)}</div>`; }
 // Conseils concrets pour un objectif
 function advise(o, ref){
@@ -2510,8 +2553,8 @@ function advise(o, ref){
   else if(sea===1) warn.push(`Saison : ${MOIS_L[m]} est une période « selon conditions ». ${I.winter||''}`);
   const cl=closuresFor(o, today, when||toISO(new Date(ref.getFullYear(),ref.getMonth(),ref.getDate()+14)));
   cl.forEach(c=>warn.push(`${c.info?'À noter':'Fermeture'} ${closureWhen(c,today)} : ${c.txt}`));
-  if(I.start){ const s=sunTimes(whenD,I.start.ll[0],I.start.ll[1]); if(s){ const H=(o.h||3)+1, dep=new Date(s.set.getTime()-H*36e5);
-    warn.push(`Lumière${when?' le '+dFR(when):' aujourd’hui'} : lever ${hhmm(s.rise)}, coucher ${hhmm(s.set)} → pars au plus tard vers <b>${hhmm(dep)}</b> (${fmtH(o.h||3)} de marche + 1 h de marge)${m>=9||m<=2?' ; frontale dans le sac (jours courts)':''}.`); } }
+  if(I.start){ const s=sunTimes(whenD,I.start.ll[0],I.start.ll[1]); if(s){ const Ph=planHoraire(o, when||todayISO());
+    warn.push(`Lumière${when?' le '+dFR(when):' aujourd’hui'} : lever ${hhmm(s.rise)}, coucher ${hhmm(s.set)} → ${planPhrase(Ph)}${m>=9||m<=2?' ; frontale dans le sac (jours courts)':''}.`); } }
   if(o.altSom>=3000) warn.push('Altitude > 3 000 m : nuit en refuge ou à ≥ 2 000 m la veille, monte lentement, bois beaucoup ; redescends si maux de tête, nausées ou vertiges.');
   else if(o.altSom>=2500) warn.push('Altitude > 2 500 m : froid et vent au sommet même l’été, essoufflement plus rapide : garde un rythme régulier.');
   warn.push(`Météo : consulte la prévision montagne la veille et le matin (orages fréquents l’après-midi en été) ; renonce par brouillard épais ou vent fort.`);
@@ -2679,9 +2722,9 @@ function gpxCardHTML(o,st){ const g=sanGpx(st.gpx);
   if(!g) return `<div class="row" style="margin-top:10px"><label class="btn sec sm" for="sumGpxFile" style="cursor:pointer">🧭 Ajouter une trace GPX</label></div><p class="small mut" style="margin-top:6px">Trace GPX de l’itinéraire (export Visorando, IGNrando, montre…) : carte interactive et profil altimétrique. La trace est simplifiée (≤ ${GPX_MAX_PTS} points) avant synchronisation.</p>`;
   const dDist=o.dist? ((g.dist-o.dist)/o.dist*100):null, dDp=o.dplus? ((g.dplus-o.dplus)/o.dplus*100):null;
   const cmp=(lbl,a,b,unit,delta)=>`<div><b>${f(a,unit==='km'?1:0)} ${unit}</b><small>${lbl} (trace)</small><div class="small mut">objectif ≈ ${f(b,unit==='km'?1:0)} ${unit}${delta!=null?' · '+(delta>0?'+':'')+f(delta,0)+' %':''}</div></div>`;
-  return `<div id="sumMap" class="mapf leaf" style="display:none;margin-top:10px"></div><div class="small mut" id="sumMapNote" style="margin-top:6px"></div>
+  return `<div id="sumMap" class="mapf leaf" style="display:none;margin-top:10px"></div><div class="small mut" id="sumMapNote" style="margin-top:6px">Si la carte reste vide, la carte classique et le profil restent utilisables hors ligne.</div>
   <div class="gpxstat">${cmp('Distance',g.dist,o.dist,'km',dDist)}${cmp('D+',g.dplus,o.dplus,'m',dDp)}<div><b>${g.pts.length}</b><small>points stockés</small><div class="small mut">trace d’origine : ${g.n0} points · ≈ ${f(JSON.stringify(g).length/1024,1)} Ko</div></div></div>
-  <h4 class="h4">📈 Profil altimétrique (trace GPX)</h4>${gpxProfileHTML(g)}
+  <p class="h4">📈 Profil altimétrique (trace GPX)</p>${gpxProfileHTML(g)}
   <div class="row" style="margin-top:10px"><label class="btn sec sm" for="sumGpxFile" style="cursor:pointer">Remplacer la trace GPX</label><button class="btn bad sm" type="button" data-gpx-del>Retirer la trace</button></div>`; }
 /* Météo Open-Meteo au sommet : aucun compte ni clé, cache 30 min sur l’appareil */
 const WX_CODES={0:'Ciel dégagé',1:'Plutôt dégagé',2:'Partiellement nuageux',3:'Couvert',45:'Brouillard',48:'Brouillard givrant',51:'Bruine légère',53:'Bruine',55:'Bruine dense',56:'Bruine verglaçante',57:'Bruine verglaçante',61:'Pluie faible',63:'Pluie',65:'Pluie forte',66:'Pluie verglaçante',67:'Pluie verglaçante',71:'Neige faible',73:'Neige',75:'Neige forte',77:'Grésil',80:'Averses faibles',81:'Averses',82:'Averses violentes',85:'Averses de neige',86:'Averses de neige',95:'Orage',96:'Orage + grêle',99:'Orage + grêle'};
@@ -2739,21 +2782,20 @@ function dayJRender(n){ const el=$('sumDayJ'); if(!el||curSum!==+n) return; cons
   const wx=wxCache(n,true), T=todayISO(), tm=toISO(new Date(Date.now()+864e5));
   const day=st.datePrevue&&st.datePrevue>=T? st.datePrevue : tm, dd=parseISO(day), sun=sunTimes(dd,I.start.ll[0],I.start.ll[1]);
   const W=wx&&wx.days?wx.days.find(d=>d.date===day):null, H=W&&W.hours?W.hours:null, h=o.multi?o.h:(o.h||4);
-  let limit=sun?hourP(sun.set)-0.5:19, why='coucher du soleil − 30 min', storm=null;
-  if(H){ const bad=H.find(x=>x[0]>=11&&(x[2]>=95||(x[3]!=null&&x[3]>=60))); if(bad){ storm=bad; if(bad[0]-0.5<limit){ limit=bad[0]-0.5; why=bad[2]>=95?'orage possible vers '+bad[0]+' h':'averses probables ('+bad[3]+' %) vers '+bad[0]+' h'; } } }
-  const fh=x=>{ const m=Math.round(x*60); return String(Math.floor(m/60)).padStart(2,'0')+'h'+String(m%60).padStart(2,'0'); };
-  const dep=limit-h-0.5, rise=sun?hourP(sun.rise):6, depTxt=dep<rise-1? 'avant '+fh(rise)+' (frontale) — ou raccourcis la sortie' : 'au plus tard '+fh(dep);
+  const Ph=planHoraire(o, day); let why=Ph.margin+' min avant le coucher', storm=null;
+  if(H){ const bad=H.find(x=>x[0]>=11&&(x[2]>=95||(x[3]!=null&&x[3]>=60))); if(bad){ storm=bad; why=bad[2]>=95?'orage possible vers '+bad[0]+' h':'averses probables ('+bad[3]+' %) vers '+bad[0]+' h'; } }
+  const depTxt=(Ph.unfit||Ph.late)? planPhrase(Ph) : ('au plus tard '+fmtMinH(Ph.depart)+' · demi-tour '+fmtMinH(Ph.turn)+' · retour '+fmtMinH(Ph.back));
   const ic=c=>c==null?'·':c>=95?'⛈️':c>=71&&c<=86&&!(c>=80&&c<=82)?'❄️':c>=51?'🌧️':c===45||c===48?'🌫️':c>=3?'☁️':c>=1?'⛅':'☀️';
   const strip=H? `<div class="hstrip" data-noswipe tabindex="0" role="region" aria-label="Météo heure par heure, défilement horizontal">${H.filter(x=>x[0]>=6&&x[0]<=20).map(x=>`<div class="${x[2]>=95?'st':''}"><small>${x[0]}h</small><b>${ic(x[2])}</b><small>${x[1]!=null?f(x[1],0)+'°':''}</small><small class="mut">${x[3]!=null?x[3]+'%':''}</small></div>`).join('')}</div>` : '';
   const g=gearStatus(o.n), miss=g.filter(x=>x.st!=='ok'), G=sanGpx(st.gpx), M=offMeta(n);
   el.innerHTML=`<div class="kv"><b>Date</b><span>${dFR(day)}${st.datePrevue&&st.datePrevue>=T?' (date prévue)':' (demain — fixe une date prévue pour l’adapter)'}</span>
    ${sun?`<b>Soleil</b><span>🌅 ${hhmm(sun.rise)} · 🌇 ${hhmm(sun.set)} (au départ)</span>`:''}
-   <b>Départ</b><span>${depTxt} pour être de retour vers ${fh(limit)} <span class="mut">(${esc(why)} ; ≈ ${fmtH(h)} de marche${o.multi?' par étape':''} + 30 min de marge)</span></span>
+   <b>Départ</b><span>${depTxt} <span class="mut">(${esc(why)} ; ≈ ${fmtH(h)} de marche${o.multi?' par étape':''}, même règle que le mode Terrain)</span></span>
    <b>Météo</b><span>${W?`${esc(WX_CODES[W.code]||'—')} · ${f(W.tmin,0)}° à ${f(W.tmax,0)}°C au sommet · rafales ${f(W.gust,0)} km/h${storm&&storm[2]>=95?` · <b>⛈️ orage possible l’après-midi (dès ${storm[0]} h)</b>`:''}`:(wx?'hors des 16 jours de prévision':'pas encore en cache')}${wx?`<br><span class="mut small">Prévision du ${esc(fmtDT(wx.fetchedAt))}</span>`:''}</span>
    <b>Matériel</b><span>${g.length-miss.length}/${g.length} prêts${miss.length?' — à prévoir : '+miss.map(x=>esc(x.l)).join(', '):' ✔'}</span>
    <b>Trace GPX</b><span>${G?'✔ enregistrée ('+f(G.dist,1)+' km, D+ '+f(G.dplus,0)+' m), disponible hors-ligne':'aucune (ajoute-la dans la carte ci-dessous)'}</span>
    <b>Hors-ligne</b><span>${M?`préparé le ${esc(fmtDT(M.t))} · ${M.tiles}/${M.total} tuiles de carte (zoom ${TILE_ZMIN}–${M.zmax})${M.wx?' · météo':''}`:'pas encore préparé'}</span></div>
-   ${strip?`<h4 class="h4">⏱️ Heure par heure au sommet (${dFR(day)})</h4>${strip}`:''}
+   ${strip?`<p class="h4">⏱️ Heure par heure au sommet (${dFR(day)})</p>${strip}`:''}
    <div class="row" style="margin-top:10px"><button class="btn sec sm" type="button" id="offPrep" data-offprep>📥 Préparer hors-ligne</button><span class="small mut" id="offMsg"></span></div>
    <p class="small mut" style="margin-top:6px">Télécharge la météo, la carte de la zone (au plus ${TILE_MAX} tuiles OpenStreetMap, zoom ≤ ${TILE_ZMAX}, à la demande uniquement) et le moteur de carte, pour consulter cette fiche sans réseau. Indicatif : vérifie le bulletin montagne la veille. L’heure de soleil suppose un horizon dégagé : en fond de vallée, le soleil disparaît plus tôt, avance le départ.</p>`; }
 function uncMark(t){ return esc(t).replace(/⚠︎|⚠️?/g,'<span class="unc" title="Information incertaine : à vérifier">⚠︎</span>'); }
@@ -2807,7 +2849,7 @@ function renderSummit(n){
     <div class="row" style="margin-top:8px"><span class="tag">${esc(st.statut)}</span>${st.datePrevue?`<span class="tag">📅 prévu le ${dFR(st.datePrevue)}</span>`:''}${st.dateRealisee?`<span class="tag">✔ fait le ${dFR(st.dateRealisee)}</span>`:''}${o.altSom>=2500?'<span class="alt">⚠️ altitude</span>':''}</div>
     <div class="kpis" style="margin-top:12px">${kp.map(([v,l])=>`<div class="kpi"><b style="font-size:${String(v).length>9?14:19}px">${esc(v)}</b><small>${l}</small></div>`).join('')}</div>
     ${M&&M.txt?`<div class="small" style="margin-top:8px"><b>${M.jours} jours</b> — ${esc(M.txt)}</div>`:M?`<div class="small" style="margin-top:8px">Itinérance : <b>${M.jours} jours</b>, ≈ ${f(o.dist/M.jours,0)} km par jour en moyenne (étapes jusqu’à ${f(M.distJ,0)} km) et ≈ ${f(M.dpJ,0)} m de D+ par jour (cible de préparation).</div>`:''}
-    <div class="small" style="margin-top:8px"><span class="dtag d${Math.min(4,Math.floor(diffScore(o).s/10))}">Niveau ${diffRank(o.n)}/${OBJECTIFS.length} · ${diffLabel(diffScore(o).s)}</span> <span class="mut">${esc(diffWhy(o))}</span></div>
+    <div class="small" style="margin-top:8px"><span class="dtag d${Math.min(4,Math.floor(diffScore(o).s/10))}">Difficulté ${diffRank(o.n)}/${OBJECTIFS.length} · ${diffLabel(diffScore(o).s)}</span> <span class="mut">${esc(diffWhy(o))}</span></div>
     <div class="small" style="margin-top:8px"><span class="mut">Difficulté :</span> ${esc(o.diff)} · <span class="mut">Durée :</span> ${esc(o.duree)} · <span class="mut">Fiabilité des données :</span> ${esc(o.conf)}</div>
     ${o.note?`<div class="small mut" style="margin-top:4px">${uncMark(o.note)}</div>`:''}
     <div class="small mut" style="margin-top:6px"><span class="unc">⚠︎</span> = information incertaine ou variable, à vérifier avant de partir.</div>
@@ -2821,7 +2863,7 @@ function renderSummit(n){
   <div class="card"><h3>🗺️ Carte</h3><div class="mapf" id="sumStaticMap"><iframe loading="lazy" title="Carte ${esc(o.sommet)}" src="${osmEmbed(I)}" referrerpolicy="no-referrer"></iframe></div>
     <div class="links">${mapLinks(o,I).map(([t,u])=>`<a class="btn sec sm" href="${u}" target="_blank" rel="noopener">${t}</a>`).join('')}</div>
     <div class="small mut" style="margin-top:6px">Sommet : ${I.sum[0].toFixed(4)}, ${I.sum[1].toFixed(4)} · Départ : ${I.start.ll[0].toFixed(4)}, ${I.start.ll[1].toFixed(4)} (coordonnées OSM approximatives)</div>
-    ${sanGpx(st.gpx)?'':'<div id="sumMap" class="mapf leaf" style="display:none;margin-top:10px"></div><div class="small mut" id="sumMapNote" style="margin-top:6px"></div>'}
+    ${sanGpx(st.gpx)?'':'<div id="sumMap" class="mapf leaf" style="display:none;margin-top:10px"></div><div class="small mut" id="sumMapNote" style="margin-top:6px">Si la carte reste vide, la carte classique et le profil restent utilisables hors ligne.</div>'}
     <input type="file" id="sumGpxFile" accept=".gpx,application/gpx+xml,text/xml" hidden>
     ${gpxCardHTML(o,st)}</div>
   <div class="card"><h3>🌤️ Météo au sommet</h3><div id="sumWx"><p class="small mut">Chargement de la météo du sommet…</p></div></div>
@@ -2836,9 +2878,9 @@ function renderSummit(n){
   ${I.tips&&I.tips.length?`<div class="card"><h3>👍 Bons plans</h3><ul class="steps">${I.tips.map(d=>`<li>${uncMark(d)}</li>`).join('')}</ul></div>`:''}
   <div class="card"><h3>🎯 Ta préparation</h3><div class="prep">${ringSVG(A.R.r,78)}<div style="flex:1"><b>${rLabel(A.R.r)}</b><div class="small mut">${f(A.st.maxD,0)} m de D+ max · ${f(A.st.wk,0)} m/sem · sortie la plus longue ${fmtH(A.st.longest/3600)} (28 j)</div><div class="small mut">${dayGoalHTML(o,A.st)}</div></div></div>${barsHTML(A.R)}
     ${cmpHTML(o,A.cmp,false).replace('adv-sec','adv-sec sumcmp')}
-    <h4 class="h4">💡 Conseils</h4>${A.tips.map(t=>`<div class="tipl"><span>${t.ic}</span><div>${t.t}</div></div>`).join('')}
-    <h4 class="h4">🌤️ Le jour J</h4>${A.warn.map(w=>`<div class="warnl">${w}</div>`).join('')}
-    <h4 class="h4">🗓️ Cette semaine</h4>${A.plan.map(p=>`<div class="planl"><b>${esc(p.t)}</b><span>${esc(p.d)}</span></div>`).join('')}</div>
+    <p class="h4">💡 Conseils</p>${A.tips.map(t=>`<div class="tipl"><span>${t.ic}</span><div>${t.t}</div></div>`).join('')}
+    <p class="h4">🌤️ Le jour J</p>${A.warn.map(w=>`<div class="warnl">${w}</div>`).join('')}
+    <p class="h4">🗓️ Cette semaine</p>${A.plan.map(p=>`<div class="planl"><b>${esc(p.t)}</b><span>${esc(p.d)}</span></div>`).join('')}</div>
   <div class="card"><h3>🎒 Matériel conseillé <span class="small mut">${g.filter(x=>x.st==='ok').length}/${g.length} prêts</span></h3>
     ${g.map(x=>`<div class="gear ${x.st}"><span class="gi">${x.st==='ok'?'✔':x.st==='buy'?'○':'＋'}</span><div class="nm"><b>${esc(x.l)}</b><div class="small mut">${x.st==='ok'?'coché dans « '+esc(x.cat.name)+' »':x.st==='buy'?'dans ta liste, pas encore acheté':'absent de ta liste d’équipement'}</div></div>${x.st==='missing'?`<button class="btn sm sec" data-gear-add="${x.k}">Ajouter</button>`:''}</div>`).join('')}</div>
   ${I.uncertain&&I.uncertain.length?`<div class="card"><h3>❓ À vérifier avant de partir</h3><ul class="steps">${I.uncertain.map(u=>`<li>${esc(u)}</li>`).join('')}</ul></div>`:''}
@@ -2932,7 +2974,7 @@ function cmpHTML(o,C,compact){ if(!C) return ''; const s=C.s, M=o.multi, T=M?M.d
   const row=(l,v,t,txt)=>{ const r=t>0&&v!=null?v/t:0; return `<span>${l}</span><div class="bar"><i style="--v:${Math.min(1,r).toFixed(3)};background:linear-gradient(90deg,#fb923c,#fdba74)"></i></div><span>${txt}</span>`; };
   const alt=s.altMax!=null?`<span>Altitude max</span><div class="bar"><i style="--v:${Math.min(1,s.altMax/o.altSom).toFixed(3)};background:linear-gradient(90deg,#7cc8ea,#bae6fd)"></i></div><span>${f(s.altMax,0)} / ${f(o.altSom,0)} m</span>`:'';
   const hrN=s.bpm&&s.bpmMax&&s.bpmMax>0? (s.bpm>=0.8*s.bpmMax?' FC moyenne élevée pour l’effort : garde une allure « je peux parler » le jour J.':'') : '';
-  return `<div class="adv-sec"><h4>🥾 Ta dernière sortie comparable</h4><div class="cmp">${head}<div>${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>
+  return `<div class="adv-sec"><p class="h4">🥾 Ta dernière sortie comparable</p><div class="cmp">${head}<div>${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>
     <div class="vs">${row('D+',s.dplus,T,f(s.dplus,0)+' / '+f(T,0)+' m')}${row('Durée',s.dur,H,fmtH((s.dur||0)/3600)+' / '+fmtH(H/3600))}${alt}</div>
     <div class="small mut" style="margin-top:6px">Le jour J : ${s.dplus>0&&T?'≈ '+f(T/s.dplus,1).replace(/,0$/,'')+' × le D+':'—'}${s.dur?' et ≈ '+f(H/s.dur,1).replace(/,0$/,'')+' × la durée':''} de cette sortie.${hrN}</div></div></div>`; }
 // une sortie de référence ajoutée par la synchro (id « ref-… ») qui existe déjà sur l'appareil (même date, même distance ou durée) n'est pas dupliquée :
@@ -3834,7 +3876,7 @@ const IMP={ items:[], running:false, target:null, skipPop:false,
     if(!was) TRAP.on($('p-imp'));
     if(!was&&!this.skipPop) try{ history.pushState({imp:1},''); }catch(e){} }, // v39
   close(fromPop){ if(!this.isOpen()) return; TRAP.off($('p-imp')); this.target=null; document.body.classList.remove('imp-open'); $('p-imp').setAttribute('aria-hidden','true');
-    const pend=this.items.filter(x=>x.status==='done').length; if(pend) toast(pend+' capture(s) analysée(s) non enregistrée(s) : elles restent dans l’import');
+    const pend=this.items.filter(x=>x.status==='done'&&x.file).length; if(pend) toast(pl(pend,'capture analysée non enregistrée','captures analysées non enregistrées')+' : elles restent dans l’import');
     this.items=this.items.filter(x=>{ const keep=x.status!=='saved'&&x.status!=='skipped'; if(!keep&&x.thumb) URL.revokeObjectURL(x.thumb); return keep; });
     if(!fromPop&&!this.skipPop&&history.state&&history.state.imp){ try{ this.skipPop=true; history.back(); }catch(e){ this.skipPop=false; } } },
   isOpen(){ return document.body.classList.contains('imp-open'); },
@@ -4041,7 +4083,7 @@ const IMP={ items:[], running:false, target:null, skipPop:false,
     const bad=[], ids=[]; for(const it of L){ const e=this.saveOne(it,true); if(e) bad.push(it.name+' : '+e.join(', ')); else if(it.savedId&&it.kind!=='weigh'&&it.kind!=='daily') ids.push(it.savedId); }
     this.render(); renderAll(); renderPoids(); toast((L.length-bad.length)+' enregistré(s)'); if(bad.length) alert('Non enregistrés (valeurs invalides) :\n'+bad.join('\n'));
     anaAfterSave([...new Set(ids)]); }, // v38 : bilan de la séance (ou sélecteur si plusieurs)
-  manualWeigh(w){ const last=weighsSorted().pop(); const it={id:uid(),name:w?'Pesée du '+dFR(w.date):'Saisie manuelle',status:'done',kind:'weigh',res:null,edited:{},cf:{},editId:w?w.id:null,
+  manualWeigh(w){ const last=weighsSorted().pop(); const it={id:uid(),name:w?'Pesée du '+dFR(w.date):'Nouvelle pesée',status:'done',kind:'weigh',res:null,edited:{},cf:{},editId:w?w.id:null,
       v:w?Object.assign({},w):{date:todayISO(),heure:String(new Date().getHours()).padStart(2,'0')+':'+String(new Date().getMinutes()).padStart(2,'0'),stdKg:last?last.stdKg:null}};
     this.items.unshift(it); this.open(); },
   click(e){ const b=e.target.closest('button'); if(!b) return; const g=a=>this.byId(b.dataset[a]);
@@ -4113,30 +4155,59 @@ function fmtMin(m){
   const mm=((Math.round(m)%1440)+1440)%1440;
   return String(Math.floor(mm/60)).padStart(2,'0')+':'+String(mm%60).padStart(2,'0');
 }
+function fmtMinH(m){
+  if(m==null||!isFinite(m)||m<0) return '–';
+  const mm=Math.round(m);
+  return String(Math.floor(mm/60)).padStart(2,'0')+'h'+String(mm%60).padStart(2,'0');
+}
 // Demi-tour SUMMIT 14T : coucher − 45 % de la durée A/R − 20 min.
 function terrainTurnaround(sunsetMin,totalMin){
   if(sunsetMin==null||!isFinite(sunsetMin)) return null;
   return ((sunsetMin-Math.round(totalMin*0.45)-20)%1440+1440)%1440;
 }
+// v42.1 : une seule marge, 20 min avant le coucher, pour le départ au plus tard, le demi-tour et le retour.
+const PLAN_MARGIN=20;
+function planHoraire(o, when, llOverride){
+  const iso=(typeof when==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(when))?when:todayISO();
+  const d=parseISO(iso); d.setHours(12,0,0,0);
+  const I=(o&&OBJ_INFO[o.n])||{};
+  const ll=llOverride||(I.start&&I.start.ll)||I.sum||[45.77,2.96];
+  const totalMin=Math.max(30, Math.round((((o&&o.multi&&o.multi.hJ)||(o&&o.h)||3))*60));
+  const solar=calcSolarNOAA(ll[0],ll[1],d)||{};
+  const sunset=solar.sunset;
+  const depart=sunset==null?null:sunset-totalMin-PLAN_MARGIN;
+  const turnRaw=sunset==null?null:sunset-Math.round(totalMin*0.45)-PLAN_MARGIN;
+  const back=sunset==null?null:sunset-PLAN_MARGIN;
+  const unfit=depart==null||depart<0||turnRaw==null||turnRaw<0||(sunset!=null&&turnRaw>=sunset);
+  const now=new Date(), nowMin=now.getHours()*60+now.getMinutes();
+  const late=!unfit&&iso===todayISO()&&nowMin>depart;
+  const turn=unfit||sunset==null?null:terrainTurnaround(sunset,totalMin);
+  return {iso,ll,totalMin,solar,depart,turn,turnRaw,back,late,unfit,margin:PLAN_MARGIN};
+}
+function planPhrase(P){
+  if(!P||!P.solar||P.solar.sunset==null) return 'Soleil indisponible à cette latitude.';
+  const set=fmtMin(P.solar.sunset);
+  if(P.unfit) return (P.iso===todayISO()?'Trop tard pour partir aujourd’hui':'Cette sortie ne tient pas avant le coucher')+' (coucher '+set+').';
+  if(P.late) return 'Trop tard pour partir aujourd’hui (coucher '+set+').';
+  return 'Départ au plus tard '+fmtMinH(P.depart)+' · demi-tour '+fmtMinH(P.turn)+' · retour '+fmtMinH(P.back)+' ('+P.margin+' min avant le coucher).';
+}
 function terrainPlan(o){
-  const st=objState(o.n), iso=isoOrEmpty(st.datePrevue), today=!iso;
-  const d=iso?parseISO(iso):new Date(); d.setHours(12,0,0,0);
-  const I=OBJ_INFO[o.n]||{}, ll=(I.start&&I.start.ll)||I.sum||[45.77,2.96];
-  const solar=calcSolarNOAA(ll[0],ll[1],d);
-  const totalMin=Math.round(((o.h)||3)*60);
-  return {today, iso:iso||todayISO(), solar, totalMin, turn:terrainTurnaround(solar.sunset,totalMin), ll};
+  const iso=isoOrEmpty(objState(o.n).datePrevue);
+  const P=planHoraire(o, iso||todayISO());
+  return Object.assign({today:!iso}, P);
 }
 function terrainLineHTML(o){
   const P=terrainPlan(o);
   if(!P.solar||P.solar.sunrise==null||P.solar.sunset==null) return '<div class="small trline">☀️ Soleil indisponible à cette latitude</div>';
   const when=P.today?'aujourd’hui (pas de date prévue)':('date prévue '+dFR(P.iso));
-  return `<div class="small trline">☀️ ${esc(fmtMin(P.solar.sunrise))}–${esc(fmtMin(P.solar.sunset))} · demi-tour ${esc(fmtMin(P.turn))} · ${esc(when)}</div>`;
+  return `<div class="small trline">☀️ ${esc(fmtMin(P.solar.sunrise))}–${esc(fmtMin(P.solar.sunset))} · ${esc(planPhrase(P))} · ${esc(when)}</div>`;
 }
 function terrainCardHTML(o){
   const P=terrainPlan(o), g=sanGpx(objState(o.n).gpx);
   const when=P.today?'aujourd’hui (pas de date prévue)':('date prévue : '+dFR(P.iso));
-  const sun=P.solar&&P.solar.sunrise!=null?`<div class="kpis" style="margin:8px 0"><div class="kpi"><b>${esc(fmtMin(P.solar.sunrise))}</b><small>Lever</small></div><div class="kpi"><b>${esc(fmtMin(P.solar.sunset))}</b><small>Coucher</small></div><div class="kpi"><b>${esc(fmtMin(P.turn))}</b><small>Demi-tour</small></div></div><p class="small">Durée A/R estimée ${esc(fmtH(o.h))} · limite = coucher − 45 % de cette durée − 20 min, pour être redescendu avant la nuit.</p>`:'<p class="small">Soleil indisponible à cette latitude.</p>';
-  const prof=g?'<h4 class="h4">Profil de la trace</h4><canvas id="trSheetProf" height="140" style="width:100%;display:block"></canvas>':'<p class="small mut">Pas de trace GPX pour ce sommet. Importe-en une dans la fiche (carte) ou dans l’onglet Trace du mode Terrain.</p>';
+  const clocks=P.unfit||P.late||P.turn==null?'':`<div class="kpis" style="margin:8px 0"><div class="kpi"><b>${esc(fmtMinH(P.depart))}</b><small>Départ</small></div><div class="kpi"><b>${esc(fmtMin(P.turn))}</b><small>Demi-tour</small></div><div class="kpi"><b>${esc(fmtMin(P.back))}</b><small>Retour</small></div></div>`;
+  const sun=P.solar&&P.solar.sunrise!=null?`<div class="kpis" style="margin:8px 0"><div class="kpi"><b>${esc(fmtMin(P.solar.sunrise))}</b><small>Lever</small></div><div class="kpi"><b>${esc(fmtMin(P.solar.sunset))}</b><small>Coucher</small></div></div>${clocks}<p class="small">${esc(planPhrase(P))} Durée A/R estimée ${esc(fmtH(o.h))} · départ = coucher − durée − ${PLAN_MARGIN} min, demi-tour = coucher − 45 % − ${PLAN_MARGIN} min, retour = coucher − ${PLAN_MARGIN} min.</p>`:'<p class="small">Soleil indisponible à cette latitude.</p>';
+  const prof=g?'<p class="h4">Profil de la trace</p><canvas id="trSheetProf" height="140" style="width:100%;display:block"></canvas>':'<p class="small mut">Pas de trace GPX pour ce sommet. Importe-en une dans la fiche (carte) ou dans l’onglet Trace du mode Terrain.</p>';
   return `<div class="card" id="trCard"><h3>🧭 Sur le terrain — ${esc(when)}</h3>${sun}${prof}<div class="row" style="margin-top:10px"><button type="button" class="btn" data-terrain-open="${o.n}">Ouvrir le viseur AR sur ce sommet</button><button type="button" class="btn sec" data-proche="${o.n}">Prévenir un proche</button></div></div>`;
 }
 function terrainTrackFromPts(pts){
@@ -4273,24 +4344,25 @@ const TERRAIN={
   paint(){
     const o=this.obs, az=Math.round(((this.az%360)+360)%360);
     const hud=$('trHud'); if(hud) hud.textContent=`${terrainCardinal(az)} ${String(az).padStart(3,'0')}° · alt. ${Math.round(o.alt)} m · GPS ${o.accuracy!=null?'±'+Math.round(o.accuracy)+' m':(o.source==='gps'?'ok':'en attente')}`;
-    const solar=calcSolarNOAA(o.lat,o.lon,new Date());
+    const P=this.focus?planHoraire(this.focus, todayISO()):planHoraire({h:4}, todayISO(), [o.lat,o.lon]);
+    const solar=P.solar||{};
     const len=solar.sunrise!=null&&solar.sunset!=null?((solar.sunset-solar.sunrise+1440)%1440):null;
-    const total=this.track?Math.round(terrainMetrics(this.track).totalDist/1000/4*60+terrainMetrics(this.track).dPlus/350*60):Math.round(((this.focus&&this.focus.h)||4)*60);
-    const turn=terrainTurnaround(solar.sunset,total);
     const setTxt=(id,t)=>{ const e=$(id); if(e) e.textContent=t; };
     setTxt('trRise',fmtMin(solar.sunrise)); setTxt('trSet',fmtMin(solar.sunset)); setTxt('trDusk',fmtMin(solar.dusk));
     setTxt('trLen',len==null?'--':(Math.floor(len/60)+' h '+String(Math.round(len%60)).padStart(2,'0')));
-    setTxt('trSunWhere',o.lat.toFixed(3)+'°, '+o.lon.toFixed(3)+'°'+(this.focus?' · viseur : '+this.focus.sommet:''));
-    setTxt('trTurn',turn==null?'':'Demi-tour conseillé : '+fmtMin(turn)+' (coucher '+fmtMin(solar.sunset)+').');
+    setTxt('trSunWhere',(this.focus?'départ de '+this.focus.sommet+' · ':'')+P.ll[0].toFixed(3)+'°, '+P.ll[1].toFixed(3)+'°');
+    setTxt('trTurn',planPhrase(P));
     setTxt('trPos',Math.abs(o.lat).toFixed(5)+(o.lat<0?' S':' N')+' · '+Math.abs(o.lon).toFixed(5)+(o.lon<0?' W':' E'));
     const age=o.fix?Math.max(0,Math.round((Date.now()-o.fix)/1000)) : null;
     setTxt('trPosMeta','alt. '+Math.round(o.alt)+' m'+(o.accuracy!=null?' · ±'+Math.round(o.accuracy)+' m':'')+(age!=null?' · il y a '+age+' s':' · position pas encore confirmée par le GPS'));
-    setTxt('trSosSun','Coucher '+fmtMin(solar.sunset)+(turn!=null?' · demi-tour '+fmtMin(turn):''));
+    setTxt('trSosSun',planPhrase(P));
     const sms=$('trSms');
     if(sms){ const body='URGENCE MONTAGNE\nWGS84: '+o.lat.toFixed(5)+', '+o.lon.toFixed(5)+'\nAlt: '+Math.round(o.alt)+' m'+(o.accuracy!=null?'\nGPS ±'+Math.round(o.accuracy)+' m':''); sms.href='sms:114?body='+encodeURIComponent(body); }
+    const prof=$('trProfile'), mp=$('trMap'), empty=$('trNoTrack');
     if(this.track){ setTxt('trTrackName',this.track.name||'Trace'); const m=terrainMetrics(this.track); setTxt('trTrackStat',(m.totalDist/1000).toFixed(1)+' km · D+ '+Math.round(m.dPlus)+' m · D- '+Math.round(m.dMinus)+' m');
-      this.drawProfile($('trProfile'),this.track); this.drawMap($('trMap'),this.track); }
-    else { setTxt('trTrackName','Aucune trace importée.'); setTxt('trTrackStat',''); }
+      if(prof) prof.hidden=false; if(mp) mp.hidden=false; if(empty) empty.hidden=true;
+      this.drawProfile(prof,this.track); this.drawMap(mp,this.track); }
+    else { setTxt('trTrackName','Aucune trace importée.'); setTxt('trTrackStat',''); if(prof) prof.hidden=true; if(mp) mp.hidden=true; if(empty) empty.hidden=false; }
   },
   drawAR(){
     const c=$('trCanvas'), stage=$('trStage'); if(!c||!stage) return;
@@ -4403,15 +4475,21 @@ function feuLevel(o, day){
   if(!day) return {k:'mute', label:'Météo…'};
   const wind=+day.wind||0, gust=+day.gust||0, code=+day.code||0, temp=day.temp, freeze=day.freeze;
   const under=freeze!=null&&isFinite(+freeze)&&+freeze<o.altSom;
-  let late=false;
+  let late=false, why='';
   if(st.datePrevue===todayISO()){
-    const I=OBJ_INFO[o.n]||{}, ll=(I.start&&I.start.ll)||I.sum;
-    if(ll){ const solar=calcSolarNOAA(ll[0],ll[1],new Date()); const turn=terrainTurnaround(solar.sunset, Math.round((o.h||3)*60));
-      const now=new Date(); if(turn!=null&&now.getHours()*60+now.getMinutes()>turn) late=true; }
+    const P=planHoraire(o, todayISO());
+    if(P.late||P.unfit) late=true;
   }
-  if(code>=95||wind>=70||late) return {k:'red', label:'Rouge'};
-  if(wind>=40||gust>=60||(temp!=null&&+temp<=0)||under) return {k:'orange', label:'Orange'};
-  return {k:'green', label:'Vert'};
+  if(code>=95) why='orage';
+  else if(wind>=70) why='vent ≥ 70 km/h';
+  else if(late) why='départ trop tardif';
+  if(code>=95||wind>=70||late) return {k:'red', label:'Déconseillé', why:why||'conditions défavorables'};
+  if(wind>=40) why='vent ≥ 40 km/h';
+  else if(gust>=60) why='rafales ≥ 60 km/h';
+  else if(temp!=null&&+temp<=0) why='température ≤ 0 °C';
+  else if(under) why='isotherme sous le sommet';
+  if(wind>=40||gust>=60||(temp!=null&&+temp<=0)||under) return {k:'orange', label:'Vigilance', why};
+  return {k:'green', label:'Favorable', why:'dans les seuils'};
 }
 function feuCache(){ return lsGet(FEU_KEY)||{}; }
 function feuDay(n){ const c=feuCache()[n]; const st=objState(n); if(!c||c.date!==st.datePrevue) return null; return c; }
@@ -4419,8 +4497,8 @@ function feuBadgeHTML(o){
   const day=o&&feuInWindow(objState(o.n).datePrevue)?feuDay(o.n):null;
   const L=feuLevel(o, feuInWindow(objState(o.n).datePrevue)?(day||null):null);
   if(L.k==='mute'&&!objState(o.n).datePrevue) return `<span class="feu mute">${esc(L.label)}</span>`;
-  const hint=day?(esc(fmtMin(terrainPlan(o).turn))+' · vent '+(day.wind!=null?Math.round(day.wind):'–')+' km/h'):esc(L.label);
-  return `<span class="feu ${L.k}" title="${esc(L.label)}"><i></i>${esc(L.label)}</span> <span class="small mut">${L.k==='done'&&objState(o.n).dateRealisee?esc('Fait le '+dFR(objState(o.n).dateRealisee)):hint}</span>`;
+  const hint=day?(esc(planPhrase(terrainPlan(o)))+' · vent '+(day.wind!=null?Math.round(day.wind):'–')+' km/h'+(L.why?' · '+L.why:'')):esc(L.why||L.label);
+  return `<span class="feu ${L.k}" title="${esc(L.label+(L.why?' : '+L.why:''))}"><i></i>${esc(L.label)}</span> <span class="small mut">${L.k==='done'&&objState(o.n).dateRealisee?esc('Fait le '+dFR(objState(o.n).dateRealisee)):hint}</span>`;
 }
 function feuURL(o){ const I=OBJ_INFO[o.n]||{}; const ll=I.sum||[45,3];
   return 'https://api.open-meteo.com/v1/forecast?latitude='+ll[0]+'&longitude='+ll[1]+'&elevation='+Math.round(o.altSom)+'&daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,freezing_level_height_max&timezone=Europe%2FParis&forecast_days=16';
@@ -4468,7 +4546,7 @@ function renderSac(){
   const rows=keys.map(k=>{
     const bought=sacBought(k), on=!!st[k];
     if(!bought) miss++;
-    return `<label class="refck"><input type="checkbox" data-sac="${esc(k)}"${on?' checked':''}> ${esc(GEAR[k].l)}${bought?'':' <span class="small" style="color:#fdba74">Pas encore acheté</span>'}</label>`;
+    return `<label class="refck"><input type="checkbox" data-sac="${esc(k)}"${on?' checked':''}> <span>${esc(GEAR[k].l)}</span>${bought?'':'<span class="small sacmiss" style="color:#fdba74">Pas encore acheté</span>'}</label>`;
   }).join('');
   box.innerHTML=`<div class="card"><h3>Checklist de sac</h3>
     <div class="grid"><div><label for="sacObj">Sortie</label><select id="sacObj">${opts}</select></div></div>
@@ -4490,26 +4568,27 @@ function saisonBilan(year){
   const faits=OBJECTIFS.filter(o=>{ const st=objState(o.n); return st.statut==='Fait'&&(st.dateRealisee||'').slice(0,4)===y; });
   const names=[...new Set(faits.map(o=>o.sommet))];
   const weeks={};
-  S.forEach(s=>{ const d=parseISO(s.date); const k='S'+isoWeek(d); weeks[k]=(weeks[k]||0)+(+s.dplus||0); });
-  return {year:+y, n:S.length, km:S.reduce((t,s)=>t+(+s.dist||0),0), dp:S.reduce((t,s)=>t+(+s.dplus||0),0), sec:S.reduce((t,s)=>t+(+s.dur||0),0), best, faits:faits.length, names, weeks};
+  S.forEach(s=>{ const d=parseISO(s.date); const k=isoWeekYear(d)*100+isoWeek(d); weeks[k]=(weeks[k]||0)+(+s.dplus||0); });
+  const weekOrder=Object.keys(weeks).map(Number).sort((a,b)=>a-b);
+  return {year:+y, n:S.length, km:S.reduce((t,s)=>t+(+s.dist||0),0), dp:S.reduce((t,s)=>t+(+s.dplus||0),0), sec:S.reduce((t,s)=>t+(+s.dur||0),0), best, faits:faits.length, names, weeks, weekOrder};
 }
 function renderSaison(){
   const box=$('saisonBox'); if(!box) return;
   const y=new Date().getFullYear(), B=saisonBilan(y);
-  const wk=Object.keys(B.weeks), max=Math.max(1,...Object.values(B.weeks));
-  const bars=wk.map(k=>{ const h=Math.round(B.weeks[k]/max*56); return `<div style="flex:1;min-width:0;text-align:center"><div style="height:64px;display:flex;align-items:flex-end;justify-content:center"><i style="display:block;width:70%;height:${h}px;border-radius:4px;background:#34b38a"></i></div><span class="small mut">${esc(k)}</span></div>`; }).join('');
+  const wk=B.weekOrder||[], max=Math.max(1,...wk.map(k=>B.weeks[k]));
+  const bars=wk.map(k=>{ const h=Math.round(B.weeks[k]/max*56); const wy=Math.floor(k/100), wn=k%100; const lab='S'+wn+(wy!==+y?'·'+String(wy).slice(2):''); return `<div style="flex:1;min-width:0;text-align:center"><div style="height:64px;display:flex;align-items:flex-end;justify-content:center"><i style="display:block;width:70%;height:${h}px;border-radius:4px;background:#34b38a"></i></div><span class="small mut">${esc(lab)}</span></div>`; }).join('');
   const best=B.best?`${esc(dFR(B.best.date))} · ${esc(f(B.best.dist,1))} km · D+ ${esc(f(B.best.dplus,0))} m · ${esc(fmtDur(B.best.dur))}${B.best.n>1?' · '+B.best.n+' imports du même jour':''}${B.best.lieu?' · '+esc(B.best.lieu):''}`:'Aucune sortie.';
   box.innerHTML=`<div class="card" id="saisonCard"><h3>Bilan de saison ${y}</h3>
     <div class="kpis"><div class="kpi"><b>${esc(String(B.faits))}</b><small>voies gravies</small></div><div class="kpi"><b>${esc(f(B.dp,0))}</b><small>m de D+</small></div><div class="kpi"><b>${esc(f(B.km,1))}</b><small>km</small></div></div>
     <p class="small">${esc(fmtDur(B.sec))} en séance${B.names.length?' · '+esc(B.names.join(', ')):' · aucun sommet marqué Fait cette année'}</p>
     <div class="row" style="align-items:flex-end;gap:4px;margin:8px 0">${bars||'<span class="small mut">Pas encore de D+ cette année.</span>'}</div>
     <p class="small"><b>Plus belle sortie</b> (journée regroupée) · ${best}</p>
-    <h4 class="h4">Mini-carte des traces</h4><canvas id="saisonMap" height="120" style="width:100%;display:block;background:#0b1a17;border-radius:12px"></canvas>
+    <p class="h4">Mini-carte des traces</p><canvas id="saisonMap" height="120" hidden style="width:100%;display:block;background:#0b1a17;border-radius:12px"></canvas>
     <p class="small mut" id="saisonMapNote"></p></div>`;
   const c=$('saisonMap'), note=$('saisonMapNote');
   let tr=null; try{ tr=JSON.parse(localStorage.getItem(TERRAIN_KEY)||'null'); }catch(e){}
-  if(tr&&tr.points&&tr.points.length>1&&c){ TERRAIN.drawMap(c,tr); if(note) note.textContent='Trace enregistrée dans le mode Terrain (hors journal).'; }
-  else if(note) note.textContent='Aucune trace Terrain sur cet appareil.';
+  if(tr&&tr.points&&tr.points.length>1&&c){ c.hidden=false; TERRAIN.drawMap(c,tr); if(note) note.textContent='Trace enregistrée dans le mode Terrain (hors journal).'; }
+  else { if(c) c.hidden=true; if(note) note.textContent='Aucune trace Terrain sur cet appareil. La carte reste vide tant qu’aucune trace n’est enregistrée.'; }
 }
 function procheLoad(){ const o=lsGet(PROCHE_KEY); return o&&typeof o==='object'?o:{name:'',tel:'',back:'15:30',alert:'16:30'}; }
 function procheSave(o){ lsSet(PROCHE_KEY, {name:String(o.name||'').slice(0,80), tel:String(o.tel||'').replace(/[^\d+]/g,'').slice(0,20), back:o.back||'', alert:o.alert||''}); }
@@ -4521,7 +4600,13 @@ function procheText(o, back, alertH){
 function procheOpen(n){
   const o=OBJECTIFS.find(x=>x.n===+n)||nextObjective()||OBJECTIFS[0];
   const p=procheLoad();
-  $('pr_name').value=p.name||''; $('pr_tel').value=p.tel||''; $('pr_back').value=p.back||'15:30'; $('pr_alert').value=p.alert||'16:30';
+  const P=planHoraire(o, todayISO());
+  let back=p.back||'', al=p.alert||'';
+  if(!P.unfit&&P.back!=null&&P.solar&&P.solar.sunset!=null){
+    if(!back||back==='15:30') back=fmtMin(P.back);
+    if(!al||al==='16:30') al=fmtMin(P.solar.sunset);
+  }
+  $('pr_name').value=p.name||''; $('pr_tel').value=p.tel||''; $('pr_back').value=back; $('pr_alert').value=al;
   $('procheDlg').dataset.n=o.n; $('procheDlg').hidden=false;
   prochePaint();
 }
@@ -4785,6 +4870,7 @@ function init(){
   ['f_dist','f_dur','f_dplus'].forEach(id=>$(id).addEventListener('input',updAuto));
   $('fSess').addEventListener('submit',e=>{ e.preventDefault(); const {s,errs}=readForm({confirmDur:true});
     if(errs.length){ alert('Valeurs invalides : '+errs.join(', ')); return; }
+    if(sessionEmpty(s)){ toast('Séance vide : indique au moins une durée, une distance, un dénivelé ou le détail des exercices.'); return; }
     const id=$('f_id').value; let sid=id, wasObj=null; // v38 : séance enregistrée → analyse
     s.updatedAt=Date.now();
     if(id){ const i=DB.sessions.findIndex(x=>x.id===id); if(i>=0) wasObj=DB.sessions[i].objN??null;
