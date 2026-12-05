@@ -507,6 +507,17 @@ body.pg-obj header:not(.scrolled) small{color:#dfe9e6}
 body.terrain-on{overflow:hidden}
 body.terrain-on nav,body.terrain-on .fab{display:none!important}
 .trline{margin:4px 0 8px;color:var(--glacier)}
+.feu{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px;white-space:nowrap}
+.feu i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.feu.green{background:rgba(74,222,128,.14);color:#86efac;border:1px solid rgba(74,222,128,.35)}
+.feu.orange{background:rgba(251,146,60,.16);color:#fdba74;border:1px solid rgba(251,146,60,.4)}
+.feu.red{background:rgba(248,113,113,.16);color:#fca5a5;border:1px solid rgba(248,113,113,.45)}
+.feu.mute,.feu.done{background:rgba(255,255,255,.05);color:var(--mut);border:1px solid var(--line)}
+.feu.done{color:#86efac;border-color:rgba(74,222,128,.3)}
+.retsheet{position:fixed;left:0;right:0;bottom:0;z-index:85;max-height:88vh;overflow:auto;background:#10231f;border-radius:22px 22px 0 0;padding:12px 14px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.5)}
+.retsheet[hidden]{display:none}
+.sacal{padding:10px 12px;border-radius:14px;background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.35);margin:8px 0}
+.smspre{white-space:pre-wrap;background:rgba(8,20,18,.6);border-radius:14px;padding:10px 12px;font-size:14px}
 .jjcd{font:800 52px/1.1 system-ui;text-align:center;margin:10px 0 2px;font-variant-numeric:tabular-nums;color:#4ade80}.jjcd.warn{color:#fb923c}.jjcd.over{color:#f87171;font-size:40px}.jjcd.ok{color:#4ade80}
 .jjpill{font-size:12px;color:#4ade80;white-space:nowrap;margin:4px 8px 0 auto}.jjadj{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.jjadj .btn{min-height:44px}
 .jjwx{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:11px;opacity:.95}.jjwx div{background:rgba(255,255,255,.05);border-radius:10px;padding:8px 2px;min-width:0;overflow-wrap:anywhere}.jjwx b{display:block;font-size:19px}
@@ -650,6 +661,7 @@ header .brand>div{min-width:0;overflow:hidden}
 <section class="page" id="p-evo">
   <div class="seg subnav" role="tablist" aria-label="Évolution"><button class="on" data-sub="evo" role="tab" aria-selected="true">Entraînement</button><button data-sub="poids" role="tab" aria-selected="false">⚖️ Poids</button></div>
   <div class="seg"><button id="sgW" class="on">Hebdomadaire</button><button id="sgM">Mensuel</button><button id="sgD">Quotidien</button></div>
+  <div id="saisonBox"></div>
   <div id="evoW">
     <div id="evoTrain"></div>
     <div class="card"><h3>D+ (colonnes) et distance (ligne) par semaine</h3><div class="chart" id="chW1"></div></div>
@@ -676,6 +688,7 @@ header .brand>div{min-width:0;overflow:hidden}
 <!-- EQUIPEMENT -->
 <section class="page" id="p-equip">
   <div class="seg subnav" role="tablist" aria-label="Préparation"><button data-sub="prep" role="tab" aria-selected="false">Préparation</button><button class="on" data-sub="equip" role="tab" aria-selected="true">🎒 Équipement</button></div>
+  <div id="sacBox"></div>
   <div class="card">
     <div class="kpis" id="eqKpi"></div>
   </div>
@@ -792,6 +805,11 @@ header .brand>div{min-width:0;overflow:hidden}
       <h3>Trace GPX</h3>
       <p class="small" id="trTrackName">Aucune trace importée.</p>
       <input id="trGpxFile" type="file" accept=".gpx,application/gpx+xml,text/xml">
+      <div class="row" style="margin-top:8px;gap:8px">
+        <button type="button" class="btn sm" id="trRec">Enregistrer</button>
+        <button type="button" class="btn sm sec" id="trRecStop" hidden>Arrêter</button>
+      </div>
+      <p class="small" id="trRecStat"></p>
       <p class="small" id="trTrackStat"></p>
     </div>
     <canvas id="trProfile" height="170" style="width:100%;background:#120404;border-radius:12px"></canvas>
@@ -821,6 +839,45 @@ header .brand>div{min-width:0;overflow:hidden}
   </section>
 </div>
 <div id="trStrobe" aria-hidden="true"><div id="trStrobeSym" style="font-size:64px;font-weight:900">SOS</div><button type="button" class="trstrobe" id="trStrobeStop">Arrêter le stroboscope</button></div>
+<div id="retSheet" class="retsheet" hidden role="dialog" aria-modal="true" aria-labelledby="retTitle">
+  <h2 id="retTitle">Créer la séance</h2>
+  <p class="small mut" id="retLead">Pré-remplie à partir de la trace. Le BPM reste vide.</p>
+  <div class="grid">
+    <div><label for="rs_date">Date</label><input type="date" id="rs_date"></div>
+    <div><label for="rs_type">Type</label><select id="rs_type"><option>Randonnée</option><option>Marche</option><option>Trail</option></select></div>
+    <div class="full"><label for="rs_obj">Sommet</label><select id="rs_obj"></select></div>
+    <div><label for="rs_dist">Distance (km)</label><input id="rs_dist" inputmode="decimal"></div>
+    <div><label for="rs_dplus">D+ (m)</label><input id="rs_dplus" inputmode="decimal"></div>
+    <div><label for="rs_dur">Durée (h:mm:ss)</label><input id="rs_dur" inputmode="numeric"></div>
+    <div><label>Vitesse</label><div class="small" id="rs_speed"></div></div>
+    <div class="full"><label for="rs_bpm">BPM moyen</label><input id="rs_bpm" inputmode="numeric" placeholder="À compléter"></div>
+    <div class="full"><label for="rs_notes">Notes</label><textarea id="rs_notes" rows="2"></textarea></div>
+  </div>
+  <label class="refck" for="rs_fait"><input type="checkbox" id="rs_fait"> Marquer l’objectif comme gravi</label>
+  <p class="small mut" id="rs_faitHint"></p>
+  <div class="row sheet-actions">
+    <button type="button" class="btn sec" id="rsCancel">Annuler</button>
+    <button type="button" class="btn" id="rsCreate">Créer la séance</button>
+  </div>
+</div>
+<div id="procheDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="procheTitle">
+  <div class="dlgbox card">
+    <h2 id="procheTitle">Prévenir un proche</h2>
+    <p class="small mut">Le SMS s’ouvre dans l’appli Messages. Rien n’est envoyé d’ici.</p>
+    <div class="grid">
+      <div><label for="pr_name">Nom du contact</label><input id="pr_name" autocomplete="name"></div>
+      <div><label for="pr_tel">Numéro</label><input id="pr_tel" type="tel" inputmode="tel" autocomplete="tel"></div>
+      <div><label for="pr_back">Retour prévu</label><input id="pr_back" type="time"></div>
+      <div><label for="pr_alert">Heure d’alerte</label><input id="pr_alert" type="time"></div>
+    </div>
+    <p class="small mut" id="pr_who"></p>
+    <div class="smspre" id="pr_preview"></div>
+    <div class="row" style="margin-top:10px">
+      <a class="btn" id="pr_sms" href="sms:">Ouvrir l’appli SMS</a>
+      <button type="button" class="btn sec" id="pr_close">Fermer</button>
+    </div>
+  </div>
+</div>
 <nav>
   <span class="ind" aria-hidden="true"></span>
   <button class="fab" data-p="add" aria-label="Ajouter une séance"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -1764,7 +1821,7 @@ function renderObj(){ try{ JEU.render(); }catch(e){ console.warn('bandeau',e); }
       <div class="kpi"><b>${f(o.altDep,0)} m</b><small>alt. départ</small></div><div class="kpi"><b>${f(o.altSom,0)} m</b><small>alt. sommet</small></div><div class="kpi"><b>≈ ${f(o.dplus,0)} m</b><small>${o.multi?'D+ cumulé':'D+ estimé'}</small></div>
       <div class="kpi"><b>≈ ${f(o.dist,1)} km</b><small>distance</small></div><div class="kpi" style="grid-column:span 2"><b style="font-size:13.5px">${esc(o.duree)}</b><small>durée estimée</small></div></div></div>
     <div class="small"><span class="mut">Difficulté :</span> ${esc(o.diff)} · <span class="mut">Confiance :</span> ${esc(o.conf)}</div>
-    <div class="small mut" style="margin:3px 0 8px">${esc(o.note)}</div>${terrainLineHTML(o)}${(CLOSURES[o.n]||[]).filter(c=>c.to>=todayISO()).map(c=>closureCardHTML(c)).join('')}
+    <div class="small mut" style="margin:3px 0 8px">${esc(o.note)}</div>${terrainLineHTML(o)}<div class="row" style="margin:0 0 8px">${feuBadgeHTML(o)}</div>${(CLOSURES[o.n]||[]).filter(c=>c.to>=todayISO()).map(c=>closureCardHTML(c)).join('')}
     ${ASC.mini(o)}
     <div class="grid">
       <div><label>Statut</label><select data-obj="${o.n}" data-k="statut" aria-label="Statut – ${esc(o.sommet)}">${STATUTS.map(x=>`<option${x===st.statut?' selected':''}>${x}</option>`).join('')}</select></div>
@@ -2011,6 +2068,7 @@ function renderPrep(){
 
 /* ---------- Évolution ---------- */
 function renderEvo(){
+  try{ renderSaison(); }catch(e){ console.warn('saison',e); }
   if($('evoD')&&$('evoD').style.display!=='none') renderDaily();
   const et=$('evoTrain'); if(et) et.innerHTML=trainingAdviceHTML();
   const ws=weeksRange(); const wa=ws.map(weekAgg);
@@ -2039,7 +2097,7 @@ function findItem(cid,iid){ const c=DB.equip.find(x=>x.id===cid); return [c, c&&
 function fmtW(g){ if(g==null||!isFinite(g)) return '–'; g=Math.round(g); return g>=1000? f(g/1000,2)+' kg' : f(g,0)+' g'; }
 function catWeight(c){ let w=0,miss=0,n=0; (c.items||[]).forEach(i=>{ if(!i.bought) return; n++; if(i.wg) w+=i.wg; else miss++; }); return {w,miss,n}; }
 function baseWeight(){ let w=0,miss=0,n=0; DB.equip.forEach(c=>{ const x=catWeight(c); w+=x.w; miss+=x.miss; n+=x.n; }); return {w,miss,n}; }
-function renderEquip(){
+function renderEquip(){ try{ renderSac(); }catch(e){ console.warn('sac',e); }
   let tot=0,bought=0,nb=0,nbB=0;
   DB.equip.forEach(c=>c.items.forEach(i=>{ nb++; if(i.bought) nbB++; if(i.price){ tot+=i.price; if(i.bought) bought+=i.price; } }));
   const BW=baseWeight();
@@ -4079,7 +4137,7 @@ function terrainCardHTML(o){
   const when=P.today?'aujourd’hui (pas de date prévue)':('date prévue : '+dFR(P.iso));
   const sun=P.solar&&P.solar.sunrise!=null?`<div class="kpis" style="margin:8px 0"><div class="kpi"><b>${esc(fmtMin(P.solar.sunrise))}</b><small>Lever</small></div><div class="kpi"><b>${esc(fmtMin(P.solar.sunset))}</b><small>Coucher</small></div><div class="kpi"><b>${esc(fmtMin(P.turn))}</b><small>Demi-tour</small></div></div><p class="small">Durée A/R estimée ${esc(fmtH(o.h))} · limite = coucher − 45 % de cette durée − 20 min, pour être redescendu avant la nuit.</p>`:'<p class="small">Soleil indisponible à cette latitude.</p>';
   const prof=g?'<h4 class="h4">Profil de la trace</h4><canvas id="trSheetProf" height="140" style="width:100%;display:block"></canvas>':'<p class="small mut">Pas de trace GPX pour ce sommet. Importe-en une dans la fiche (carte) ou dans l’onglet Trace du mode Terrain.</p>';
-  return `<div class="card" id="trCard"><h3>🧭 Sur le terrain — ${esc(when)}</h3>${sun}${prof}<button type="button" class="btn" data-terrain-open="${o.n}" style="margin-top:10px">Ouvrir le viseur AR sur ce sommet</button></div>`;
+  return `<div class="card" id="trCard"><h3>🧭 Sur le terrain — ${esc(when)}</h3>${sun}${prof}<div class="row" style="margin-top:10px"><button type="button" class="btn" data-terrain-open="${o.n}">Ouvrir le viseur AR sur ce sommet</button><button type="button" class="btn sec" data-proche="${o.n}">Prévenir un proche</button></div></div>`;
 }
 function terrainTrackFromPts(pts){
   const out=[]; let cum=0;
@@ -4120,7 +4178,7 @@ function terrainDrawSheet(g){
   requestAnimationFrame(()=>TERRAIN.drawProfile(c,track));
 }
 const TERRAIN={
-  back:'obj', pendingN:null, running:false, fov:74, az:0, pitch:0, _s:0, _c:1, gpsId:null, stream:null, raf:0, gyro:false,
+  back:'obj', pendingN:null, running:false, fov:74, az:0, pitch:0, _s:0, _c:1, gpsId:null, stream:null, raf:0, gyro:false, rec:{on:false,pts:[],t0:0},
   obs:{lat:45.77,lon:2.96,alt:1000,accuracy:null,source:'sim',fix:0},
   track:null, focus:null, strobeT:null, strobeStream:null, wake:null,
   _ori:null,
@@ -4165,6 +4223,9 @@ const TERRAIN={
         this.obs.lat=pos.coords.latitude; this.obs.lon=pos.coords.longitude;
         if(typeof pos.coords.altitude==='number'&&!isNaN(pos.coords.altitude)) this.obs.alt=Math.round(pos.coords.altitude);
         this.obs.accuracy=pos.coords.accuracy; this.obs.source='gps'; this.obs.fix=Date.now();
+        if(this.rec&&this.rec.on){ const prev=this.rec.pts[this.rec.pts.length-1]; const pt={lat:this.obs.lat,lon:this.obs.lon,alt:this.obs.alt||0,t:Date.now(),dist:0};
+          if(prev){ const d=terrainHaversine(prev.lat,prev.lon,pt.lat,pt.lon); if(d<4) { this.paint(); return; } pt.dist=prev.dist+d; }
+          this.rec.pts.push(pt); }
         this.paint();
       },()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
     }catch(e){ this.gpsId=null; }
@@ -4291,6 +4352,14 @@ const TERRAIN={
     ctx.fillStyle='#ffb4b4'; ctx.beginPath(); ctx.arc(px(pts[0].lon),py(pts[0].lat),4,0,Math.PI*2); ctx.fill();
     ctx.strokeStyle='#fff'; ctx.beginPath(); ctx.arc(px(this.obs.lon),py(this.obs.lat),6,0,Math.PI*2); ctx.stroke();
   },
+  recStart(){ this.rec={on:true,pts:[],t0:Date.now()}; const a=$('trRec'), b=$('trRecStop'), s=$('trRecStat'); if(a) a.hidden=true; if(b) b.hidden=false; if(s) s.textContent='Enregistrement… le GPS ajoute les points.'; },
+  recStop(){
+    const rec=this.rec||{pts:[],t0:0}; this.rec={on:false,pts:[],t0:0};
+    const a=$('trRec'), b=$('trRecStop'); if(a) a.hidden=false; if(b) b.hidden=true;
+    if(!rec.pts||rec.pts.length<2){ toast('Trace trop courte : au moins deux points GPS.'); return null; }
+    const track={name:'Trace du '+(new Date(rec.t0||Date.now())).toLocaleDateString('fr-FR'), points:rec.pts, startedAt:rec.t0, endedAt:Date.now()};
+    this.track=track; this.saveTrack(); this.paint(); RETOUR.open(track); return track;
+  },
   async importFile(file){
     const text=await file.text();
     const tr=terrainParseGPX(text,file.name);
@@ -4314,6 +4383,205 @@ const TERRAIN={
   }
 };
 
+/* ---------- v42 : retour de trace, feux, sac, proche, bilan. Clés locales hors export / gist. ---------- */
+const FEU_KEY='suiviMontagne.v1.feu';
+const SAC_KEY='suiviMontagne.v1.sac';
+const PROCHE_KEY='suiviMontagne.v1.proche';
+const SAC_MODELS={ete:['creme','lunettes','eau'],hiver:['bonnet','gantsChauds','doudoune','crampons'],bivouac:['tente','duvet','matelas','rechaud','filtre','sac45']};
+function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function feuInWindow(iso){
+  if(!iso||!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const t=todayISO(); if(iso<t) return false;
+  const end=new Date(); end.setDate(end.getDate()+15); const lim=toISO(end); return iso<=lim;
+}
+/* Seuils documentés dans le README. day = {temp, wind, gust, code, freeze} ou null. */
+function feuLevel(o, day){
+  const st=objState(o.n);
+  if(st.statut==='Fait') return {k:'done', label:'Fait'};
+  if(!feuInWindow(st.datePrevue)) return {k:'mute', label:st.datePrevue?'Hors prévision':'À préparer'};
+  if(!day) return {k:'mute', label:'Météo…'};
+  const wind=+day.wind||0, gust=+day.gust||0, code=+day.code||0, temp=day.temp, freeze=day.freeze;
+  const under=freeze!=null&&isFinite(+freeze)&&+freeze<o.altSom;
+  let late=false;
+  if(st.datePrevue===todayISO()){
+    const I=OBJ_INFO[o.n]||{}, ll=(I.start&&I.start.ll)||I.sum;
+    if(ll){ const solar=calcSolarNOAA(ll[0],ll[1],new Date()); const turn=terrainTurnaround(solar.sunset, Math.round((o.h||3)*60));
+      const now=new Date(); if(turn!=null&&now.getHours()*60+now.getMinutes()>turn) late=true; }
+  }
+  if(code>=95||wind>=70||late) return {k:'red', label:'Rouge'};
+  if(wind>=40||gust>=60||(temp!=null&&+temp<=0)||under) return {k:'orange', label:'Orange'};
+  return {k:'green', label:'Vert'};
+}
+function feuCache(){ return lsGet(FEU_KEY)||{}; }
+function feuDay(n){ const c=feuCache()[n]; const st=objState(n); if(!c||c.date!==st.datePrevue) return null; return c; }
+function feuBadgeHTML(o){
+  const day=o&&feuInWindow(objState(o.n).datePrevue)?feuDay(o.n):null;
+  const L=feuLevel(o, feuInWindow(objState(o.n).datePrevue)?(day||null):null);
+  if(L.k==='mute'&&!objState(o.n).datePrevue) return `<span class="feu mute">${esc(L.label)}</span>`;
+  const hint=day?(esc(fmtMin(terrainPlan(o).turn))+' · vent '+(day.wind!=null?Math.round(day.wind):'–')+' km/h'):esc(L.label);
+  return `<span class="feu ${L.k}" title="${esc(L.label)}"><i></i>${esc(L.label)}</span> <span class="small mut">${L.k==='done'&&objState(o.n).dateRealisee?esc('Fait le '+dFR(objState(o.n).dateRealisee)):hint}</span>`;
+}
+function feuURL(o){ const I=OBJ_INFO[o.n]||{}; const ll=I.sum||[45,3];
+  return 'https://api.open-meteo.com/v1/forecast?latitude='+ll[0]+'&longitude='+ll[1]+'&elevation='+Math.round(o.altSom)+'&daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max,freezing_level_height_max&timezone=Europe%2FParis&forecast_days=16';
+}
+async function feuRefresh(force){
+  if(!force&&window.__FEU_MANUAL) return;
+  if(curPage!=='obj'&&!force) return;
+  if(navigator.onLine===false) return;
+  const need=OBJECTIFS.filter(o=>objState(o.n).statut!=='Fait'&&feuInWindow(objState(o.n).datePrevue));
+  let changed=false;
+  for(const o of need){
+    const st=objState(o.n), have=feuCache()[o.n];
+    if(have&&have.date===st.datePrevue&&Date.now()-(have.t||0)<3*3600e3) continue;
+    try{
+      const r=await fetch(feuURL(o)); if(!r.ok) continue; const j=await r.json();
+      const i=(j.daily&&j.daily.time||[]).indexOf(st.datePrevue); if(i<0) continue;
+      const D=j.daily;
+      const all=feuCache();
+      all[o.n]={date:st.datePrevue,t:Date.now(),code:D.weather_code?D.weather_code[i]:0,temp:D.temperature_2m_min?D.temperature_2m_min[i]:null,wind:D.wind_speed_10m_max?D.wind_speed_10m_max[i]:0,gust:D.wind_gusts_10m_max?D.wind_gusts_10m_max[i]:0,freeze:D.freezing_level_height_max?D.freezing_level_height_max[i]:null};
+      lsSet(FEU_KEY,all); changed=true;
+    }catch(e){}
+  }
+  if(changed&&curPage==='obj') renderObj();
+}
+function sacState(){ return lsGet(SAC_KEY)||{}; }
+function sacKey(n,model){ return n+'|'+model; }
+function sacList(n, model){
+  const keys=[]; (OBJ_GEAR[n]||[]).concat(SAC_MODELS[model]||[]).forEach(k=>{ if(GEAR[k]&&keys.indexOf(k)<0) keys.push(k); });
+  return keys;
+}
+function sacBought(k){
+  const g=GEAR[k]; if(!g) return false;
+  for(const c of DB.equip||[]) for(const it of c.items||[]) if(g.re.test(it.name)&&it.bought) return true;
+  return false;
+}
+function renderSac(){
+  const box=$('sacBox'); if(!box) return;
+  const model=(box.dataset.model||'hiver');
+  const n=+(box.dataset.n||11);
+  const o=OBJECTIFS.find(x=>x.n===n)||OBJECTIFS[0];
+  const st=sacState()[sacKey(o.n,model)]||{};
+  const keys=sacList(o.n, model);
+  const opts=OBJECTIFS.map(x=>`<option value="${x.n}"${x.n===o.n?' selected':''}>${esc(x.sommet)}</option>`).join('');
+  let miss=0;
+  const rows=keys.map(k=>{
+    const bought=sacBought(k), on=!!st[k];
+    if(!bought) miss++;
+    return `<label class="refck"><input type="checkbox" data-sac="${esc(k)}"${on?' checked':''}> ${esc(GEAR[k].l)}${bought?'':' <span class="small" style="color:#fdba74">Pas encore acheté</span>'}</label>`;
+  }).join('');
+  box.innerHTML=`<div class="card"><h3>Checklist de sac</h3>
+    <div class="grid"><div><label for="sacObj">Sortie</label><select id="sacObj">${opts}</select></div></div>
+    <div class="seg" aria-label="Modèle de sac" style="margin-top:8px">
+      <button type="button" data-sacmodel="ete"${model==='ete'?' class="on"':''}>Été</button>
+      <button type="button" data-sacmodel="hiver"${model==='hiver'?' class="on"':''}>Hiver</button>
+      <button type="button" data-sacmodel="bivouac"${model==='bivouac'?' class="on"':''}>Bivouac</button>
+    </div>
+    ${miss?`<div class="sacal" role="status">${miss} article${miss>1?'s':''} utile${miss>1?'s':''} à cette sortie ne ${miss>1?'sont':'est'} pas encore acheté${miss>1?'s':''}.</div>`:''}
+    <p class="small mut">${keys.filter(k=>st[k]).length} / ${keys.length} cochés · liste tirée de l’équipement et du matériel du sommet</p>
+    ${rows}</div>`;
+}
+function saisonBilan(year){
+  const y=String(year), S=(DB.sessions||[]).filter(s=>s&&s.date&&s.date.slice(0,4)===y);
+  const by={};
+  S.forEach(s=>{ const d=by[s.date]||(by[s.date]={date:s.date,dist:0,dplus:0,dur:0,n:0,lieu:s.lieu||''}); d.dist+=+s.dist||0; d.dplus+=+s.dplus||0; d.dur+=+s.dur||0; d.n++; if(s.lieu) d.lieu=s.lieu; });
+  const days=Object.values(by);
+  let best=null; days.forEach(d=>{ if(!best||d.dplus>best.dplus||(d.dplus===best.dplus&&d.dist>best.dist)) best=d; });
+  const faits=OBJECTIFS.filter(o=>{ const st=objState(o.n); return st.statut==='Fait'&&(st.dateRealisee||'').slice(0,4)===y; });
+  const names=[...new Set(faits.map(o=>o.sommet))];
+  const weeks={};
+  S.forEach(s=>{ const d=parseISO(s.date); const k='S'+isoWeek(d); weeks[k]=(weeks[k]||0)+(+s.dplus||0); });
+  return {year:+y, n:S.length, km:S.reduce((t,s)=>t+(+s.dist||0),0), dp:S.reduce((t,s)=>t+(+s.dplus||0),0), sec:S.reduce((t,s)=>t+(+s.dur||0),0), best, faits:faits.length, names, weeks};
+}
+function renderSaison(){
+  const box=$('saisonBox'); if(!box) return;
+  const y=new Date().getFullYear(), B=saisonBilan(y);
+  const wk=Object.keys(B.weeks), max=Math.max(1,...Object.values(B.weeks));
+  const bars=wk.map(k=>{ const h=Math.round(B.weeks[k]/max*56); return `<div style="flex:1;min-width:0;text-align:center"><div style="height:64px;display:flex;align-items:flex-end;justify-content:center"><i style="display:block;width:70%;height:${h}px;border-radius:4px;background:#34b38a"></i></div><span class="small mut">${esc(k)}</span></div>`; }).join('');
+  const best=B.best?`${esc(dFR(B.best.date))} · ${esc(f(B.best.dist,1))} km · D+ ${esc(f(B.best.dplus,0))} m · ${esc(fmtDur(B.best.dur))}${B.best.n>1?' · '+B.best.n+' imports du même jour':''}${B.best.lieu?' · '+esc(B.best.lieu):''}`:'Aucune sortie.';
+  box.innerHTML=`<div class="card" id="saisonCard"><h3>Bilan de saison ${y}</h3>
+    <div class="kpis"><div class="kpi"><b>${esc(String(B.faits))}</b><small>voies gravies</small></div><div class="kpi"><b>${esc(f(B.dp,0))}</b><small>m de D+</small></div><div class="kpi"><b>${esc(f(B.km,1))}</b><small>km</small></div></div>
+    <p class="small">${esc(fmtDur(B.sec))} en séance${B.names.length?' · '+esc(B.names.join(', ')):' · aucun sommet marqué Fait cette année'}</p>
+    <div class="row" style="align-items:flex-end;gap:4px;margin:8px 0">${bars||'<span class="small mut">Pas encore de D+ cette année.</span>'}</div>
+    <p class="small"><b>Plus belle sortie</b> (journée regroupée) · ${best}</p>
+    <h4 class="h4">Mini-carte des traces</h4><canvas id="saisonMap" height="120" style="width:100%;display:block;background:#0b1a17;border-radius:12px"></canvas>
+    <p class="small mut" id="saisonMapNote"></p></div>`;
+  const c=$('saisonMap'), note=$('saisonMapNote');
+  let tr=null; try{ tr=JSON.parse(localStorage.getItem(TERRAIN_KEY)||'null'); }catch(e){}
+  if(tr&&tr.points&&tr.points.length>1&&c){ TERRAIN.drawMap(c,tr); if(note) note.textContent='Trace enregistrée dans le mode Terrain (hors journal).'; }
+  else if(note) note.textContent='Aucune trace Terrain sur cet appareil.';
+}
+function procheLoad(){ const o=lsGet(PROCHE_KEY); return o&&typeof o==='object'?o:{name:'',tel:'',back:'15:30',alert:'16:30'}; }
+function procheSave(o){ lsSet(PROCHE_KEY, {name:String(o.name||'').slice(0,80), tel:String(o.tel||'').replace(/[^\d+]/g,'').slice(0,20), back:o.back||'', alert:o.alert||''}); }
+function procheText(o, back, alertH){
+  const I=OBJ_INFO[o.n]||{};
+  const dep=I.start?I.start.nm:o.depart;
+  return 'Je pars à '+o.sommet+' ('+o.altSom+' m) depuis '+dep+'. Retour prévu '+(back||'—')+'. Si tu n’as pas de nouvelles à '+(alertH||'—')+', appelle le 112.';
+}
+function procheOpen(n){
+  const o=OBJECTIFS.find(x=>x.n===+n)||nextObjective()||OBJECTIFS[0];
+  const p=procheLoad();
+  $('pr_name').value=p.name||''; $('pr_tel').value=p.tel||''; $('pr_back').value=p.back||'15:30'; $('pr_alert').value=p.alert||'16:30';
+  $('procheDlg').dataset.n=o.n; $('procheDlg').hidden=false;
+  prochePaint();
+}
+function prochePaint(){
+  const n=+$('procheDlg').dataset.n, o=OBJECTIFS.find(x=>x.n===n)||OBJECTIFS[0];
+  const name=$('pr_name').value.trim(), tel=$('pr_tel').value.trim(), back=$('pr_back').value, al=$('pr_alert').value;
+  procheSave({name, tel, back, alert:al});
+  const msg=procheText(o, back, al);
+  $('pr_preview').textContent=msg;
+  $('pr_who').textContent=name?('Vers '+name):'Indique un nom et un numéro. Ils restent sur cet appareil.';
+  const href=tel?('sms:'+tel+'?body='+encodeURIComponent(msg)):'sms:';
+  $('pr_sms').setAttribute('href', href);
+}
+function nearestSummit(lat,lon){
+  let best=null, bd=1e15;
+  OBJECTIFS.forEach(o=>{ const I=OBJ_INFO[o.n]; if(!I||!I.sum) return; const d=terrainHaversine(lat,lon,I.sum[0],I.sum[1]); if(d<bd){ bd=d; best={o,d}; } });
+  return best&&bd<=25000?best:null;
+}
+const RETOUR={
+  track:null,
+  isOpen(){ const e=$('retSheet'); return !!(e&&!e.hidden); },
+  open(track){
+    this.track=track; const m=terrainMetrics(track);
+    const t0=track.startedAt||0, t1=track.endedAt||t0;
+    const dur=t1>t0?Math.round((t1-t0)/1000):null;
+    const dist=Math.round(m.totalDist/100)/10;
+    const last=track.points[track.points.length-1];
+    const near=last?nearestSummit(last.lat,last.lon):null;
+    const when=t1?toISO(new Date(t1)):todayISO();
+    $('rs_date').value=when; $('rs_type').value='Randonnée';
+    $('rs_obj').innerHTML='<option value="">— aucun sommet proche —</option>'+OBJECTIFS.map(o=>`<option value="${o.n}">${esc(o.sommet)}</option>`).join('');
+    if(near) $('rs_obj').value=String(near.o.n);
+    $('rs_dist').value=String(dist).replace('.',',');
+    $('rs_dplus').value=String(Math.round(m.dPlus));
+    $('rs_dur').value=dur?fmtDur(dur):'';
+    $('rs_bpm').value='';
+    $('rs_notes').value=(track.name?track.name+' · ':'')+Math.round(m.minAlt)+' → '+Math.round(m.maxAlt)+' m';
+    $('rs_fait').checked=!!near;
+    $('rs_faitHint').textContent=near?near.o.sommet+' · à '+Math.round(near.d/100)/10+' km de l’arrivée':'Pas de sommet du catalogue à moins de 25 km.';
+    const sp=dur?dist/(dur/3600):null;
+    $('rs_speed').textContent=sp&&isFinite(sp)?f(sp,1)+' km/h':'–';
+    $('retSheet').hidden=false;
+  },
+  close(){ const e=$('retSheet'); if(e) e.hidden=true; this.track=null; },
+  create(){
+    const dist=num($('rs_dist').value), dplus=num($('rs_dplus').value), dur=hms($('rs_dur').value), bpm=num($('rs_bpm').value);
+    const date=$('rs_date').value;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ toast('Date invalide'); return false; }
+    if(bpm!=null&&(bpm<30||bpm>230)){ toast('BPM entre 30 et 230, ou vide'); return false; }
+    const objN=$('rs_obj').value?+$('rs_obj').value:null;
+    const s={id:uid(), date, type:$('rs_type').value||'Randonnée', dist:dist==null?null:dist, dplus:dplus==null?null:dplus, dminus:dplus==null?null:dplus, dur:(dur&&!isNaN(dur))?dur:null, bpm:bpm==null?null:Math.round(bpm), notes:$('rs_notes').value.trim(), lieu:objN?(OBJECTIFS.find(o=>o.n===objN)||{}).sommet||'':'', objN, updatedAt:Date.now()};
+    DB.sessions.push(s);
+    if($('rs_fait').checked&&objN){
+      DB.objectifs[objN]=Object.assign(objState(objN),{statut:'Fait', dateRealisee:date, updatedAt:Date.now()});
+    }
+    save(); this.close(); renderAll(); toast('Séance créée');
+    return s;
+  }
+};
+
 /* ---------- Nav ---------- */
 let curPage='journal';
 function show(p){
@@ -4332,6 +4600,7 @@ function show(p){
   [...PAGES,'sum'].forEach(t=>document.body.classList.toggle('pg-'+t,t===p));
   if(p==='journal') renderJournal(); if(p==='obj'){ renderObj(); JEU.centre(); } if(p==='prep') renderPrep(); if(p==='evo') renderEvo(); if(p==='poids') renderPoids(); if(p==='equip') renderEquip(); if(p==='data'){ renderSync(); renderSnaps(); renderPrefs(); }
   if(p==='terrain') TERRAIN.start(TERRAIN.pendingN);
+  if(p==='obj') feuRefresh(false);
   const t=$('pageTitle'); if(t&&t.textContent!==TITLES[p]){ t.textContent=TITLES[p]; t.classList.remove('swap'); void t.offsetWidth; t.classList.add('swap'); }
   moveInd(); animateIn($('p-'+p)); if(changed) window.scrollTo(0,0); }
 function renderAll(){ renderJournal(); renderObj(); renderPrep(); renderEvo(); renderPoids(); renderEquip(); if(curPage==='sum'&&curSum) renderSummit(curSum); if(DAYV.isOpen()) DAYV.rerender(); if(TERRAIN.isOpen()) TERRAIN.paint(); if(typeof animateIn==='function') animateIn($('p-'+curPage)); }
@@ -4401,7 +4670,7 @@ function initUI(){
   // feuille : fond, croix, glisser vers le bas, Échap
   $('sheetBg').addEventListener('click',()=>{ if(IMP.isOpen()){ IMP.close(); return; } fillForm(null); show(curPage); });
   $('btnSheetX').addEventListener('click',()=>{ fillForm(null); show(curPage); });
-  addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ const c=e.target.closest&&e.target.closest('[data-day-open]'); if(c&&e.target===c){ e.preventDefault(); DAYV.open(); } return; } if(e.key!=='Escape') return; if(TERRAIN.isOpen()){ e.preventDefault(); const back=TERRAIN.back||'obj'; TERRAIN.stop(); show(back); return; } if(ANA.isOpen()){ ANA.close(); return; } if(DAYV.isOpen()){ DAYV.close(); return; } if(IMP.isOpen()){ IMP.close(); return; } if($('jjMode')&&!$('jjMode').hidden){ e.preventDefault(); jjClose(); return; } /* v39.1 UX-2 */ if($('ascDlg')&&$('ascDlg').classList.contains('on')){ e.preventDefault(); ASC.closeDlg(); return; } /* v39.1 UX-2 */ if(document.body.classList.contains('sheet-open')){ fillForm(null); show(curPage); } else if(curPage==='sum') closeSummit(); });
+  addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ const c=e.target.closest&&e.target.closest('[data-day-open]'); if(c&&e.target===c){ e.preventDefault(); DAYV.open(); } return; } if(e.key!=='Escape') return; if(RETOUR.isOpen()){ e.preventDefault(); RETOUR.close(); return; } if($('procheDlg')&&!$('procheDlg').hidden){ e.preventDefault(); $('procheDlg').hidden=true; return; } if(TERRAIN.isOpen()){ e.preventDefault(); const back=TERRAIN.back||'obj'; TERRAIN.stop(); show(back); return; } if(ANA.isOpen()){ ANA.close(); return; } if(DAYV.isOpen()){ DAYV.close(); return; } if(IMP.isOpen()){ IMP.close(); return; } if($('jjMode')&&!$('jjMode').hidden){ e.preventDefault(); jjClose(); return; } /* v39.1 UX-2 */ if($('ascDlg')&&$('ascDlg').classList.contains('on')){ e.preventDefault(); ASC.closeDlg(); return; } /* v39.1 UX-2 */ if(document.body.classList.contains('sheet-open')){ fillForm(null); show(curPage); } else if(curPage==='sum') closeSummit(); });
   addEventListener('popstate',()=>{ const hs=history.state;
     if(ANA.skipPop){ ANA.skipPop=false; if(ANA.isOpen()&&!(hs&&hs.ana)) try{ history.pushState({ana:1},''); }catch(e){} return; } /* v38 / v38.1 */
     if(IMP.skipPop){ IMP.skipPop=false; if(IMP.isOpen()&&!(hs&&hs.imp)) try{ history.pushState({imp:1},''); }catch(e){} return; } // v39
@@ -4461,11 +4730,26 @@ function init(){
       const fov=e.target.closest('[data-fov]'); if(fov){ TERRAIN.setFov(fov.dataset.fov); return; }
       if(e.target.closest('#trClose')){ const back=TERRAIN.back||'obj'; TERRAIN.stop(); show(back==='terrain'?'obj':back); }
       if(e.target.closest('#trStrobeBtn')) TERRAIN.startStrobe();
+      if(e.target.closest('#trRec')) TERRAIN.recStart();
+      if(e.target.closest('#trRecStop')) TERRAIN.recStop();
     });
     const fi=$('trGpxFile'); if(fi) fi.addEventListener('change',()=>{ const f=fi.files&&fi.files[0]; fi.value=''; if(f) TERRAIN.importFile(f).catch(err=>toast(err.message||'GPX refusé')); });
     const st=$('trStrobeStop'); if(st) st.addEventListener('click',()=>TERRAIN.stopStrobe());
   }
   document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-terrain-open]'); if(!b) return; TERRAIN.pendingN=+b.dataset.terrainOpen; show('terrain'); });
+  document.addEventListener('click',e=>{
+    const sm=e.target.closest&&e.target.closest('[data-sacmodel]'); if(sm){ const box=$('sacBox'); if(box){ box.dataset.model=sm.dataset.sacmodel; renderSac(); } return; }
+    const pr=e.target.closest&&e.target.closest('[data-proche]'); if(pr){ procheOpen(+pr.dataset.proche||curSum); return; }
+  });
+  document.addEventListener('change',e=>{
+    if(e.target&&e.target.id==='sacObj'){ const box=$('sacBox'); if(box){ box.dataset.n=e.target.value; renderSac(); } }
+    if(e.target&&e.target.dataset&&e.target.dataset.sac){ const box=$('sacBox'); const model=(box&&box.dataset.model)||'hiver'; const n=+(box&&box.dataset.n)||11; const all=sacState(); const k=sacKey(n,model); all[k]=all[k]||{}; all[k][e.target.dataset.sac]=e.target.checked; lsSet(SAC_KEY,all); renderSac(); }
+    if(e.target&&(e.target.id==='pr_name'||e.target.id==='pr_tel'||e.target.id==='pr_back'||e.target.id==='pr_alert')) prochePaint();
+  });
+  const rsC=$('rsCancel'), rsK=$('rsCreate'), prX=$('pr_close');
+  if(rsC) rsC.addEventListener('click',()=>RETOUR.close());
+  if(rsK) rsK.addEventListener('click',()=>RETOUR.create());
+  if(prX) prX.addEventListener('click',()=>{ $('procheDlg').hidden=true; });
   $('fltType').addEventListener('change',renderJList); $('fltPer').addEventListener('change',renderJList);
   { let t; $('jSearch').addEventListener('input',()=>{ clearTimeout(t); t=setTimeout(renderJList,150); }); }
   $('sessList').addEventListener('toggle',jToggle,true);
@@ -4559,7 +4843,7 @@ function init(){
     // nouvelle version active : rechargement automatique seulement si rien n'est en cours de saisie
     navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!hadCtl||reloaded) return;
       const ae=document.activeElement, typing=!!(ae&&ae.matches&&ae.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select'));
-      const busy=typing||document.body.classList.contains('sheet-open')||IMP.isOpen()||IMP.running||syncing||(!$('jjMode').hidden)||TERRAIN.isOpen()||ANA.isOpen()||DAYV.isOpen()||!$('impDlg').hidden||($('ascDlg')&&$('ascDlg').classList.contains('on')); // v39.1 / v40.2 / v41
+      const busy=typing||document.body.classList.contains('sheet-open')||IMP.isOpen()||IMP.running||syncing||(!$('jjMode').hidden)||TERRAIN.isOpen()||RETOUR.isOpen()||($('procheDlg')&&!$('procheDlg').hidden)||ANA.isOpen()||DAYV.isOpen()||!$('impDlg').hidden||($('ascDlg')&&$('ascDlg').classList.contains('on')); // v39.1 / v40.2 / v41
       if(busy){ toast('Nouvelle version installée : elle s’appliquera à la prochaine ouverture'); return; } reloaded=true; location.reload(); });
   }
 }

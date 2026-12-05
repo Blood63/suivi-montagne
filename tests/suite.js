@@ -42,7 +42,7 @@ function FIXTURE() {
 }
 (async () => {
   const b = await puppeteer.launch({executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox','--lang=fr-FR']});
-  const fresh = async (url) => { const ctx = await b.createBrowserContext(); const p = await ctx.newPage(); await p.setViewport({width:390,height:844});
+  const fresh = async (url) => { const ctx = await b.createBrowserContext(); const p = await ctx.newPage(); await p.evaluateOnNewDocument(() => { window.__FEU_MANUAL = true; }); await p.setViewport({width:390,height:844});
     // un doigt touche ce qu'il voit : on centre l'élément avant le clic/la frappe (sinon la barre d'actions collante peut le recouvrir)
     for (const m of ['click','type']) { const o = p[m].bind(p); p[m] = async (sel, ...a) => { await p.evaluate(s => { const e = document.querySelector(s); if (e) e.scrollIntoView({block:'center'}); }, sel).catch(()=>{}); return o(sel, ...a); }; }
     // v29 : init() attend l'ouverture d'IndexedDB (async) : après chaque navigation, on attend que les données soient chargées
@@ -2297,7 +2297,7 @@ function FIXTURE() {
     const purposes = (man.icons||[]).map(i => i.purpose);
     ok(man.id === man.start_url && man.start_url === './index.html', 'v40.1 PWA-3 : id aligné sur start_url (./index.html)', man);
     ok(purposes.length >= 4 && purposes.every(p => p === 'any' || p === 'maskable') && !purposes.some(p => /\bany\b.+\bmaskable\b|\bmaskable\b.+\bany\b/.test(p||'')), 'v40.1 PWA-3 : any et maskable en entrées distinctes', purposes);
-    ok(/PREFIX \+ 'v41\.0'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v41.0 : cache SW v41.0, img-v1 et cache reload conservés'); }
+    ok(/PREFIX \+ 'v42\.0'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v42.0 : cache SW v42.0, img-v1 et cache reload conservés'); }
 
   // UX-3 : 0 chevauchement titre / badge
   { const [ctx, p] = await fresh(BASE + '/index.html');
@@ -2779,6 +2779,98 @@ function FIXTURE() {
     ok(R.watched === 1 && R.cleared === 42 && R.stops.length >= 1 && R.added.some(t => t === 'deviceorientation') && R.added.some(t => String(t).indexOf('off:') === 0) && R.closed, 'v41 capteurs : GPS, caméra et boussole démarrés puis arrêtés', R);
     ok(!R.exp && R.csp && /camera=\(self\)/.test(R.pol) && /geolocation=\(self\)/.test(R.pol) && R.v === 4, 'v41 : trace hors export, CSP media blob sans unsafe-eval, DATA_VERSION 4', R);
     ok(p.errs.length === 0, 'v41 : aucune erreur JS', p.errs);
+    await ctx.close(); }
+
+  // ---------- 45. v42 : retour de trace, feux, sac, proche, bilan ----------
+  out.push('45. v42 : séance depuis une trace, feux, checklist, SMS, bilan');
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    const R = await p.evaluate(async () => {
+      const day = new Date(); day.setDate(day.getDate() + 3); const iso = toISO(day);
+      DB.objectifs[11] = {statut:'À préparer', datePrevue:iso, dateRealisee:'', updatedAt:2};
+      const o11 = OBJECTIFS.find(x => x.n === 11);
+      const red = feuLevel(o11, {code:95, wind:10, gust:10, temp:5, freeze:4000}).k;
+      const orange = feuLevel(o11, {code:1, wind:55, gust:20, temp:-6, freeze:1650}).k;
+      const green = feuLevel(o11, {code:1, wind:10, gust:15, temp:8, freeze:4000}).k;
+      DB.objectifs[1] = {statut:'Fait', dateRealisee:'2026-11-06', datePrevue:'', updatedAt:1};
+      const done = feuLevel(OBJECTIFS.find(x => x.n === 1), null).k;
+      const mute = feuLevel(OBJECTIFS.find(x => x.n === 3), null).k;
+      let calls = 0;
+      const of = window.fetch;
+      window.fetch = async (u) => { const s = String(u); if (/open-meteo/.test(s)) { calls++; return new Response(JSON.stringify({daily:{time:[iso], weather_code:[3], temperature_2m_min:[4], wind_speed_10m_max:[12], wind_gusts_10m_max:[20], freezing_level_height_max:[3200]}}), {status:200, headers:{'Content-Type':'application/json'}}); } return of(u); };
+      save(); show('obj');
+      const before = calls;
+      await feuRefresh(true);
+      const badge = feuLevel(o11, feuDay(11)).k;
+      const offline = navigator.onLine;
+      window.fetch = async () => { throw new Error('réseau coupé'); };
+      const again = await feuRefresh(true);
+      window.fetch = of;
+      const n0 = DB.sessions.length;
+      const track = {name:'Trace test', startedAt:Date.now()-5*3600e3, endedAt:Date.now(), points:[
+        {lat:42.95, lon:-0.141, alt:1660, dist:0},
+        {lat:42.93, lon:-0.126, alt:2334, dist:2500}
+      ]};
+      RETOUR.open(track);
+      const pre = {date:$('rs_date').value, obj:$('rs_obj').value, bpm:$('rs_bpm').value, open:RETOUR.isOpen()};
+      $('rs_notes').value = '<img src=x onerror=__xss42>';
+      RETOUR.close();
+      const afterCancel = DB.sessions.length;
+      RETOUR.open(track);
+      $('rs_notes').value = '<img src=x onerror=__xss42>';
+      $('rs_fait').checked = true;
+      const created = RETOUR.create();
+      show('journal');
+      const leaked = !!document.querySelector('img[onerror="__xss42"], img[src="x"]');
+      const fait = objState(11).statut;
+      renderSac();
+      const box = $('sacBox'); box.dataset.n = '11'; box.dataset.model = 'hiver'; renderSac();
+      const cb = box.querySelector('[data-sac]');
+      if (cb) { cb.checked = true; cb.dispatchEvent(new Event('change', {bubbles:true})); }
+      const sacHas = JSON.stringify(sacState()).length > 2;
+      localStorage.setItem(SAC_KEY, JSON.stringify({'11|hiver':{note:'sac-local-seulement-v42'}}));
+      const sacInDb = JSON.stringify(DB).includes('sac-local-seulement-v42') || snapData(DB).includes('sac-local-seulement-v42');
+      procheOpen(11);
+      $('pr_name').value = '<img src=x onerror=__xss42>';
+      $('pr_tel').value = '0612345678';
+      $('pr_back').value = '15:30';
+      $('pr_alert').value = '16:30';
+      prochePaint();
+      const href = $('pr_sms').getAttribute('href');
+      const prevImg = $('procheDlg').querySelectorAll('img').length;
+      const telIn = JSON.stringify(DB).includes('0612345678') || snapData(DB).includes('0612345678');
+      $('procheDlg').hidden = true;
+      DB.sessions = [
+        {id:'d1', date:'2026-11-07', type:'Randonnée', dist:4, dplus:200, dur:4000, lieu:'Chèvres', updatedAt:1},
+        {id:'d2', date:'2026-11-07', type:'Randonnée', dist:4, dplus:300, dur:4000, lieu:'Chèvres', updatedAt:1},
+        {id:'d3', date:'2026-11-07', type:'Randonnée', dist:3.12, dplus:276, dur:5080, lieu:'Chèvres', updatedAt:1},
+        {id:'d4', date:'2026-11-06', type:'Marche', dist:5, dplus:100, dur:3600, updatedAt:1}
+      ];
+      const B = saisonBilan(2026);
+      renderEvo();
+      const axeOk = !!document.getElementById('saisonCard') && !!document.getElementById('sacBox');
+      return {red, orange, green, done, mute, before, calls, badge, afterCancel, n0, created:!!created && created.bpm==null && created.type==='Randonnée' && created.dist>0, leaked, fait, sacHas, sacInDb, href, prevImg, telIn, best:B.best && {dp:B.best.dplus, n:B.best.n, dist:Math.round(B.best.dist*100)/100}, sessions:B.n, km:Math.round(B.km*100)/100, axeOk, v:DATA_VERSION};
+    });
+    ok(R.red==='red' && R.orange==='orange' && R.green==='green' && R.done==='done' && R.mute==='mute', 'v42 feux : rouge, orange, vert, fait, neutre sans date', R);
+    ok(R.before===0 && R.calls>=1 && R.badge==='green', 'v42 feux : pas d’appel tant que feuRefresh n’est pas demandé, puis météo simulée', R);
+    ok(R.afterCancel===R.n0 && R.created && R.fait==='Fait' && !R.leaked, 'v42 retour : annuler ne crée rien, créer la séance et marquer Fait, notes échappées', R);
+    ok(R.sacHas && !R.sacInDb, 'v42 checklist : cases en local, absentes de l’export', R);
+    ok(/^sms:0612345678\?body=/.test(R.href||'') && decodeURIComponent(R.href).includes('Cabaliros') && R.prevImg===0 && !R.telIn, 'v42 SMS : lien sms: encodé, contact absent de l’export, pas d’injection', {href:(R.href||'').slice(0,80), prev:R.prevImg});
+    ok(R.best && R.best.n===3 && R.best.dp===776 && Math.abs(R.best.dist-11.12)<0.02 && R.sessions===4 && Math.abs(R.km-16.12)<0.02, 'v42 bilan : journée du 7/11 regroupée, pas de double compte', R.best);
+    ok(R.axeOk && R.v===4, 'v42 : bilan et checklist rendus, DATA_VERSION 4', R);
+    if (AXE_SRC) {
+      await p.addScriptTag({content: AXE_SRC});
+      const axe = await p.evaluate(async () => {
+        const bad = [];
+        for (const pg of ['evo', 'equip', 'obj']) {
+          show(pg);
+          const res = await axe.run({include: ['#p-'+pg, 'header', 'nav'], exclude: ['.jeu']}, {resultTypes:['violations'], runOnly:{type:'tag', values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});
+          res.violations.filter(v => v.impact==='serious' || v.impact==='critical').forEach(v => bad.push(pg+' '+v.id));
+        }
+        return bad;
+      });
+      ok(axe.length===0, 'v42 axe : rien de serious/critical sur évolution, équipement, objectifs', axe);
+    }
+    ok(p.errs.length===0, 'v42 : aucune erreur JS', p.errs);
     await ctx.close(); }
 
   // plancher de tests (TEST-3)
