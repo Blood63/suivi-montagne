@@ -792,7 +792,7 @@ function FIXTURE() {
       show('poids'); const a = document.querySelector('nav .tab.on').dataset.p; show('equip'); const b = document.querySelector('nav .tab.on').dataset.p;
       document.querySelector('#p-equip [data-sub=prep]').click(); const c = curPage; document.querySelector('#p-evo [data-sub=poids]').click(); const d = curPage;
       return {t, a, b, c, d, sub: document.querySelectorAll('.subnav').length}; });
-    ok(nav.t.length === 5 && nav.t.join() === 'journal:Journal,obj:Objectifs,prep:Prépa,evo:Évolution,data:Données', '5 onglets aux libellés lisibles', nav.t);
+    ok(nav.t.length === 6 && nav.t.join() === 'journal:Journal,obj:Objectifs,prep:Prépa,evo:Évolution,terrain:Terrain,data:Données', '6 onglets aux libellés lisibles (Terrain, v41)', nav.t);
     ok(nav.a === 'evo' && nav.b === 'prep' && nav.c === 'prep' && nav.d === 'poids' && nav.sub === 4, 'Poids dans Évolution, Équipement dans Prépa (sous-onglets), toujours accessibles', nav);
     const jr = await p.evaluate(() => { const T = todayISO(), ym = T.slice(0, 7);
       DB.sessions = [{id:'j1',date:T,type:'Marche',dist:5,lieu:'Col de Ceyssat',updatedAt:1},{id:'j2',date:'2025-01-10',type:'Randonnée',dist:9,notes:'Neige fraîche, très beau',updatedAt:1},{id:'j3',date:'2025-01-12',type:'Vélo',dist:20,updatedAt:1},{id:'j4',date:'2024-06-02',type:'Marche',dist:3,lieu:'Sancy',updatedAt:1}];
@@ -877,7 +877,7 @@ function FIXTURE() {
       return p.evaluate(() => curPage + '|' + (document.querySelector('nav .tab.on') || {dataset:{}}).dataset.p); };
     const sw = {prepL: await swipe('prep', -1), equipL: await swipe('equip', -1), prepR: await swipe('prep', 1), poidsL: await swipe('poids', -1), evoR: await swipe('evo', 1), dataL: await swipe('data', -1), journalR: await swipe('journal', 1)};
     const T = await p.evaluate(() => TABS.join());
-    ok(T === 'journal,obj,prep,evo,data' && sw.prepL === 'evo|evo' && sw.equipL === 'evo|evo' && sw.prepR === 'obj|obj' && sw.poidsL === 'data|data' && sw.evoR === 'prep|prep' && sw.dataL === 'data|data' && sw.journalR === 'journal|journal', 'balayage : 5 onglets dans l’ordre de la barre du bas (sous-onglets rattachés à leur onglet)', {T, sw});
+    ok(T === 'journal,obj,prep,evo,terrain,data' && sw.prepL === 'evo|evo' && sw.equipL === 'evo|evo' && sw.prepR === 'obj|obj' && sw.poidsL === 'terrain|terrain' && sw.evoR === 'prep|prep' && sw.dataL === 'data|data' && sw.journalR === 'journal|journal', 'balayage : 6 onglets, Terrain entre Évolution et Données (v41)', {T, sw});
     ok(p.errs.length === 0, 'aucune erreur JS', p.errs); await ctx.close(); }
   { const [ctx, p] = await fresh(BASE + '/index.html');
     const prep = await p.evaluate(async () => { const of = window.fetch; window.fetch = async (u, o) => { u = String(u);
@@ -2297,7 +2297,7 @@ function FIXTURE() {
     const purposes = (man.icons||[]).map(i => i.purpose);
     ok(man.id === man.start_url && man.start_url === './index.html', 'v40.1 PWA-3 : id aligné sur start_url (./index.html)', man);
     ok(purposes.length >= 4 && purposes.every(p => p === 'any' || p === 'maskable') && !purposes.some(p => /\bany\b.+\bmaskable\b|\bmaskable\b.+\bany\b/.test(p||'')), 'v40.1 PWA-3 : any et maskable en entrées distinctes', purposes);
-    ok(/PREFIX \+ 'v40\.3'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v40.3 : cache SW v40.3, img-v1 et cache reload conservés'); }
+    ok(/PREFIX \+ 'v41\.0'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v41.0 : cache SW v41.0, img-v1 et cache reload conservés'); }
 
   // UX-3 : 0 chevauchement titre / badge
   { const [ctx, p] = await fresh(BASE + '/index.html');
@@ -2720,6 +2720,65 @@ function FIXTURE() {
     ok(R.v2 === '2026-11-27' && R.v12 === '2026-10-20' && R.autres === '2:2026-11-27,3:2026-11-09,4:2026-11-27,5:2026-11-09,6:2026-11-27,7:2026-11-27,8:2026-11-10,9:2026-11-16,10:2026-10-20,12:2026-10-20,13:2026-10-27', 'v40.3 : les autres fiches gardent leur date de vérification', R.autres);
     ok(R.v === 4 && SWV >= 40.3, 'v40.3 : DATA_VERSION reste 4, cache SW ' + SWC, R.v);
     ok(p.errs.length === 0, 'v40.3 : aucune erreur JS', p.errs);
+    await ctx.close(); }
+
+  // ---------- 44. v41 : mode Terrain (SUMMIT 14T) ----------
+  out.push('44. v41 : NOAA, GPX, demi-tour, fiche, ouverture du mode Terrain');
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    const R = await p.evaluate(async () => {
+      const len = (lat, lon, y, m, d) => { const s = calcSolarNOAA(lat, lon, new Date(y, m - 1, d, 12)); return (s.sunset - s.sunrise + 1440) % 1440; };
+      const day = {
+        eq: len(0, 0, 2026, 3, 20),
+        n40: len(40, -105, 2026, 6, 21),
+        win: len(48.86, 2.35, 2026, 12, 21),
+        sum: len(48.86, 2.35, 2026, 6, 21)
+      };
+      const turn = terrainTurnaround(16 * 60 + 58, 5 * 60);
+      const gpx = terrainParseGPX('<gpx><trk><name>Exemple</name><trkseg><trkpt lat="45" lon="3"><ele>1000</ele></trkpt><trkpt lat="45.01" lon="3"><ele>1100</ele></trkpt><trkpt lat="45.02" lon="3"><ele>1050</ele></trkpt></trkseg></trk></gpx>', 'ex.gpx');
+      const met = terrainMetrics(gpx);
+      DB.objectifs[11] = Object.assign(objState(11), {datePrevue:'2026-12-12', updatedAt:1});
+      save(); show('obj');
+      const line = document.querySelector('#objList .trline') && document.querySelector('#objList .trline').textContent;
+      openSummitNoPush(11);
+      const card = (document.getElementById('trCard') || {}).innerText || '';
+      const noDate = (() => { DB.objectifs[2] = Object.assign(objState(2), {datePrevue:'', updatedAt:1}); save(); return terrainPlan(OBJECTIFS.find(o => o.n === 2)).today; })();
+      const stops = [];
+      const fakeTrack = {stop(){ stops.push('stop'); }};
+      navigator.mediaDevices = navigator.mediaDevices || {};
+      navigator.mediaDevices.getUserMedia = () => Promise.resolve({getTracks(){ return [fakeTrack]; }, getVideoTracks(){ return [fakeTrack]; }});
+      let watched = 0, cleared = 0;
+      const geo = navigator.geolocation;
+      geo.watchPosition = function(ok){ watched++; ok({coords:{latitude:45.77, longitude:2.96, altitude:1000, accuracy:6}}); return 42; };
+      geo.clearWatch = function(id){ cleared = id; };
+      const added = [];
+      const origAdd = window.addEventListener, origRem = window.removeEventListener;
+      window.addEventListener = function(t, f, c){ if(String(t).indexOf('deviceorientation') === 0) added.push(t); return origAdd.call(this, t, f, c); };
+      window.removeEventListener = function(t, f, c){ if(String(t).indexOf('deviceorientation') === 0) added.push('off:'+t); return origRem.call(this, t, f, c); };
+      TERRAIN.pendingN = 11; show('terrain');
+      const open = TERRAIN.isOpen() && document.body.classList.contains('terrain-on') && document.getElementById('trPos').textContent.length > 3;
+      TERRAIN.tab('trace'); TERRAIN.tab('soleil'); TERRAIN.tab('sos');
+      const panes = ['ar','trace','soleil','sos'].map(k => document.querySelector('[data-trpane="'+k+'"]').classList.contains('on'));
+      const sms = document.getElementById('trSms').href;
+      const back = TERRAIN.back; TERRAIN.stop(); show(back === 'terrain' ? 'obj' : back);
+      await Promise.resolve(); await Promise.resolve();
+      window.addEventListener = origAdd; window.removeEventListener = origRem;
+      localStorage.setItem(TERRAIN_KEY, 'terrain-hors-export-xyz');
+      const exp = JSON.stringify(DB).includes('terrain-hors-export-xyz') || snapData(DB).includes('terrain-hors-export-xyz');
+      const csp = document.querySelector('meta[http-equiv="Content-Security-Policy"]').content;
+      const pol = (document.querySelector('meta[http-equiv="Permissions-Policy"]') || {}).content || '';
+      return {day, turn, fmt: fmtMin(turn), gpx: {n:gpx.points.length, name:gpx.name, dPlus:met.dPlus, dMinus:met.dMinus, dist:met.totalDist}, line, card, noDate, open, panes, sms, watched, cleared, stops, added, closed:!TERRAIN.isOpen(), exp, csp: /media-src[^;]*blob:/.test(csp) && !csp.includes("'unsafe-eval'"), pol, v: DATA_VERSION};
+    });
+    ok(Math.abs(R.day.eq - 727) < 4, 'v41 NOAA : équinoxe à l’équateur ≈ 12 h 07 (zénith 90,833°)', R.day.eq);
+    ok(Math.abs(R.day.n40 - 901) < 4, 'v41 NOAA : solstice d’été à 40°N ≈ 15 h 01', R.day.n40);
+    ok(Math.abs(R.day.win - 495) < 4 && Math.abs(R.day.sum - 971) < 4, 'v41 NOAA : Paris ~8 h 15 en décembre et ~16 h 11 en juin', R.day);
+    ok(R.turn === 863 && R.fmt === '14:23', 'v41 demi-tour : coucher 16:58, durée 5 h → 14:23', R);
+    ok(R.gpx.n === 3 && R.gpx.name === 'Exemple' && Math.abs(R.gpx.dPlus - 100) < 0.1 && Math.abs(R.gpx.dMinus - 50) < 0.1 && R.gpx.dist > 2000, 'v41 GPX : 3 points, D+ 100 m, D- 50 m', R.gpx);
+    ok(/demi-tour/.test(R.line || '') && /Sur le terrain/.test(R.card) && /Lever/.test(R.card) && /Demi-tour/.test(R.card), 'v41 fiche : ligne de liste et section Sur le terrain', {line:R.line, card:(R.card||'').slice(0,220)});
+    ok(/Ouvrir le viseur AR/.test(R.card) && R.noDate, 'v41 fiche : bouton viseur ; sans date prévue, le calcul dit aujourd’hui', R.noDate);
+    ok(R.open && R.panes.join() === 'false,false,false,true' && /sms:114/.test(R.sms) && R.sms.includes('body='), 'v41 mode : ouvert, onglet SOS, lien SMS 114 avec la position', {open:R.open, panes:R.panes, sms:R.sms.slice(0,80)});
+    ok(R.watched === 1 && R.cleared === 42 && R.stops.length >= 1 && R.added.some(t => t === 'deviceorientation') && R.added.some(t => String(t).indexOf('off:') === 0) && R.closed, 'v41 capteurs : GPS, caméra et boussole démarrés puis arrêtés', R);
+    ok(!R.exp && R.csp && /camera=\(self\)/.test(R.pol) && /geolocation=\(self\)/.test(R.pol) && R.v === 4, 'v41 : trace hors export, CSP media blob sans unsafe-eval, DATA_VERSION 4', R);
+    ok(p.errs.length === 0, 'v41 : aucune erreur JS', p.errs);
     await ctx.close(); }
 
   // plancher de tests (TEST-3)

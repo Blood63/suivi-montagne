@@ -20,4 +20,6 @@ TZ=Europe/Paris BASE=http://127.0.0.1:8767 CHROME=/usr/bin/google-chrome REQUIRE
 
 Les captures OCR personnelles ne sont pas dans le dépôt. Aucun test n’appelle `api.github.com`.
 
+Le mode Terrain (v41) garde la dernière trace GPX importée dans l’onglet Trace sous la clé `suiviMontagne.v1.terrain` (localStorage). Cette clé n’entre pas dans l’export JSON, les copies de sécurité ni le gist. Le jeton reste dans `suiviMontagne.v1.sync`. Les traces déjà attachées à un sommet suivent le stockage GPX existant (IndexedDB).
+
 La date « aujourd’hui » suit le fuseau du téléphone. Les heures de soleil, de météo et de synchro affichées sont celles de Paris. La CI relance donc la suite en UTC et en Europe/Paris.
