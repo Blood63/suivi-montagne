@@ -38,6 +38,8 @@ Les heures de départ au plus tard, de demi-tour et de retour viennent d’une s
 
 La durée est celle de l’objectif (`h`, ou `hJ` pour une itinérance). Si le départ est déjà passé, ou si la sortie ne tient pas avant le coucher, l’écran affiche « Trop tard pour partir aujourd’hui » et ne propose pas d’horaire après le coucher. Le mode Terrain sans sommet visé utilise le GPS ; dès qu’un sommet est visé, c’est le départ de ce sommet, comme les autres écrans.
 
-L’appel Open-Meteo (déjà autorisé) part seulement quand l’onglet Objectifs est affiché. Hors ligne, la dernière copie datée reste affichée, sans nouvel appel.
+L’appel Open-Meteo (déjà autorisé) part seulement quand l’accueil ou l’onglet Objectifs est affiché. Hors ligne, la dernière copie datée reste affichée, sans nouvel appel.
+
+La v43 ouvre sur l’accueil « Aujourd’hui » (prochain objectif, horaires `planHoraire`, séance du jour, forme de la semaine, raccourcis). La barre a cinq entrées : Accueil, Journal, Objectifs, Progrès, Plus. Préparation, Équipement, Poids, Données et le mode Terrain restent accessibles depuis Plus. L’onglet mémorisé est dans `suiviMontagne.v1.nav` ; une valeur qui n’est plus un onglet ramène à l’accueil. `renderAll` appelle `renderHome()` en plus des rendus déjà là.
 
 La date « aujourd’hui » suit le fuseau du téléphone. Les heures de soleil, de météo et de synchro affichées sont celles de Paris. La CI relance donc la suite en UTC et en Europe/Paris.

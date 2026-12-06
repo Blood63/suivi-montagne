@@ -177,7 +177,7 @@ function FIXTURE() {
   // ---------- 7. Fiches sommet ----------
   out.push('7. Fiches sommet');
   { const [ctx, p] = await fresh(BASE + '/index.html');
-    await p.evaluate(() => show('obj')); await p.click('#objList [data-sum="10"]'); await W(300);
+    await p.evaluate(() => { show('obj'); document.querySelectorAll('#objList details').forEach(d => { d.open = true; }); document.querySelector('#objList [data-sum="10"]').click(); }); await W(300);
     const r = await p.evaluate(() => ({cur:curPage, t:$('pageTitle').textContent, txt:$('sumBody').innerText, st:history.state}));
     ok(r.cur === 'sum' && /GR 441/.test(r.txt) && r.st && r.st.sum === 10, 'clic sur un objectif → fiche (historique)', [r.cur, r.st]);
     for (const k of ['Carte','Départ, parking et accès','Itinéraire','Eau et refuges','Meilleure saison','Dangers','Ta préparation','Matériel conseillé','Sources']) ok(r.txt.includes(k), 'section « ' + k + ' »');
@@ -214,14 +214,14 @@ function FIXTURE() {
   out.push('9b. Barre d’onglets (indicateur aligné à toutes les largeurs)');
   { const [ctx, p] = await fresh(BASE + '/index.html');
     const meas = () => p.evaluate(() => { const n = document.querySelector('nav'), i = n.querySelector('.ind').getBoundingClientRect(), t = n.querySelector('.tab.on').getBoundingClientRect();
-      const fit = [...n.querySelectorAll('.tab .lb')].every(l => parseFloat(getComputedStyle(l).fontSize) >= 11);
+      const fit = [...n.querySelectorAll('.tab .lb')].every(l => parseFloat(getComputedStyle(l).fontSize) >= 11 && l.scrollWidth <= l.clientWidth + 1);
       return {d: Math.max(Math.abs(i.left - t.left), Math.abs(i.right - t.right), Math.abs(i.top - t.top), Math.abs(i.bottom - t.bottom)), fit}; });
     let worst = 0, fitAll = true, cases = 0;
     for (const [w, h] of [[320,640],[360,780],[390,844],[412,915],[768,1024],[1024,768],[1440,900],[844,390]]) {
       await p.setViewport({width:w, height:h});
-      for (const t of ['journal','obj','prep','evo','poids','equip','data']) { await p.evaluate(t => show(t), t); await W(480); const m = await meas(); worst = Math.max(worst, m.d); fitAll = fitAll && m.fit; cases++; } }
+      for (const t of ['home','journal','obj','evo','plus','prep','poids','equip','data']) { await p.evaluate(t => show(t), t); await W(480); const m = await meas(); worst = Math.max(worst, m.d); fitAll = fitAll && m.fit; cases++; } }
     ok(worst < 0.5, `indicateur aligné sur l’onglet actif (${cases} cas, écart max ${worst.toFixed(2)} px)`, worst);
-    ok(fitAll, 'libellés d’onglets à au moins 11 px (6 onglets conservés)');
+    ok(fitAll, 'libellés d’onglets entiers, au moins 11 px, de 320 à 1440 px');
     // redimensionnement / rotation sans changer d'onglet, encoches simulées (marges gauche/droite différentes)
     await p.setViewport({width:390, height:844}); await p.evaluate(() => show('evo')); await W(480); await p.setViewport({width:844, height:390}); await W(100); const r1 = await meas();
     await p.evaluate(() => { const n = document.querySelector('nav'); n.style.left = '54px'; n.style.right = '30px'; }); await W(100); const r2 = await meas();
@@ -722,15 +722,16 @@ function FIXTURE() {
     ok(r.mono && r.order[0] === 13 && r.order[1] === 1 && r.order[r.order.length-1] === 9 && r.order[r.order.length-2] === 8 && r.order.indexOf(11) < r.order.indexOf(12) && r.order.indexOf(6) < r.order.indexOf(12), 'classement par difficulté croissant et cohérent', r.order);
     ok(r.allTech && r.num === '1,2,3,4,5,6,7,8,9,10,11,12,13', 'technicité renseignée partout, numéros non modifiés');
     await p.evaluate(() => show('obj')); await W(300);
-    const L = await p.evaluate(() => ({first:[...document.querySelectorAll('#objList > .card')].map(c=>c.querySelector('[data-sum]').dataset.sum), badge:document.querySelector('#objList .dlv').textContent, exp:!!document.querySelector('.diffexp'), tag:document.querySelector('#objList .dtag').textContent}));
-    ok(L.first.join() === r.order.join() && L.badge === '1' && L.exp && /Difficulté 1\/13/.test(L.tag), 'Objectifs triés par difficulté par défaut, badge de difficulté et explication', L);
+    const L = await p.evaluate(() => { const cards=[...document.querySelectorAll('#objList .ocard')]; const vache=cards.find(c=>c.querySelector('[data-sum]').dataset.sum==='13');
+      return {n:cards.length, first:cards[0].querySelector('[data-sum]').dataset.sum, nx:String(nextObjective().n), badge:vache.querySelector('.dlv').textContent, exp:!!document.querySelector('.diffexp'), tag:vache.querySelector('.dtag').textContent}; });
+    ok(L.n === 13 && L.first === L.nx && L.badge === '1' && L.exp && /Difficulté 1\/13/.test(L.tag), 'Objectifs : prochain épinglé, badge de difficulté et explication', L);
     // v18 : numéro affiché = rang de difficulté ; plus de bouton de tri ; clés internes inchangées
-    const V = await p.evaluate(() => { localStorage.setItem('sm-objsort','num'); renderObj(); const cards=[...document.querySelectorAll('#objList > .card')];
+    const V = await p.evaluate(() => { localStorage.setItem('sm-objsort','num'); renderObj(); const cards=[...document.querySelectorAll('#objList .ocard')];
       const h=cards.map(c=>c.querySelector('.dlv').textContent+':'+c.querySelector('[data-sum]').dataset.sum);
       renderSummit(8); const eb=document.querySelector('#sumBody .eyebrow2').textContent; renderPrep(); const ph=document.querySelector('#prepList h3').textContent;
       const opt=[...new DOMParser().parseFromString('<select>'+objOpts(12)+'</select>','text/html').querySelectorAll('option')].map(o=>o.value+'='+o.textContent);
       return {h, eb, ph, opt, seg:!!document.querySelector('[data-osort]')}; });
-    ok(V.h[0] === '1:13' && V.h[1] === '2:1' && V.h[5] === '6:11' && V.h[8] === '9:12' && V.h[11] === '12:8' && V.h[12] === '13:9' && !V.seg, 'numéros affichés = rang de difficulté (Vache 1, Muletiers 2 … Barrhorn 12, Grande Sassière 13), tri unique', V.h);
+    ok(V.h.length === 13 && V.h.includes('1:13') && V.h.includes('2:1') && V.h.includes('6:11') && V.h.includes('9:12') && V.h.includes('12:8') && V.h.includes('13:9') && !V.seg, 'numéros affichés = rang de difficulté (Vache 1 … Grande Sassière 13), prochain épinglé', V.h);
     ok(/Objectif 12 sur 13/.test(V.eb) && /^1\. Puy de la Vache/.test(V.ph), 'fiche sommet et Prépa : numéro de difficulté', [V.eb, V.ph]);
     ok(V.opt[1] === '13=1. Puy de la Vache' && V.opt[2] === '1=2. Puy de Dôme' && V.opt.includes('12=9. Pic du Taillon') && V.opt.includes('8=12. Barrhorn (Üssers Barrhorn)') && V.opt.includes('9=13. Aiguille de la Grande Sassière'), 'sélecteur d’ascension : numéro affiché = difficulté, valeur stockée = clé interne', V.opt);
     // statut par numéro : modifier le n° 12 depuis la liste triée ne touche que le Taillon
@@ -749,7 +750,7 @@ function FIXTURE() {
   out.push('18. v19 : photos des sommets');
   { const [ctx, p] = await fresh(BASE + '/index.html');
     await p.evaluate(() => show('obj')); await W(300);
-    const r = await p.evaluate(async () => { const figs=[...document.querySelectorAll('#objList > .card > figure.sphoto')];
+    const r = await p.evaluate(async () => { document.querySelectorAll('#objList details').forEach(d => { d.open = true; }); const figs=[...document.querySelectorAll('#objList figure.sphoto')];
       for (const f of figs) { f.scrollIntoView(); await new Promise(r=>setTimeout(r,60)); }
       const imgs=figs.map(f=>f.querySelector('img')); imgs.forEach(i=>i.loading='eager'); await Promise.all(imgs.map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r; setTimeout(r,5000);})));
       const st=await Promise.all([...new Set(imgs.map(i=>i.getAttribute('src')))].map(async u=>(await fetch(u)).status));
@@ -792,8 +793,8 @@ function FIXTURE() {
       show('poids'); const a = document.querySelector('nav .tab.on').dataset.p; show('equip'); const b = document.querySelector('nav .tab.on').dataset.p;
       document.querySelector('#p-equip [data-sub=prep]').click(); const c = curPage; document.querySelector('#p-evo [data-sub=poids]').click(); const d = curPage;
       return {t, a, b, c, d, sub: document.querySelectorAll('.subnav').length}; });
-    ok(nav.t.length === 6 && nav.t.join() === 'journal:Journal,obj:Objectifs,prep:Prépa,evo:Évolution,terrain:Terrain,data:Données', '6 onglets aux libellés lisibles (Terrain, v41)', nav.t);
-    ok(nav.a === 'evo' && nav.b === 'prep' && nav.c === 'prep' && nav.d === 'poids' && nav.sub === 4, 'Poids dans Évolution, Équipement dans Prépa (sous-onglets), toujours accessibles', nav);
+    ok(nav.t.length === 5 && nav.t.join() === 'home:Accueil,journal:Journal,obj:Objectifs,evo:Progrès,plus:Plus', '5 onglets : Accueil, Journal, Objectifs, Progrès, Plus', nav.t);
+    ok(nav.a === 'plus' && nav.b === 'plus' && nav.c === 'prep' && nav.d === 'poids' && nav.sub === 4, 'Poids et Équipement restent accessibles depuis Plus, sous-onglets conservés', nav);
     const jr = await p.evaluate(() => { const T = todayISO(), ym = T.slice(0, 7);
       DB.sessions = [{id:'j1',date:T,type:'Marche',dist:5,lieu:'Col de Ceyssat',updatedAt:1},{id:'j2',date:'2025-01-10',type:'Randonnée',dist:9,notes:'Neige fraîche, très beau',updatedAt:1},{id:'j3',date:'2025-01-12',type:'Vélo',dist:20,updatedAt:1},{id:'j4',date:'2024-06-02',type:'Marche',dist:3,lieu:'Sancy',updatedAt:1}];
       J.open = null; show('journal'); renderJournal(); const g = [...document.querySelectorAll('#sessList details.mgrp')].map(d => d.dataset.ym + (d.open ? '+' : '-') + d.querySelectorAll('.sess').length);
@@ -877,7 +878,7 @@ function FIXTURE() {
       return p.evaluate(() => curPage + '|' + (document.querySelector('nav .tab.on') || {dataset:{}}).dataset.p); };
     const sw = {prepL: await swipe('prep', -1), equipL: await swipe('equip', -1), prepR: await swipe('prep', 1), poidsL: await swipe('poids', -1), evoR: await swipe('evo', 1), dataL: await swipe('data', -1), journalR: await swipe('journal', 1)};
     const T = await p.evaluate(() => TABS.join());
-    ok(T === 'journal,obj,prep,evo,terrain,data' && sw.prepL === 'evo|evo' && sw.equipL === 'evo|evo' && sw.prepR === 'obj|obj' && sw.poidsL === 'terrain|terrain' && sw.evoR === 'prep|prep' && sw.dataL === 'data|data' && sw.journalR === 'journal|journal', 'balayage : 6 onglets, Terrain entre Évolution et Données (v41)', {T, sw});
+    ok(T === 'home,journal,obj,evo,plus' && sw.prepL === 'prep|plus' && sw.equipL === 'equip|plus' && sw.prepR === 'evo|evo' && sw.poidsL === 'poids|plus' && sw.evoR === 'obj|obj' && sw.dataL === 'data|plus' && sw.journalR === 'home|home', 'balayage : 5 onglets, Plus regroupe les anciennes pages', {T, sw});
     ok(p.errs.length === 0, 'aucune erreur JS', p.errs); await ctx.close(); }
   { const [ctx, p] = await fresh(BASE + '/index.html');
     const prep = await p.evaluate(async () => { const of = window.fetch; window.fetch = async (u, o) => { u = String(u);
@@ -1015,7 +1016,7 @@ function FIXTURE() {
     ok(sw1.pg === 'obj' && sw1.sl > sl0 + 50, 'balayage sur le bandeau : il défile, l’onglet reste « Objectifs »', {sl0, ...sw1});
     const hb = await p.evaluate(() => { const r=$('jeuHud').getBoundingClientRect(); return {x:r.left+r.width*0.8, y:r.top+r.height*0.5}; });
     await p.touchscreen.touchStart(hb.x, hb.y); for (let i = 1; i <= 10; i++) await p.touchscreen.touchMove(hb.x - i * 20, hb.y + 1); await p.touchscreen.touchEnd(); await W(700);
-    ok(await p.evaluate(() => curPage) === 'prep', 'balayage hors du bandeau : change toujours d’onglet (Objectifs → Prépa)');
+    ok(await p.evaluate(() => curPage) === 'evo', 'balayage hors du bandeau : change toujours d’onglet (Objectifs → Progrès)');
     await p.evaluate(() => show('obj')); await W(500);
     const ce2 = await p.evaluate(() => { const st=$('jeuStrip'), x=JEU.at[JEU.cur][0]*JEU.scale; return Math.abs(x-(st.scrollLeft+st.clientWidth/2)) < 3 || x < st.clientWidth/2; });
     ok(ce2, 'retour sur Objectifs : recentré sur le niveau courant');
@@ -1146,17 +1147,14 @@ function FIXTURE() {
       ok(r.mode === 'idb' && r.n === 13 && r2 === 13 && r.ls < 60000, '13 traces au maximum : toutes relues, localStorage allégé', [r, r2]); await ctx.close(); }
     // g) Prochaine étape (Journal)
     { const [ctx, p] = await fresh(BASE + '/index.html'); await withFix(p);
-      const a = await p.evaluate(() => { const o = nextObjective(), c = $('jStep'); return {first:document.querySelector('#p-journal').firstElementChild.id, nm:o.sommet, h:c.textContent, btn:[...c.querySelectorAll('[data-step]')].map(b => b.dataset.step), sumOnly:c.querySelectorAll('[data-sum]').length, ring:!!c.querySelector('svg'), n:o.n}; });
-      ok(a.first === 'jStep' && a.h.includes(a.nm) && a.ring && a.sumOnly === 1, 'Prochaine étape en tête du Journal : anneau + prochain sommet', a.first);
-      ok(/aucune date prévue/.test(a.h) && /Séance du jour/.test(a.h) && a.btn.join() === 'date,sum', 'ce qui manque + séance du jour + « Fixer la date » / « Voir la fiche »', a.btn);
-      await p.click('#jStep [data-step="date"]'); await W(400);
-      const f = await p.evaluate(n => ({pg:curPage, foc:document.activeElement && document.activeElement.dataset.k, on:document.activeElement && document.activeElement.dataset.obj}), a.n);
-      ok(f.pg === 'obj' && f.foc === 'datePrevue' && f.on === String(a.n), '« Fixer la date » : page Objectifs, champ date du bon sommet', f);
-      const j = await p.evaluate(n => { DB.objectifs[n] = Object.assign(objState(n), {datePrevue:todayISO(), updatedAt:Date.now()}); save(); renderAll(); show('journal'); return [...$('jStep').querySelectorAll('[data-step]')].map(b => b.dataset.step).join(); }, a.n);
-      await p.click('#jStep [data-step="jj"]'); await W(300);
-      ok(j === 'jj,sum' && await p.evaluate(() => !$('jjMode').hidden), 'date prévue aujourd’hui : « Mode Jour J » ouvre le plein écran', j);
-      await p.evaluate(() => jjClose()); await p.click('#jStep [data-step="sum"]'); await W(400);
-      ok(await p.evaluate(n => curPage === 'sum' && curSum === n, a.n), '« Voir la fiche » ouvre la fiche du sommet'); ok(p.errs.length === 0, 'étape : aucune erreur JS', p.errs); await ctx.close(); }
+      const a = await p.evaluate(() => { show('home'); const o = nextObjective(), c = $('homeBody'); return {pg:curPage, dup:!$('jStep').textContent.trim() && !$('jAdv').textContent.trim(), nm:o.sommet, h:c.textContent, n:o.n}; });
+      ok(a.pg === 'home' && a.h.includes(a.nm) && a.dup && /Séance du jour/.test(a.h) && /Fixer la date/.test(a.h), 'Accueil : prochain objectif, séance du jour, plus de doublon dans le Journal', a);
+      await p.click('#homeNext [data-home-date]'); await W(300);
+      const f = await p.evaluate(n => ({open:!$('dateSheet').hidden, lead:$('dateLead').textContent, pg:curPage}));
+      ok(f.open && f.pg === 'home' && /accueil/.test(f.lead), '« Fixer la date » : feuille sur l’accueil, sans quitter la page', f);
+      const saved = await p.evaluate(n => { $('dateIn').value = '2026-12-20'; datePreview(); $('dateSave').click(); return {iso:objState(n).datePrevue, txt:$('homeNext').textContent}; }, a.n);
+      ok(saved.iso === '2026-12-20' && /20\/12\/2026/.test(saved.txt), 'la date prévue est enregistrée dans le format actuel et relue sur l’accueil', saved);
+      ok(p.errs.length === 0, 'accueil : aucune erreur JS', p.errs); await ctx.close(); }
     // h) Plan du sommet
     { const [ctx, p] = await fresh(BASE + '/index.html'); await withFix(p);
       const r = await p.evaluate(() => { const o = OBJECTIFS.find(x => x.n === 13) || OBJECTIFS[0]; openSummitNoPush ? openSummitNoPush(o.n) : openSummit(o.n);
@@ -1223,8 +1221,8 @@ function FIXTURE() {
     // k) hors ligne après installation du SW : l'app v29 s'affiche avec l'étape
     { const [ctx, p] = await fresh(BASE + '/index.html'); await p.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; }); await W(1500);
       await p.reload({waitUntil:'networkidle0'}); await p.setOfflineMode(true); await p.reload({waitUntil:'domcontentloaded'}); await W(1200);
-      const r = await p.evaluate(() => ({step:!!document.querySelector('#jStep .stepc'), mode:STORE.mode, n:DB.sessions.length}));
-      ok(r.step && r.mode === 'idb', 'hors ligne (SW v29) : Journal et Prochaine étape affichés, IndexedDB lu', r); await p.setOfflineMode(false); await ctx.close(); }
+      const r = await p.evaluate(() => ({step:!!document.querySelector('#homeNext'), mode:STORE.mode, n:DB.sessions.length}));
+      ok(r.step && r.mode === 'idb', 'hors ligne (SW) : accueil affiché, IndexedDB lu', r); await p.setOfflineMode(false); await ctx.close(); }
   }
 
   // ---------- 26. v28 : indicateur de synchro, deux appareils hors ligne, mise à jour SW interrompue, imports invalides, bloc Sécurité ----------
@@ -1802,7 +1800,7 @@ function FIXTURE() {
       Date.now = () => morning.getTime() + 3 * 60e3; jjTick(); const B = q();
       const r = {same: Object.keys(A).every(k => A[k] && A[k] === B[k]), focus: !A.bag || document.activeElement === A.bag, changed: !!(B.cd && B.cd.textContent !== t0), t0, t1: B.cd && B.cd.textContent};
       if (A.bag) { A.bag.click(); r.refocus = document.activeElement && document.activeElement.dataset.jjbag === A.bag.dataset.jjbag; } else r.refocus = true;
-      const wx = $('jjWxB'); Date.now = () => now() + 120 * 60e3; jjTick(); Date.now = now; r.over = $('jjCd').dataset.ph === 'over' && /Demi-tour/.test($('jjCd').textContent) && $('jjWxB') === wx;
+      const wx = $('jjWxB'); Date.now = () => morning.getTime() + 20 * 3600e3; jjTick(); Date.now = now; r.over = $('jjCd').dataset.ph === 'over' && /Demi-tour/.test($('jjCd').textContent) && $('jjWxB') === wx;
       const s3 = jjState(); s3.sum = Date.now(); jjSave(s3); jjTick(); r.phase = $('jjCd').dataset.ph;
       r.timer = /setInterval\(jjTick,\s*15000\)/.test(String(jjOpen)) && !/setInterval\(jjRender/.test(String(jjOpen)); jjClose(); return r; });
     ok(jj.same && jj.focus && jj.changed && jj.refocus && jj.over && jj.phase === 'sum' && jj.timer, 'v38 Jour J : minuteur seul rafraîchi toutes les 15 s (sac, météo, titre et focus conservés ; changement de phase géré)', jj);
@@ -2304,7 +2302,7 @@ function FIXTURE() {
     const purposes = (man.icons||[]).map(i => i.purpose);
     ok(man.id === man.start_url && man.start_url === './index.html', 'v40.1 PWA-3 : id aligné sur start_url (./index.html)', man);
     ok(purposes.length >= 4 && purposes.every(p => p === 'any' || p === 'maskable') && !purposes.some(p => /\bany\b.+\bmaskable\b|\bmaskable\b.+\bany\b/.test(p||'')), 'v40.1 PWA-3 : any et maskable en entrées distinctes', purposes);
-    ok(/PREFIX \+ 'v42\.1'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v42.1 : cache SW v42.1, img-v1 et cache reload conservés'); }
+    ok(/PREFIX \+ 'v43\.0'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v43.0 : cache SW v43.0, img-v1 et cache reload conservés'); }
 
   // UX-3 : 0 chevauchement titre / badge
   { const [ctx, p] = await fresh(BASE + '/index.html');
@@ -2342,9 +2340,9 @@ function FIXTURE() {
   // A11Y-1 : pas d’imbrication, clic et clavier conservés
   { const [ctx, p] = await fresh(BASE + '/index.html'); await withFix(p);
     const r = await p.evaluate(() => {
-      show('journal');
+      show('prep');
       const nested = [...document.querySelectorAll('[role=button],button')].filter(el => el.querySelector('button, [role=button], a[href]'));
-      const card = document.querySelector('#jAdv .hero-card.adv');
+      const card = document.querySelector('#prepHero .hero-card.adv');
       const prep = card && card.querySelector('.prep[data-sum][role=button]');
       const btn = card && card.querySelector('button[data-sum], button[data-step="sum"]');
       return {nested:nested.map(e => e.className).slice(0,8), n:nested.length, hasPrep:!!prep, hasBtn:!!btn, cardRole:card&&card.getAttribute('role')};
@@ -2353,12 +2351,12 @@ function FIXTURE() {
     const nav = await p.evaluate(async () => {
       const real = openSummit; openSummit = openSummitNoPush; // pas de history.back() qui quitterait la page de test
       try {
-        show('journal');
-        const prep = document.querySelector('#jAdv .prep[data-sum]');
+        show('prep');
+        const prep = document.querySelector('#prepHero .prep[data-sum]');
         prep.focus(); prep.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));
         const opened = curPage === 'sum' || curSum != null;
-        closeSummit(); show('journal');
-        const b = document.querySelector('#jAdv button[data-sum], #jAdv button[data-step="sum"], #jStep button[data-step="sum"]');
+        closeSummit(); show('prep');
+        const b = document.querySelector('#prepHero button[data-sum]');
         if (b) b.click();
         const clicked = curPage === 'sum' || curSum != null;
         closeSummit();
@@ -2974,10 +2972,82 @@ function FIXTURE() {
     ok(p.errs.length === 0, 'v42.1 : aucune erreur JS', p.errs);
     await ctx.close(); }
 
+  // ---------- 47. v43 : accueil, 5 onglets, Plus, objectifs compacts ----------
+  out.push('47. v43 : accueil, navigation, Plus, objectifs compacts');
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    const R = await p.evaluate(() => {
+      show('home');
+      const empty = $('homeBody').textContent;
+      DB.sessions = [];
+      OBJECTIFS.forEach(o => { DB.objectifs[o.n] = {statut:'Fait', dateRealisee:'2026-01-01', updatedAt:1}; });
+      renderHome();
+      const none = $('homeBody').textContent;
+      OBJECTIFS.forEach(o => { if (o.n !== 4) DB.objectifs[o.n] = {statut:'Fait', dateRealisee:'2026-01-01', updatedAt:1}; });
+      DB.objectifs[4] = {statut:'À préparer', datePrevue:'2026-12-12', updatedAt:2};
+      renderAll(); show('home');
+      const o = OBJECTIFS.find(x => x.n === 4);
+      const P = planHoraire(o, '2026-12-12');
+      const home = $('homeNext').textContent;
+      const same = (P.late || P.unfit) ? /Trop tard pour partir/.test(home) : (home.includes(fmtMinH(P.depart)) && home.includes(fmtMinH(P.turn)) && home.includes(fmtMinH(P.back)));
+      const pages = {};
+      show('plus');
+      document.querySelector('[data-plus="prep"]').click(); pages.prep = curPage;
+      show('plus'); document.querySelector('[data-plus="equip"]').click(); pages.equip = curPage;
+      show('plus'); document.querySelector('[data-plus="poids"]').click(); pages.poids = curPage;
+      show('plus'); document.querySelector('[data-plus="data"]').click(); pages.data = curPage;
+      show('plus'); document.querySelector('[data-plus="evo"]').click(); pages.evo = curPage;
+      localStorage.setItem(NAV_KEY, 'terrain');
+      const back = savedNav();
+      show('obj');
+      const pin = document.querySelector('#objList .ocard [data-sum]').dataset.sum;
+      const folded = !!document.querySelector('#objDone, #objLater');
+      const xssLieu = '<img src=x onerror=__xss43>';
+      DB.sessions = [{id:'hx', date:'2026-11-09', type:'Marche', dist:5.2, dplus:28, dur:3240, lieu:xssLieu, updatedAt:1}];
+      renderHome();
+      const leaked = !!document.querySelector('#homeBody img[onerror]');
+      return {empty:/Séance du jour/.test(empty), none:/Tous les sommets sont faits/.test(none) && /Aucune séance/.test(none), same, pages, back, pin, folded, leaked, tabs:[...document.querySelectorAll('nav .tab')].map(b=>b.dataset.p).join()};
+    });
+    ok(R.empty && R.none, 'v43 accueil : rendu avec objectif, et états vides (tout fait, aucune séance)', R);
+    ok(R.same, 'v43 accueil : horaires identiques à planHoraire', R);
+    ok(R.pages.prep==='prep' && R.pages.equip==='equip' && R.pages.poids==='poids' && R.pages.data==='data' && R.pages.evo==='evo', 'v43 Plus : chaque ancien écran reste accessible', R.pages);
+    ok(R.back==='home' && R.tabs==='home,journal,obj,evo,plus', 'v43 : onglet mémorisé obsolète → Accueil, barre à 5', R);
+    ok(R.pin==='4' && R.folded && !R.leaked, 'v43 objectifs : prochain épinglé, le reste replié, pas d’injection', R);
+    const go = await p.evaluate(() => {
+      navigator.mediaDevices = navigator.mediaDevices || {};
+      const fake = {stop(){}};
+      navigator.mediaDevices.getUserMedia = () => Promise.resolve({getTracks(){ return [fake]; }, getVideoTracks(){ return [fake]; }});
+      try { navigator.geolocation.watchPosition = ok => { ok({coords:{latitude:45.5,longitude:2.9,accuracy:5,altitude:1000}}); return 1; }; navigator.geolocation.clearWatch = () => {}; } catch (e) {}
+      show('home'); document.querySelector('[data-home="go"]').click(); const open = TERRAIN.isOpen(); TERRAIN.stop(); return {open, closed:!TERRAIN.isOpen()};
+    });
+    ok(go.open && go.closed, 'v43 : Partir ouvre le mode Terrain, qui s’arrête', go);
+    let cut = false, short = false;
+    for (const w of [320, 407, 1280]) {
+      await p.setViewport({width:w, height:874});
+      const m = await p.evaluate(() => { const lbs=[...document.querySelectorAll('nav .tab')]; return {h:lbs.map(b=>b.getBoundingClientRect().height), cut:lbs.some(b=>{ const l=b.querySelector('.lb'); return l.scrollWidth > l.clientWidth + 1; }), fs:parseFloat(getComputedStyle(lbs[0]).fontSize)}; });
+      if (m.cut || m.h.some(x => x < 44) || m.fs < 11) { cut = true; short = m; }
+    }
+    ok(!cut, 'v43 : libellés entiers de 320 à 1280 px, cibles ≥ 44 px, texte ≥ 11 px', short);
+    if (AXE_SRC) {
+      await p.addScriptTag({content: AXE_SRC});
+      const axe = await p.evaluate(async () => {
+        const bad = [];
+        for (const pg of ['home','plus','obj','journal']) {
+          show(pg);
+          const res = await axe.run({include: ['#p-'+pg, 'header', 'nav']}, {resultTypes:['violations'], runOnly:{type:'tag', values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});
+          res.violations.filter(v => v.impact==='serious' || v.impact==='critical').forEach(v => bad.push(pg+' '+v.id));
+        }
+        return bad;
+      });
+      ok(axe.length===0, 'v43 axe : rien de serious/critical sur accueil, Plus, objectifs, journal', axe);
+    }
+    ok(p.errs.length===0, 'v43 : aucune erreur JS', p.errs);
+    await ctx.close(); }
+
   // plancher de tests (TEST-3)
   ok(pass >= 580, 'v39.1 TEST-3 : plancher de tests (≥ 580)', pass);
   ok(pass >= 650, 'v40.1 : plancher de tests (≥ 650)', pass);
   ok(pass >= 707, 'v42.1 : plancher de tests (≥ 707)', pass);
+  ok(pass >= 717, 'v43 : plancher de tests (≥ 717)', pass);
 
   await b.close();
   console.log(out.join('\n')); console.log(`\n${pass} réussis, ${fail} échoués`); process.exit(fail ? 1 : 0);
