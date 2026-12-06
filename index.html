@@ -536,6 +536,7 @@ body.terrain-on nav,body.terrain-on .fab{display:none!important}
 .lvtoast{font:bold 15px 'Courier New',monospace;color:#1a1420;background:#ffe14d;border:3px solid #1a1420;box-shadow:4px 4px 0 #1a1420;padding:8px 12px;white-space:nowrap;transform:translateX(-50%)}
 .jeu-cl{margin-top:5px;font-weight:normal;font-size:12px;color:#fca5a5}
 #pageTitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.pg-sum #pageTitle{overflow:visible;text-overflow:clip;white-space:normal;line-height:1.15;font-size:clamp(16px,4.6vw,20px)}
 header .brand{max-width:100%}
 header .brand>div{min-width:0;overflow:hidden}
 @media (max-width:380px){body.has-sb header .brand{padding-right:min(50vw,11.5rem)}}
@@ -546,6 +547,28 @@ header .brand>div{min-width:0;overflow:hidden}
 .wkopt b{display:block;margin-bottom:2px}
 .exocnv{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 #tapisEq{margin:4px 0 0}
+/* v44 : fiche en onglets, mode Sortie. Jetons repris du thème existant (rayons 12/16/22, glacier, pin, soleil). */
+.sumtabs{display:flex;gap:4px;overflow:auto;margin:0 0 10px;position:sticky;top:0;z-index:3;background:rgba(14,33,30,.92);border-radius:16px;padding:4px}
+.sumtabs button{flex:1;min-height:44px;min-width:0;border:0;border-radius:12px;background:transparent;color:var(--mut);font:650 11px var(--font);padding:0 2px}
+.sumtabs button.on{background:linear-gradient(135deg,var(--glacier),var(--glacier2));color:#04202d}
+.sumpane{display:none}
+.sumpane.on{display:block}
+.sumgo{position:sticky;bottom:calc(86px + env(safe-area-inset-bottom));z-index:4;width:100%;min-height:52px;margin-top:8px}
+@media (min-width:1280px){
+  .sumpane.on{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  .sumpane.on>.card{margin:0}
+  .sumhero,.sumtabs,.sumgo{grid-column:1/-1}
+}
+#sortieMode{position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--txt);overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));font-family:var(--font)}
+#sortieMode[hidden]{display:none}
+#sortieMode .sostop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.sospill{min-width:48px;min-height:48px;border-radius:16px;border:0;background:#7f1d1d;color:#fff;font:800 13px var(--font)}
+.trtop .sospill{margin-left:auto}
+body.sunmode #terrainMode,body.sunmode #sortieMode{background:#f4efe4;color:#1a1208}
+body.sunmode #terrainMode .trcard,body.sunmode #sortieMode .card{background:#fff;color:#1a1208;border-color:#1a1208}
+#msLeave{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+#msLeave[hidden]{display:none}
+#msLeave .card{width:min(420px,100%);margin:0;border-radius:22px 22px 0 0}
 /* v43 : accueil, Plus, objectifs compacts, feuille de date */
 .home-day{margin:0 2px 8px;font-size:13px;color:var(--mut)}
 .home-hero .thumb{width:64px;height:64px;object-fit:cover;border-radius:14px;flex:none}
@@ -849,14 +872,18 @@ header .brand>div{min-width:0;overflow:hidden}
 </main>
 
 <div id="jjMode" class="jjmode" hidden role="dialog" aria-modal="true" aria-label="Mode Jour J" tabindex="-1"></div>
+<div id="sortieMode" hidden role="dialog" aria-modal="true" aria-label="Mode Sortie"></div>
+<div id="msLeave" hidden role="dialog" aria-modal="true" aria-labelledby="msLeaveT"><div class="card"><h2 id="msLeaveT">Enregistrement en cours</h2><p class="small">La trace n’est pas encore enregistrée dans une séance.</p><div class="row" style="flex-wrap:wrap"><button type="button" class="btn" id="msEnd">Terminer</button><button type="button" class="btn sec" id="msKeep">Continuer</button><button type="button" class="btn bad" id="msDrop">Abandonner</button></div></div></div>
 <div id="terrainMode" class="trmode" hidden role="dialog" aria-modal="true" aria-label="Mode Terrain" tabindex="-1">
-  <div class="trtop"><h2>● MODE TERRAIN</h2><button type="button" class="trx" id="trClose">✕ Quitter</button></div>
+  <div class="trtop"><h2>● EN MARCHE</h2><button type="button" class="sospill" id="trSosPill" aria-label="SOS">SOS</button><button type="button" class="trx" id="trClose">✕</button></div>
   <div class="trsubs" role="tablist" aria-label="Mode Terrain">
+    <button type="button" data-trtab="sortie" role="tab">Sortie</button>
     <button type="button" class="on" data-trtab="ar" role="tab">AR</button>
     <button type="button" data-trtab="trace" role="tab">Trace</button>
     <button type="button" data-trtab="soleil" role="tab">Soleil</button>
     <button type="button" data-trtab="sos" role="tab">SOS</button>
   </div>
+  <section class="trpane" data-trpane="sortie"><div class="trcard" id="trSortie"></div></section>
   <section class="trpane on" data-trpane="ar">
     <div class="trstage" id="trStage">
       <video id="trVideo" playsinline muted autoplay></video>
@@ -2136,12 +2163,12 @@ function jjTick(){ const el=$('jjMode'); if(!el||el.hidden) return; const s=jjSt
   else { const t=document.createElement('div'); t.innerHTML=P.cd; t.querySelectorAll('[data-jjv]').forEach(n=>{ const c=box.querySelector(`[data-jjv="${n.dataset.jjv}"]`); if(!c) return; if(c.textContent!==n.textContent) c.textContent=n.textContent; if(c.className!==n.className) c.className=n.className; }); }
   if(nb.innerHTML!==P.night) nb.innerHTML=P.night; }
 function jjRender(){ const el=$('jjMode'); if(!el||el.hidden) return; const s=jjState(); if(!s){ jjClose(); return; } const o=OBJECTIFS.find(x=>x.n===s.n), now=Date.now();
-  const gear=gearStatus(o.n), bag=s.bag||{}, nb=gear.filter(g=>bag[g.k]).length, P=jjParts(s,o,now), cd=`<div id="jjCd" data-ph="${P.ph}">${P.cd}</div>`, night=`<div id="jjNight">${P.night}</div>`;
+  const gear=gearStatus(o.n), nb=gear.filter(g=>sacOn(o.n,g.k)).length, P=jjParts(s,o,now), cd=`<div id="jjCd" data-ph="${P.ph}">${P.cd}</div>`, night=`<div id="jjNight">${P.night}</div>`;
   el.innerHTML=`<div class="jjin"><div class="card hero-card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="eyebrow2">Jour J${s.start?' · en cours':''}</div><h2 style="margin:2px 0">${esc(o.sommet)}</h2><div class="small mut">${esc(o.iti)}</div></div>
       ${s.start?`<span class="jjpill">● parti ${hhmm(new Date(s.start))}</span>`:''}<button class="xbtn" type="button" data-jj="close" aria-label="Fermer le mode Jour J">✕</button></div>
       ${cd}${night}${s.start&&!s.sum?`<div class="jjadj"><button class="btn sec" type="button" data-jj="m15">− 15 min</button><button class="btn sec" type="button" data-jj="p15">+ 15 min</button></div>`:''}</div>
     <div class="card"><h3 style="margin:0 0 8px">🌦️ Météo au sommet</h3><div id="jjWxB">${jjWxHTML(o.n)}</div></div>
-    <div class="card"><h3 style="margin:0 0 8px">🎒 Sac (${nb}/${gear.length})</h3><div class="jjbag">${gear.map(g=>`<button type="button" class="${bag[g.k]?'ok':''}" data-jjbag="${g.k}" aria-pressed="${!!bag[g.k]}">${bag[g.k]?'✓':'☐'} ${esc(g.l.split(' (')[0])}</button>`).join('')||'<span class="small mut">Pas de liste pour ce sommet.</span>'}</div></div>
+    <div class="card"><h3 style="margin:0 0 8px">🎒 Sac (${nb}/${gear.length})</h3><div class="jjbag">${gear.map(g=>{ const on=sacOn(o.n,g.k); return `<button type="button" class="${on?'ok':''}" data-jjbag="${g.k}" aria-pressed="${on}">${on?'✓':'☐'} ${esc(g.l.split(' (')[0])}</button>`; }).join('')||'<span class="small mut">Pas de liste pour ce sommet.</span>'}</div></div>
     <button class="btn jjbig" type="button" data-jj="share">📍 Partager ma position</button>
     ${s.sum?`<button class="btn sec jjbig" type="button" data-jj="end">🏠 Terminer la sortie</button>`:`<button class="btn sec jjbig" type="button" data-jj="sum">🏁 Sommet atteint</button>`}
     <a class="btn sec jjbig jj112" href="tel:112">📞 Secours 112</a>
@@ -2163,7 +2190,7 @@ function jjShare(){ const s=jjState(), o=s&&OBJECTIFS.find(x=>x.n===s.n);
     try{ await navigator.clipboard.writeText(text+' '+url); toast('Position copiée : colle-la dans un SMS ou un message'); }catch(e){ prompt('Copie ta position :',text+' '+url); } },
     e=>toast(e&&e.code===1?'Position refusée : autorise la localisation pour la partager':'Position introuvable (signal GPS faible ?) : réessaie à découvert'),{enableHighAccuracy:true,timeout:15000,maximumAge:60000}); }
 function jjClick(e){ const b=e.target.closest('[data-jj],[data-jjbag]'); if(!b) return; const s=jjState(); if(!s) return;
-  if(b.dataset.jjbag){ const k=b.dataset.jjbag; s.bag=s.bag||{}; s.bag[k]=!s.bag[k]; jjSave(s); jjRender(); const nb=$('jjMode').querySelector(`[data-jjbag="${k}"]`); if(nb) try{ nb.focus({preventScroll:true}); }catch(e){} return; }
+  if(b.dataset.jjbag){ sacToggle(s.n, b.dataset.jjbag); jjRender(); const nb=$('jjMode').querySelector(`[data-jjbag="${b.dataset.jjbag}"]`); if(nb) try{ nb.focus({preventScroll:true}); }catch(e){} return; }
   const k=b.dataset.jj;
   if(k==='close'){ jjClose(); return; }
   if(k==='start'){ s.start=Date.now(); s.sum=null; jjSave(s); haptic(); }
@@ -2930,6 +2957,9 @@ function renderSummit(n){
     <div class="eyebrow2">Objectif ${diffRank(o.n)} sur ${OBJECTIFS.length} · ${esc(I.type)}</div><h2 style="margin:4px 0 2px">${esc(o.sommet)}</h2><div class="small">${esc(o.iti)}</div>
     <div class="row" style="margin-top:8px"><span class="tag">${esc(st.statut)}</span>${st.datePrevue?`<span class="tag">📅 prévu le ${dFR(st.datePrevue)}</span>`:''}${st.dateRealisee?`<span class="tag">✔ fait le ${dFR(st.dateRealisee)}</span>`:''}${o.altSom>=2500?'<span class="alt">⚠️ altitude</span>':''}</div>
     <div class="kpis" style="margin-top:12px">${kp.map(([v,l])=>`<div class="kpi"><b style="font-size:${String(v).length>9?14:19}px">${esc(v)}</b><small>${l}</small></div>`).join('')}</div>
+    ${(function(){ const when=st.datePrevue&&st.datePrevue>=today?st.datePrevue:today; const Ph=planHoraire(o, when); const day=feuInWindow(st.datePrevue)?feuDay(o.n):null; const L=feuLevel(o, day);
+      const clocks=(Ph.unfit||Ph.late)?`<p class="small" style="margin:6px 0 0"><b>${esc(planPhrase(Ph))}</b></p>`:`<div class="times3"><div class="kpi"><b>${esc(fmtMinH(Ph.depart))}</b><span>Départ</span></div><div class="kpi"><b>${esc(fmtMinH(Ph.turn))}</b><span>Demi-tour</span></div><div class="kpi"><b>${esc(fmtMinH(Ph.back))}</b><span>Retour</span></div></div>`;
+      return `<div class="sumfeu"><span class="feu ${esc(L.k)}">${esc(L.label)}</span>${clocks}</div>`; })()}
     ${M&&M.txt?`<div class="small" style="margin-top:8px"><b>${M.jours} jours</b> — ${esc(M.txt)}</div>`:M?`<div class="small" style="margin-top:8px">Itinérance : <b>${M.jours} jours</b>, ≈ ${f(o.dist/M.jours,0)} km par jour en moyenne (étapes jusqu’à ${f(M.distJ,0)} km) et ≈ ${f(M.dpJ,0)} m de D+ par jour (cible de préparation).</div>`:''}
     <div class="small" style="margin-top:8px"><span class="dtag d${Math.min(4,Math.floor(diffScore(o).s/10))}">Difficulté ${diffRank(o.n)}/${OBJECTIFS.length} · ${diffLabel(diffScore(o).s)}</span> <span class="mut">${esc(diffWhy(o))}</span></div>
     <div class="small" style="margin-top:8px"><span class="mut">Difficulté :</span> ${esc(o.diff)} · <span class="mut">Durée :</span> ${esc(o.duree)} · <span class="mut">Fiabilité des données :</span> ${esc(o.conf)}</div>
@@ -2940,7 +2970,7 @@ function renderSummit(n){
   ${terrainCardHTML(o)}
   ${planHTML(o)}
   ${ASC.card(o)}
-  <div class="card"><h3>🗓️ Jour J <span class="small mut">(disponible hors-ligne)</span></h3><button class="btn jjbig" type="button" data-jjopen="${o.n}">🚀 Mode Jour J (plein écran)</button><div id="sumDayJ"></div></div>
+  <div class="card" id="sumJour"><h3>🗓️ Sortie <span class="small mut">(horaires hors-ligne)</span></h3><button class="btn jjbig" type="button" data-ms="${o.n}">Partir</button><div id="sumDayJ"></div></div>
   ${cl.filter(c=>c.to>=today&&!c.info).map(c=>`<div class="card warnc">⛔ <b>${c.block?(c.from<=today?'Fermé actuellement':'Fermeture prévue'):(c.from<=today?'Fermeture partielle':'Fermeture prévue')}</b> ${closureWhen(c,today)} : ${esc(c.txt)}</div>`).join('')}
   <div class="card"><h3>🗺️ Carte</h3><div class="mapf" id="sumStaticMap"><iframe loading="lazy" title="Carte ${esc(o.sommet)}" src="${osmEmbed(I)}" referrerpolicy="no-referrer"></iframe></div>
     <div class="links">${mapLinks(o,I).map(([t,u])=>`<a class="btn sec sm" href="${u}" target="_blank" rel="noopener">${t}</a>`).join('')}</div>
@@ -2969,8 +2999,44 @@ function renderSummit(n){
   <div class="card small"><h3>📚 Sources</h3>${o.src.map(([t,u])=>`<div><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></div>`).join('')}<p class="mut" style="margin:8px 0 0">Données issues de topos et sites officiels (consultés en octobre 2026) ; conditions, horaires et accès changent : vérifie toujours avant de partir.</p></div>`;
   const _g=sanGpx(st.gpx); if(_g){ drawGpxProfile(_g); initGpxMap(o.n); terrainDrawSheet(_g); } else if(offMeta(o.n)) initGpxMap(o.n);
   dayJRender(o.n); loadSummitWeather(o.n,false); safeWxUpdate(o.n);
+  layoutSummit(o);
   return true;
 }
+let sumTab='apercu';
+function layoutSummit(o){
+  const body=$('sumBody'); if(!body) return;
+  const kids=[...body.children];
+  const pane=id=>{ const d=document.createElement('div'); d.className='sumpane'; d.dataset.stab=id; return d; };
+  const apercu=pane('apercu'), iti=pane('iti'), prepa=pane('prepa'), sortie=pane('sortie'), infos=pane('infos');
+  kids.forEach(el=>{
+    if(el.classList.contains('sumhero')) return;
+    const id=el.id||'';
+    const h=((el.querySelector&&el.querySelector('h3'))||{}).textContent||'';
+    if(id==='safeBlock'||id==='ascCard'||el.classList.contains('warnc')||/Mon ascension/.test(h)) apercu.appendChild(el);
+    else if(/Carte|Départ, parking|Itinéraire|Variantes/.test(h)) iti.appendChild(el);
+    else if(id==='planCard'||/Ta préparation|Matériel conseillé/.test(h)) prepa.appendChild(el);
+    else if(id==='trCard'||id==='sumJour'||/Météo au sommet/.test(h)) sortie.appendChild(el);
+    else infos.appendChild(el);
+  });
+  const tabs=document.createElement('div'); tabs.className='sumtabs'; tabs.setAttribute('role','tablist');
+  [['apercu','Aperçu'],['iti','Itinéraire'],['prepa','Prépa'],['sortie','Sortie'],['infos','Infos']].forEach(([k,l])=>{
+    const b=document.createElement('button'); b.type='button'; b.dataset.stabbtn=k; b.textContent=l; b.setAttribute('role','tab'); tabs.appendChild(b);
+  });
+  const go=document.createElement('button'); go.type='button'; go.className='btn sumgo'; go.dataset.ms=String(o.n); go.textContent='Partir';
+  const hero=body.querySelector('.sumhero');
+  body.appendChild(tabs);
+  if(hero) body.insertBefore(tabs, hero.nextSibling);
+  [apercu,iti,prepa,sortie,infos].forEach(p=>body.appendChild(p));
+  body.appendChild(go);
+  applySumTab();
+}
+function applySumTab(){
+  document.querySelectorAll('#sumBody .sumpane').forEach(p=>p.classList.toggle('on', p.dataset.stab===sumTab));
+  document.querySelectorAll('#sumBody [data-stabbtn]').forEach(b=>{ const on=b.dataset.stabbtn===sumTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on?'true':'false'); });
+  if(sumTab==='iti'){ const m=$('sumMap'); if(m&&m._map) setTimeout(()=>{ try{ m._map.invalidateSize(); }catch(e){} },80); }
+  if(sumTab==='iti'||sumTab==='sortie'){ const g=curSum&&sanGpx(objState(curSum).gpx); if(g) terrainDrawSheet(g); }
+}
+function sumTabClick(e){ const b=e.target.closest('[data-stabbtn]'); if(!b) return; sumTab=b.dataset.stabbtn; applySumTab(); }
 function addGear(k){ const G=GEAR[k]; if(!G) return; const now=Date.now();
   let c=DB.equip.find(x=>G.cat.test(x.name)); if(!c){ c={id:uid(),name:G.cat.test('Bivouac')?'Bivouac':G.cat.test('Haute montagne')?'Haute montagne':'Divers',items:[],updatedAt:now}; DB.equip.push(c); }
   if(c.items.some(i=>G.re.test(i.name))) return; c.items.push({id:uid(),name:G.l,note:'ajouté depuis la fiche sommet',price:null,bought:false,updatedAt:now}); save(); toast('« '+G.l+' » ajouté à « '+c.name+' »'); }
@@ -4606,6 +4672,15 @@ async function feuRefresh(force){
   if(changed&&curPage==='obj') renderObj(); else if(changed&&curPage==='home') renderHome();
 }
 function sacState(){ return lsGet(SAC_KEY)||{}; }
+function sacModelFor(){ const m=new Date().getMonth(); return (m>=10||m<=2)?'hiver':(m>=5&&m<=8)?'ete':'hiver'; }
+function sacEnsureBag(n){ const s=jjState(); if(!s||+s.n!==+n||!s.bag) return;
+  const all=sacState(), key=sacKey(n,sacModelFor()); const cur=all[key]||{}; let ch=false;
+  Object.keys(s.bag).forEach(k=>{ if(s.bag[k]&&cur[k]==null){ cur[k]=true; ch=true; } });
+  if(ch){ all[key]=cur; lsSet(SAC_KEY, all); }
+}
+function sacOn(n,k){ sacEnsureBag(n); const st=(sacState()[sacKey(n,sacModelFor())])||{}; if(st[k]) return true; const s=jjState(); return !!(s&&+s.n===+n&&s.bag&&s.bag[k]); }
+function sacToggle(n,k){ sacEnsureBag(n); const all=sacState(), key=sacKey(n,sacModelFor()); all[key]=all[key]||{}; all[key][k]=!all[key][k]; lsSet(SAC_KEY, all);
+  const s=jjState(); if(s&&+s.n===+n){ s.bag=s.bag||{}; s.bag[k]=!!all[key][k]; jjSave(s); } }
 function sacKey(n,model){ return n+'|'+model; }
 function sacList(n, model){
   const keys=[]; (OBJ_GEAR[n]||[]).concat(SAC_MODELS[model]||[]).forEach(k=>{ if(GEAR[k]&&keys.indexOf(k)<0) keys.push(k); });
@@ -4749,6 +4824,48 @@ const RETOUR={
   }
 };
 
+/* ---------- v44 : Mode Sortie (Avant / Retour). En marche = #terrainMode inchangé. ---------- */
+const MS={
+  n:null, pending:null,
+  isOpen(){ const e=$('sortieMode'); return !!(e&&!e.hidden); },
+  open(n){ this.n=+n; sacEnsureBag(this.n); const el=$('sortieMode'); if(!el) return; el.hidden=false; this.paint();
+    try{ if(!(history.state&&history.state.ms)) history.pushState({ms:1},''); }catch(e){} },
+  close(fromPop){ const el=$('sortieMode'); if(el) el.hidden=true; if(!fromPop&&history.state&&history.state.ms){ try{ history.back(); }catch(e){} } },
+  paint(){ const el=$('sortieMode'); if(!el||el.hidden){ this.paintMarche(); return; }
+    const o=OBJECTIFS.find(x=>x.n===this.n); if(!o) return;
+    const st=objState(o.n), day=(st.datePrevue&&st.datePrevue>=todayISO())?st.datePrevue:todayISO();
+    const P=planHoraire(o, day), late=!!(P.late||P.unfit), gear=gearStatus(o.n);
+    const rows=gear.map(g=>{ const on=sacOn(o.n,g.k); return `<label class="refck" style="min-height:48px"><input type="checkbox" data-msc="${esc(g.k)}"${on?' checked':''}> ${esc(g.l.split(' (')[0])}</label>`; }).join('');
+    const clocks=late?`<p><b>Trop tard pour partir aujourd’hui</b> (coucher ${esc(fmtMin(P.solar&&P.solar.sunset))}).</p>`:`<div class="times3"><div class="kpi"><b>${esc(fmtMinH(P.depart))}</b><span>Départ</span></div><div class="kpi"><b>${esc(fmtMinH(P.turn))}</b><span>Demi-tour</span></div><div class="kpi"><b>${esc(fmtMinH(P.back))}</b><span>Retour</span></div></div>`;
+    el.innerHTML=`<div class="sostop"><button type="button" class="trx" data-msx aria-label="Fermer">✕</button><h2 style="margin:0">${esc(o.sommet)}</h2><button type="button" class="sospill" data-mssos>SOS</button></div>
+      <div class="card">${clocks}<p class="small mut">${esc(planPhrase(P))}</p></div>
+      <div class="card"><h3>Météo au sommet</h3>${jjWxHTML(o.n)}</div>
+      <div class="card"><h3>Check-list de sac</h3>${rows||'<p class="small mut">Pas de liste pour ce sommet.</p>'}</div>
+      <button type="button" class="btn sec" data-msproche style="min-height:48px">Prévenir un proche</button>
+      ${late?'<button type="button" class="btn" data-msdate style="min-height:48px">Choisir une autre date</button>':'<button type="button" class="btn" data-mspartir style="min-height:52px">Partir</button>'}
+      <button type="button" class="btn sec" data-mssun style="min-height:44px;margin-top:8px">Plein soleil</button>`;
+  },
+  paintMarche(){ const box=$('trSortie'); if(!box||!TERRAIN.isOpen()) return;
+    const n=this.n||TERRAIN.pendingN||(jjState()&&jjState().n); const o=n&&OBJECTIFS.find(x=>x.n===+n);
+    if(!o){ box.innerHTML='<p class="small">Pas de sommet visé.</p>'; return; }
+    const s=jjState()||{n:+n,adj:0,start:Date.now()}; const P=jjParts(s,o,Date.now());
+    box.innerHTML=`${P.cd||''}${P.night||''}<div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn sec" data-msadj="-15">− 15 min</button><button type="button" class="btn sec" data-msadj="15">+ 15 min</button></div>
+      <button type="button" class="btn sec" data-msshare style="min-height:48px;margin-top:8px">Partager ma position</button>
+      <button type="button" class="btn sec" data-mssum style="min-height:48px">Sommet atteint</button>
+      <button type="button" class="btn" data-msend style="min-height:48px">Terminer</button>`;
+  },
+  partir(){ const n=this.n; if(!n) return; let s=jjState(); if(!s||+s.n!==+n) s={n:+n,start:null,sum:null,adj:0,bag:{}}; s.start=Date.now(); jjSave(s);
+    const el=$('sortieMode'); if(el) el.hidden=true; TERRAIN.pendingN=n; show('terrain'); try{ TERRAIN.recStart(); }catch(e){} try{ TERRAIN.tab('sortie'); }catch(e){} this.paintMarche(); },
+  askLeave(next){ this.pending=next||this.pending||'obj'; const d=$('msLeave'); if(d) d.hidden=false; },
+  finishLeave(kind){ const d=$('msLeave'); if(d) d.hidden=true; const next=this.pending||'obj';
+    if(kind==='keep'){ try{ if(!(history.state&&history.state.ms)) history.pushState({ms:1},''); }catch(e){} return; }
+    show._force=true;
+    if(kind==='end'){ try{ TERRAIN.recStop(); }catch(e){} }
+    else { if(TERRAIN.rec) TERRAIN.rec={on:false,pts:[],t0:0}; try{ TERRAIN.stop(); }catch(e){} show(next==='terrain'?'obj':next); }
+    show._force=false;
+  }
+};
+
 /* ---------- v43 : Accueil ---------- */
 const NAV_KEY=KEY+'.nav';
 function homeDateLabel(iso){ const d=parseISO(iso); const J=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi']; return J[d.getDay()]+' '+d.getDate()+' '+MOIS[d.getMonth()]+' '+d.getFullYear(); }
@@ -4828,7 +4945,7 @@ let curPage='home';
 function savedNav(){ let v=''; try{ v=localStorage.getItem(NAV_KEY)||''; }catch(e){} return TABS.includes(v)?v:'home'; }
 function show(p){
   if(p==='add'){ openSheet(); return; }
-  if(p!=='terrain'&&TERRAIN.isOpen()) TERRAIN.stop();
+  if(p!=='terrain'&&TERRAIN.isOpen()){ if(TERRAIN.rec&&TERRAIN.rec.on&&!show._force){ MS.askLeave(p); return; } TERRAIN.stop(); }
   if(p==='terrain'&&curPage!=='terrain') TERRAIN.back=curPage;
   document.body.classList.remove('fab-hide');
   const wasSheet=document.body.classList.contains('sheet-open'); closeSheet();
@@ -4846,8 +4963,10 @@ function show(p){
   if(TABS.includes(p)){ try{ localStorage.setItem(NAV_KEY, p); }catch(e){} }
   if(p==='data'&&show._prefs){ show._prefs=false; setTimeout(()=>{ const el=$('dataPrefs'); if(el) el.scrollIntoView({block:'start'}); },40); }
   const t=$('pageTitle'); if(t&&t.textContent!==TITLES[p]){ t.textContent=TITLES[p]; t.classList.remove('swap'); void t.offsetWidth; t.classList.add('swap'); }
-  moveInd(); animateIn($('p-'+p)); if(changed) window.scrollTo(0,0); }
-function renderAll(){ renderJournal(); renderObj(); renderPrep(); renderEvo(); renderPoids(); renderEquip(); renderHome(); if(curPage==='sum'&&curSum) renderSummit(curSum); if(DAYV.isOpen()) DAYV.rerender(); if(TERRAIN.isOpen()) TERRAIN.paint(); if(typeof animateIn==='function') animateIn($('p-'+curPage)); }
+  moveInd(); animateIn($('p-'+p)); if(changed) window.scrollTo(0,0);
+  if(p==='sum'&&curSum){ const so=OBJECTIFS.find(x=>x.n===curSum); if(so&&t) t.textContent=so.sommet; }
+  const sub=$('hdrSub'); if(sub){ if(p==='sum'){ const from=sumFrom==='home'?'l’accueil':sumFrom==='journal'?'le journal':sumFrom==='evo'?'Progrès':sumFrom==='plus'?'Plus':'Objectifs'; sub.textContent='depuis '+from; } else if(sub.textContent.indexOf('depuis ')===0) sub.textContent='Suivi Montagne'; } }
+function renderAll(){ renderJournal(); renderObj(); renderPrep(); renderEvo(); renderPoids(); renderEquip(); renderHome(); if(curPage==='sum'&&curSum) renderSummit(curSum); if(DAYV.isOpen()) DAYV.rerender(); if(TERRAIN.isOpen()) TERRAIN.paint(); if(typeof MS!=='undefined'&&MS.isOpen()) MS.paint(); if(typeof animateIn==='function') animateIn($('p-'+curPage)); }
 let sumFrom='obj';
 function openSummit(n){ if(!renderSummit(n)) return; try{ history.pushState({sum:+n},''); }catch(e){} show('sum'); }
 function openSummitNoPush(n){ if(renderSummit(n)) show('sum'); }
@@ -4964,6 +5083,7 @@ function haptic(){ try{ if(navigator.vibrate&&!RM()) navigator.vibrate(8); }catc
 /* ---------- Init ---------- */
 function init(){
   load();
+  try{ if(localStorage.getItem(KEY+'.sun')==='1') document.body.classList.add('sunmode'); }catch(e){}
   $('f_type').innerHTML=TYPES.map(t=>`<option>${t}</option>`).join('');
   $('fltType').innerHTML='<option value="">Tous types</option>'+TYPES.map(t=>`<option>${t}</option>`).join('');
   for(let i=1;i<=10;i++) $('f_ress').insertAdjacentHTML('beforeend',`<option value="${i}">${i}</option>`);
@@ -4973,7 +5093,8 @@ function init(){
     tr.addEventListener('click',e=>{
       const tab=e.target.closest('[data-trtab]'); if(tab){ TERRAIN.tab(tab.dataset.trtab); return; }
       const fov=e.target.closest('[data-fov]'); if(fov){ TERRAIN.setFov(fov.dataset.fov); return; }
-      if(e.target.closest('#trClose')){ const back=TERRAIN.back||'obj'; TERRAIN.stop(); show(back==='terrain'?'obj':back); }
+      if(e.target.closest('#trClose')){ if(TERRAIN.rec&&TERRAIN.rec.on){ MS.askLeave(TERRAIN.back||'obj'); return; } const back=TERRAIN.back||'obj'; TERRAIN.stop(); show(back==='terrain'?'obj':back); }
+      if(e.target.closest('#trSosPill')){ TERRAIN.tab('sos'); return; }
       if(e.target.closest('#trStrobeBtn')) TERRAIN.startStrobe();
       if(e.target.closest('#trRec')) TERRAIN.recStart();
       if(e.target.closest('#trRecStop')) TERRAIN.recStop();
@@ -5005,7 +5126,28 @@ function init(){
   // fiches sommet : cartes Objectifs, Prépa, conseil du Journal
   const sumClick=e=>{ if(e.target.closest('select,input,textarea,a,summary,label,.omore')) return; const t=e.target.closest('[data-sum]'); if(t){ openSummit(t.dataset.sum); } };
   $('jStep').addEventListener('click',stepClick,true); $('jjMode').addEventListener('click',jjClick); $('jjMode').addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); jjClose(); } });
-  $('sumBody').addEventListener('click',e=>{ const j=e.target.closest('[data-jjopen]'); if(j){ jjOpen(+j.dataset.jjopen); return; } planClick(e); });
+  $('sumBody').addEventListener('click',e=>{ sumTabClick(e); const m=e.target.closest('[data-ms]'); if(m){ MS.open(+m.dataset.ms); return; } const j=e.target.closest('[data-jjopen]'); if(j){ jjOpen(+j.dataset.jjopen); return; } planClick(e); });
+  document.addEventListener('click',e=>{
+    const root=e.target.closest('#sortieMode,#trSortie,#msLeave'); if(!root) return;
+    if(e.target.closest('[data-msx]')){ MS.close(); return; }
+    if(e.target.closest('[data-mssos]')){ const n=MS.n; MS.close(true); TERRAIN.pendingN=n; show('terrain'); TERRAIN.tab('sos'); return; }
+    if(e.target.closest('[data-msproche]')){ procheOpen(MS.n); return; }
+    if(e.target.closest('[data-msdate]')){ MS.close(true); openDateSheet(MS.n); return; }
+    if(e.target.closest('[data-mspartir]')){ MS.partir(); return; }
+    if(e.target.closest('[data-mssun]')){ document.body.classList.toggle('sunmode'); try{ localStorage.setItem(KEY+'.sun', document.body.classList.contains('sunmode')?'1':''); }catch(err){} return; }
+    const adj=e.target.closest('[data-msadj]'); if(adj){ const s=jjState(); if(s){ s.adj=(s.adj||0)+(+adj.dataset.msadj); jjSave(s); MS.paintMarche(); } return; }
+    if(e.target.closest('[data-msshare]')){ jjShare(); return; }
+    if(e.target.closest('[data-mssum]')){ const s=jjState(); if(s){ s.sum=Date.now(); jjSave(s); toast('Sommet atteint'); MS.paintMarche(); } return; }
+    if(e.target.closest('[data-msend]')){ MS.finishLeave('end'); return; }
+    const box=e.target.closest('[data-msc]'); if(box){ sacToggle(MS.n, box.dataset.msc); }
+    if(e.target.id==='msEnd') MS.finishLeave('end');
+    else if(e.target.id==='msKeep'){ $('msLeave').hidden=true; MS.finishLeave('keep'); }
+    else if(e.target.id==='msDrop') MS.finishLeave('drop');
+  });
+  addEventListener('popstate',function(ev){ if(!(TERRAIN.rec&&TERRAIN.rec.on)&&!(MS.isOpen()&&!(history.state&&history.state.ms))) return;
+    if(TERRAIN.rec&&TERRAIN.rec.on){ ev.stopImmediatePropagation(); MS.askLeave(); try{ history.pushState({ms:1},''); }catch(e){} }
+    else if(MS.isOpen()){ MS.close(true); }
+  }, true);
   ['objList','prepList','prepHero','jAdv','jStep'].forEach(id=>{ $(id).addEventListener('click',sumClick); $(id).addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-sum]')){ e.preventDefault(); openSummit(e.target.dataset.sum); } }); });
   $('objSort').addEventListener('click',e=>{ const b=e.target.closest('[data-osort]'); if(!b) return; try{ localStorage.setItem('sm-objsort',b.dataset.osort); }catch(_){} renderObj(); });
   $('anaDlg').addEventListener('click',e=>ANA.click(e)); // v38 : analyse ; boutons 📊 du journal et de « Mon ascension »
@@ -5101,7 +5243,7 @@ function init(){
     // nouvelle version active : rechargement automatique seulement si rien n'est en cours de saisie
     navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!hadCtl||reloaded) return;
       const ae=document.activeElement, typing=!!(ae&&ae.matches&&ae.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select'));
-      const busy=typing||document.body.classList.contains('sheet-open')||IMP.isOpen()||IMP.running||syncing||(!$('jjMode').hidden)||TERRAIN.isOpen()||RETOUR.isOpen()||($('procheDlg')&&!$('procheDlg').hidden)||ANA.isOpen()||DAYV.isOpen()||!$('impDlg').hidden||($('ascDlg')&&$('ascDlg').classList.contains('on')); // v39.1 / v40.2 / v41
+      const busy=typing||document.body.classList.contains('sheet-open')||IMP.isOpen()||IMP.running||syncing||(!$('jjMode').hidden)||TERRAIN.isOpen()||RETOUR.isOpen()||($('procheDlg')&&!$('procheDlg').hidden)||ANA.isOpen()||DAYV.isOpen()||!$('impDlg').hidden||($('ascDlg')&&$('ascDlg').classList.contains('on'))||MS.isOpen(); // v39.1 / v40.2 / v41 / v44
       if(busy){ toast('Nouvelle version installée : elle s’appliquera à la prochaine ouverture'); return; } reloaded=true; location.reload(); });
   }
 }

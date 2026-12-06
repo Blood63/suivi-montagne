@@ -178,11 +178,11 @@ function FIXTURE() {
   out.push('7. Fiches sommet');
   { const [ctx, p] = await fresh(BASE + '/index.html');
     await p.evaluate(() => { show('obj'); document.querySelectorAll('#objList details').forEach(d => { d.open = true; }); document.querySelector('#objList [data-sum="10"]').click(); }); await W(300);
-    const r = await p.evaluate(() => ({cur:curPage, t:$('pageTitle').textContent, txt:$('sumBody').innerText, st:history.state}));
+    const r = await p.evaluate(() => ({cur:curPage, t:$('pageTitle').textContent, txt:$('sumBody').textContent, st:history.state}));
     ok(r.cur === 'sum' && /GR 441/.test(r.txt) && r.st && r.st.sum === 10, 'clic sur un objectif → fiche (historique)', [r.cur, r.st]);
     for (const k of ['Carte','Départ, parking et accès','Itinéraire','Eau et refuges','Meilleure saison','Dangers','Ta préparation','Matériel conseillé','Sources']) ok(r.txt.includes(k), 'section « ' + k + ' »');
     await p.goBack(); await W(300); ok(await p.evaluate(() => curPage) === 'obj', 'retour (bouton précédent) → Objectifs');
-    const all = await p.evaluate(() => OBJECTIFS.map(o => { renderSummit(o.n); const t = $('sumBody').innerText; return t.length > 1500 && /Sources/.test(t) && $('sumBody').querySelectorAll('.links a').length === 5; }));
+    const all = await p.evaluate(() => OBJECTIFS.map(o => { renderSummit(o.n); const t = $('sumBody').textContent; return t.length > 1500 && /Sources/.test(t) && $('sumBody').querySelectorAll('.links a').length === 5; }));
     ok(all.every(Boolean), 'toutes les fiches sont complètes (≥ 1 500 caractères, 5 liens carte/météo)', all);
     const g = await p.evaluate(() => { const before = gearStatus(10).find(x => x.k === 'filtre'); DB.equip = DB.equip.filter(c => c.id !== BIV_ID); const miss = gearStatus(10).find(x => x.k === 'filtre').st; addGear('filtre'); const after = gearStatus(10).find(x => x.k === 'filtre').st; return [before.st, miss, after]; });
     ok(g[1] === 'missing' && g[2] === 'buy', 'bouton « Ajouter » : l’article rejoint la liste d’équipement', g);
@@ -849,7 +849,7 @@ function FIXTURE() {
     const dj = await p.evaluate(() => { const n = 3, tm = toISO(new Date(Date.now() + 864e5)); const hours = []; for (let h = 5; h <= 21; h++) hours.push([h, 10 + h / 2, h >= 15 ? 95 : 1, h >= 15 ? 70 : 5, 30]);
       wxStore(n, {days:[{date:tm, code:95, tmin:2, tmax:12, pop:70, gust:40, hours}], fetchedAt:Date.now() - 5 * 3600e3, planned:''});
       const a = JSON.parse(localStorage.getItem(KEY + '.wx')); a[n].t = Date.now() - 5 * 3600e3; localStorage.setItem(KEY + '.wx', JSON.stringify(a));
-      openSummit(n); const t = $('sumDayJ').innerText; return {t, strip: document.querySelectorAll('#sumDayJ .hstrip > div').length, st: document.querySelectorAll('#sumDayJ .hstrip .st').length}; });
+      openSummit(n); sumTab = 'sortie'; applySumTab(); const t = $('sumDayJ').innerText; return {t, strip: document.querySelectorAll('#sumDayJ .hstrip > div').length, st: document.querySelectorAll('#sumDayJ .hstrip .st').length}; });
     ok(/🌅 \d\dh\d\d · 🌇 \d\dh\d\d/.test(dj.t) && /orage possible vers 15 h/.test(dj.t) && /orage possible l’après-midi \(dès 15 h\)/.test(dj.t) && /au plus tard \d\dh\d\d/.test(dj.t), 'Jour J : lever/coucher, risque d’orage l’après-midi, heure de départ conseillée', dj.t);
     ok(dj.strip === 15 && dj.st === 6 && /Prévision du /.test(dj.t) && /Matériel\s+\d+\/\d+ prêts/.test(dj.t) && /Trace GPX/.test(dj.t), 'Jour J : heure par heure (6–20 h), horodatage du cache, matériel, GPX', dj);
     await p.setOfflineMode(true);
@@ -1177,7 +1177,7 @@ function FIXTURE() {
         navigator.geolocation.getCurrentPosition = ok => ok({coords:{latitude:42.123456, longitude:-0.654321, accuracy:12}}); });
       await p.setRequestInterception(true); p.on('request', q => /open-meteo/.test(q.url()) ? q.abort() : q.continue());
       await p.goto(BASE + '/index.html', {waitUntil:'networkidle0'}); await withFix(p);
-      const r = await p.evaluate(async () => { const o = nextObjective(); openSummit(o.n); document.querySelector('[data-jjopen]').click(); const m = $('jjMode'), nav = getComputedStyle(document.querySelector('nav')).display;
+      const r = await p.evaluate(async () => { const o = nextObjective(); openSummit(o.n); jjOpen(o.n); const m = $('jjMode'), nav = getComputedStyle(document.querySelector('nav')).display;
         const t0 = m.textContent; const P0 = planHoraire(o, todayISO()); const late0 = !!(P0.late || P0.unfit);
         if (!late0) m.querySelector('[data-jj="start"]').click();
         else { const st = jjState(); st.start = Date.now(); jjSave(st); jjRender(); }
@@ -1336,8 +1336,8 @@ function FIXTURE() {
   { // bloc Sécurité en tête de chaque fiche
     const [ctx, p] = await fresh(BASE + '/index.html'); await p.setViewport({width:390, height:844, isMobile:true, hasTouch:true});
     const all = await p.evaluate(() => OBJECTIFS.map(o => { openSummitNoPush(String(o.n)); const b = $('safeBlock'), t = b ? b.innerText : ''; const cards = [...$('sumBody').children];
-      return {n:o.n, has:!!b, pos:cards.indexOf(b), dif:/Difficulté/.test(t), sea:/Saison/.test(t), ri:/Risques/.test(t), re:/Repli/.test(t) && !/même chemin\.$/.test(REPLI[o.n] ? 'x' : 'même chemin.'), wx:/Météo/.test(t), gpx:/GPX n’est pas une navigation GPS/.test(t), cl:/Fermé/.test(t)}; }));
-    ok(all.length === 13 && all.every(x => x.has && x.pos === 1 && x.dif && x.sea && x.ri && x.re && x.wx && x.gpx), 'bloc Sécurité sur les 13 fiches, juste sous l’en-tête (difficulté, saison, risques, repli, météo, rappel GPX)', all.filter(x => !(x.has && x.pos === 1 && x.dif && x.sea && x.ri && x.re && x.wx && x.gpx)));
+      const pane=b&&b.closest('.sumpane'); return {n:o.n, has:!!b, pos:pane&&pane.dataset.stab, dif:/Difficulté/.test(t), sea:/Saison/.test(t), ri:/Risques/.test(t), re:/Repli/.test(t) && !/même chemin\.$/.test(REPLI[o.n] ? 'x' : 'même chemin.'), wx:/Météo/.test(t), gpx:/GPX n’est pas une navigation GPS/.test(t), cl:/Fermé/.test(t)}; }));
+    ok(all.length === 13 && all.every(x => x.has && x.pos === 'apercu' && x.dif && x.sea && x.ri && x.re && x.wx && x.gpx), 'bloc Sécurité sur les 13 fiches, dans l’onglet Aperçu', all.filter(x => !(x.has && x.pos === 'apercu' && x.dif && x.sea && x.ri && x.re && x.wx && x.gpx)));
     ok(all.find(x => x.n === 13).cl, 'bloc Sécurité Puy de la Vache : fermeture des travaux reprise');
     const g = await p.evaluate(() => { openSummitNoPush('12'); return $('safeBlock').innerText; }); ok(/cotation T3/.test(g), 'bloc Sécurité : cotation T reprise (Taillon T3)');
     await p.evaluate(() => { window.fetch = () => new Promise(() => {}); wxStore = () => {}; // v38 : une réponse météo réelle encore en route (fiches ouvertes juste avant) ne doit pas écraser la météo « ancienne » simulée
@@ -2302,7 +2302,7 @@ function FIXTURE() {
     const purposes = (man.icons||[]).map(i => i.purpose);
     ok(man.id === man.start_url && man.start_url === './index.html', 'v40.1 PWA-3 : id aligné sur start_url (./index.html)', man);
     ok(purposes.length >= 4 && purposes.every(p => p === 'any' || p === 'maskable') && !purposes.some(p => /\bany\b.+\bmaskable\b|\bmaskable\b.+\bany\b/.test(p||'')), 'v40.1 PWA-3 : any et maskable en entrées distinctes', purposes);
-    ok(/PREFIX \+ 'v43\.0'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v43.0 : cache SW v43.0, img-v1 et cache reload conservés'); }
+    ok(/PREFIX \+ 'v44\.0'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v44.0 : cache SW v44.0, img-v1 et cache reload conservés'); }
 
   // UX-3 : 0 chevauchement titre / badge
   { const [ctx, p] = await fresh(BASE + '/index.html');
@@ -2961,8 +2961,8 @@ function FIXTURE() {
       TERRAIN.tab('sos');
       targets.sos = h('.trsos'); targets.sms = h('.trsms');
       TERRAIN.stop();
-      const o = OBJECTIFS[0]; openSummit(o.n); document.querySelector('[data-jjopen]').click();
-      targets.bag = h('.jjbag button'); targets.jj = h('.jjbig'); targets.x = h('.jjmode .xbtn');
+      const o = OBJECTIFS[0]; openSummit(o.n); jjOpen(o.n);
+      targets.bag = h('#jjMode .jjbag button'); targets.jj = h('#jjMode .jjbig'); targets.x = h('#jjMode .xbtn');
       jjClose();
       const fs = parseFloat(getComputedStyle(document.querySelector('nav .lb')).fontSize);
       return {contrast, targets, fs};
@@ -3047,7 +3047,82 @@ function FIXTURE() {
   ok(pass >= 580, 'v39.1 TEST-3 : plancher de tests (≥ 580)', pass);
   ok(pass >= 650, 'v40.1 : plancher de tests (≥ 650)', pass);
   ok(pass >= 707, 'v42.1 : plancher de tests (≥ 707)', pass);
+  // ---------- 48. v44 : fiche à onglets, mode Sortie, sac unique ----------
+  out.push('48. v44 : fiche, mode Sortie, check-list');
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    const R = await p.evaluate(() => {
+      openSummit(4);
+      const title = $('pageTitle').textContent;
+      const tabs = [...document.querySelectorAll('[data-stabbtn]')].map(b => b.textContent);
+      const panes = [...document.querySelectorAll('.sumpane')].map(x => x.dataset.stab);
+      const on = document.querySelector('.sumpane.on').dataset.stab;
+      sumTab = 'infos'; applySumTab(); renderAll();
+      const kept = document.querySelector('.sumpane.on').dataset.stab;
+      const txt = $('sumBody').textContent;
+      const sections = ['Sécurité','Carte','Plan pour ce sommet','Météo au sommet','Dangers','Sources','Partir'].every(s => txt.includes(s));
+      MS.open(4);
+      const avant = {open:MS.isOpen(), gps:TERRAIN.running, html:$('sortieMode').textContent};
+      const P = planHoraire(OBJECTIFS.find(x => x.n === 4), todayISO());
+      const same = avant.html.includes(planPhrase(P)) || (/Trop tard pour partir/.test(avant.html) && (P.late || P.unfit));
+      MS.close(true);
+      jjSave({n:4, start:null, sum:null, adj:0, bag:{eau:true}});
+      sacEnsureBag(4);
+      const mig = sacOn(4, 'eau');
+      return {title, tabs:tabs.join(), panes:panes.join(), on, kept, sections, avant:avant.open && avant.gps===false, same, mig};
+    });
+    ok(R.tabs === 'Aperçu,Itinéraire,Prépa,Sortie,Infos' && R.panes === 'apercu,iti,prepa,sortie,infos' && R.on === 'apercu' && R.kept === 'infos' && R.sections, 'v44 fiche : 5 onglets, onglet conservé après renderAll, sections présentes', R);
+    ok(R.title === 'La Rhune' && R.avant && R.same && R.mig, 'v44 : titre du sommet, Avant sans GPS, horaires planHoraire, sac migré', R);
+    const go = await p.evaluate(() => {
+      navigator.mediaDevices = navigator.mediaDevices || {};
+      const fake = {stop(){}};
+      navigator.mediaDevices.getUserMedia = () => Promise.resolve({getTracks(){ return [fake]; }, getVideoTracks(){ return [fake]; }});
+      try { navigator.geolocation.watchPosition = ok => { ok({coords:{latitude:43.3,longitude:-1.55,accuracy:5,altitude:169}}); return 1; }; navigator.geolocation.clearWatch = () => {}; } catch (e) {}
+      DB.objectifs[4] = Object.assign(objState(4), {datePrevue:toISO(new Date(Date.now()+5*864e5)), statut:'À préparer', updatedAt:9});
+      MS.open(4);
+      const btn = document.querySelector('[data-mspartir]');
+      if (btn) btn.click();
+      const rec = !!(TERRAIN.rec && TERRAIN.rec.on);
+      const tab = !!document.querySelector('[data-trpane="sortie"]');
+      if (TERRAIN.rec) TERRAIN.rec.pts = [{lat:43.3,lon:-1.55,alt:169,dist:0},{lat:43.31,lon:-1.54,alt:200,dist:100}];
+      document.getElementById('trClose').click();
+      const asked = !$('msLeave').hidden;
+      document.getElementById('msKeep').click();
+      const kept = TERRAIN.rec && TERRAIN.rec.on && TERRAIN.rec.pts.length === 2;
+      document.getElementById('trClose').click();
+      document.getElementById('msEnd').click();
+      const sheet = RETOUR.isOpen();
+      if (RETOUR.isOpen()) RETOUR.close();
+      if (TERRAIN.isOpen()) { show._force = true; TERRAIN.stop(); show._force = false; }
+      const sos = !!document.getElementById('trSosPill');
+      return {rec, tab, asked, kept, sheet, sos, late:false};
+    });
+    ok(go.rec && go.tab && go.asked && go.kept && go.sheet && go.sos, 'v44 : Partir enregistre, ✕ demande, Continuer garde la trace, Terminer ouvre la séance, SOS présent', go);
+    await p.setViewport({width:320, height:874});
+    const n7 = await p.evaluate(() => { openSummit(4); const t=$('pageTitle'); const cs=getComputedStyle(t); return {text:t.textContent, nowrap:cs.whiteSpace==='nowrap', cut:t.scrollWidth>t.clientWidth+2}; });
+    ok(n7.text==='La Rhune' && !n7.nowrap && !n7.cut, 'v44 N7 : titre du sommet entier à 320 px', n7);
+    await p.setViewport({width:1280, height:800});
+    const cols = await p.evaluate(() => { openSummit(4); const pane=document.querySelector('.sumpane.on'); return getComputedStyle(pane).gridTemplateColumns.split(' ').length; });
+    ok(cols===2, 'v44 R2 : fiche en 2 colonnes à 1 280 px', cols);
+    if (AXE_SRC) {
+      await p.addScriptTag({content: AXE_SRC});
+      const axe = await p.evaluate(async () => {
+        const bad=[];
+        openSummit(4);
+        let res = await axe.run({include:['#p-sum','header','nav']}, {resultTypes:['violations'], runOnly:{type:'tag', values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});
+        res.violations.filter(v=>v.impact==='serious'||v.impact==='critical').forEach(v=>bad.push('fiche '+v.id));
+        MS.open(4);
+        res = await axe.run({include:['#sortieMode']}, {resultTypes:['violations'], runOnly:{type:'tag', values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});
+        res.violations.filter(v=>v.impact==='serious'||v.impact==='critical').forEach(v=>bad.push('avant '+v.id));
+        MS.close(true);
+        return bad;
+      });
+      ok(axe.length===0, 'v44 axe : rien de serious/critical sur la fiche et Avant', axe);
+    }
+    ok(p.errs.length === 0, 'v44 : aucune erreur JS', p.errs);
+    await ctx.close(); }
+
   ok(pass >= 717, 'v43 : plancher de tests (≥ 717)', pass);
+  ok(pass >= 725, 'v44 : plancher de tests (≥ 725)', pass);
 
   await b.close();
   console.log(out.join('\n')); console.log(`\n${pass} réussis, ${fail} échoués`); process.exit(fail ? 1 : 0);
