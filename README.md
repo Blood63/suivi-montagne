@@ -20,7 +20,7 @@ TZ=Europe/Paris BASE=http://127.0.0.1:8767 CHROME=/usr/bin/google-chrome REQUIRE
 
 Les captures OCR personnelles ne sont pas dans le dépôt. Aucun test n’appelle `api.github.com`.
 
-Le mode Terrain (v41) garde la dernière trace GPX importée dans l’onglet Trace sous la clé `suiviMontagne.v1.terrain` (localStorage). Cette clé n’entre pas dans l’export JSON, les copies de sécurité ni le gist. Le jeton reste dans `suiviMontagne.v1.sync`. Les traces déjà attachées à un sommet suivent le stockage GPX existant (IndexedDB).
+Le mode Terrain (v41) garde la dernière trace GPX importée dans l’onglet Trace sous la clé `suiviMontagne.v1.terrain` (localStorage). Cette clé n’entre pas dans l’export JSON, les copies de sécurité ni le gist. La v44.2 ajoute `suiviMontagne.v1.rec` (enregistrement en cours, même exclusion) et sous-échantillonne les traces longues par Douglas-Peucker (premier point, dernier point et point le plus haut toujours gardés, plafond 800). Le D+ et le D− d’une trace GPS sont lissés (médiane sur 5 points, hystérésis de 8 m). Le jeton reste dans `suiviMontagne.v1.sync`. Les traces déjà attachées à un sommet suivent le stockage GPX existant (IndexedDB).
 
 La v42 ajoute trois autres clés locales, elles aussi hors export et hors gist : `suiviMontagne.v1.feu` (météo des feux), `suiviMontagne.v1.sac` (cases de la checklist) et `suiviMontagne.v1.proche` (nom et numéro du contact). Aucune n’est dans le code en dur.
 
