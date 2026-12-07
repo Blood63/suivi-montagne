@@ -1,5 +1,16 @@
 # Journal des versions
 
+## v44.8 — 7 décembre 2026
+
+Correctifs visibles, sans changer le carnet : `DATA_VERSION` reste 4, le jeton reste dans `suiviMontagne.v1.sync`, et les fonctions de la zone rouge sont identiques (seul le numéro de cache du service worker passe de v44.6 à v44.8). `planHoraire` n’est pas modifié.
+
+### Corrigé
+
+- **C1, Soleil du mode Terrain.** L’onglet calculait toujours pour aujourd’hui. Si une date prévue est aujourd’hui ou plus tard, elle est passée à `planHoraire` et s’affiche à côté des heures, par exemple « jeu. 10/12 ». Sans date, ou avec une date passée, l’affichage reste celui d’aujourd’hui.
+- **C2, viseur.** Plusieurs objectifs au même sommet (Muletiers, Chèvres, GR 441 ; les deux Sancy) n’écrivent plus leur nom au même pixel. Un seul libellé par coordonnée identique ou à moins de 50 m : l’objectif visé s’il fait partie du groupe, sinon le nom le plus court. Les fiches ne changent pas.
+- **C3, titre de l’accueil.** À 320 px, « Aujourd’hui » n’est plus coupé en « Aujou… ». Le titre est entier de 320 à 430 px. À 407 px, l’en-tête garde le même retrait qu’avant.
+- **C4, onglets de la fiche.** À 320 px, « Itinéraire » ne chevauche plus « Prépa » : le bandeau défile, chaque mot est entier, le texte reste en 16 px, les cibles restent d’au moins 44 px. À 407 px, les cinq onglets restent visibles ensemble.
+
 ## v44.6 — 7 décembre 2026
 
 Style, sans changer le carnet : `DATA_VERSION` reste 4, le jeton reste dans `suiviMontagne.v1.sync`, et les fonctions de la zone rouge sont identiques octet pour octet (seul le numéro de cache du service worker passe de v44.5 à v44.6). Les couleurs de rôle passent par les variables déjà là ; les quatre tailles passent par `--fs-sec`, `--fs-txt`, `--fs-title` et `--fs-key`.
