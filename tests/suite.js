@@ -3781,8 +3781,8 @@ function FIXTURE() {
     ok(p.errs.length===0, 'v44.5 : aucune erreur JS', p.errs);
     await ctx.close(); }
 
-  // ---------- 55. v44.7 : mémo des rendus (P2) ----------
-  out.push('55. v44.7 : mémo des rendus');
+  // ---------- 56. v44.7 : mémo des rendus (P2) ----------
+  out.push('56. v44.7 : mémo des rendus');
   { const src447 = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
     const renderAllLine = "function renderAll(){ renderJournal(); renderObj(); renderPrep(); renderEvo(); renderPoids(); renderEquip(); renderHome(); if(curPage==='sum'&&curSum) renderSummit(curSum); if(DAYV.isOpen()) DAYV.rerender(); if(TERRAIN.isOpen()) TERRAIN.paint(); if(typeof MS!=='undefined'&&MS.isOpen()) MS.paint(); if(typeof animateIn==='function') animateIn($('p-'+curPage)); }";
     ok(src447.includes(renderAllLine), 'v44.7 : renderAll identique octet pour octet');
@@ -4112,7 +4112,160 @@ function FIXTURE() {
   ok(pass + 1 >= 811, 'v44.3 : plancher de tests (≥ 811)', pass);
   ok(pass >= 826, 'v44.4 : plancher de tests (≥ 826)', pass);
   ok(pass >= 847, 'v44.5 : plancher de tests (≥ 847)', pass);
-  ok(pass >= 857, 'v44.7 : plancher de tests (≥ 857)', pass);
+
+  // ---------- 55. v44.6 : échelle, contraste, icônes ----------
+  out.push('55. v44.6 : quatre tailles, contraste, icônes au trait');
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    await p.addStyleTag({content:'*,*::before,*::after{animation:none!important}'});
+    await p.setViewport({width:407, height:900});
+    const style = await p.evaluate(() => {
+      const cs = getComputedStyle(document.documentElement);
+      return {sec:cs.getPropertyValue('--fs-sec').trim(), txt:cs.getPropertyValue('--fs-txt').trim(), title:cs.getPropertyValue('--fs-title').trim(), key:cs.getPropertyValue('--fs-key').trim()};
+    });
+    ok(style.sec==='13px' && style.txt==='16px' && style.title==='20px' && style.key==='28px', 'v44.6 : variables 13 / 16 / 20 / 28 px', style);
+    const scanSizes = () => p.evaluate(() => {
+      const okS = new Set(['13px','16px','20px','28px']);
+      const bad = [];
+      const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const seen = new Set(); let n;
+      while ((n = tw.nextNode())) {
+        if (!n.nodeValue.trim()) continue;
+        const el = n.parentElement; if (!el || seen.has(el)) continue; seen.add(el);
+        if (el.closest('[hidden],svg,.jeu,#trStrobe')) continue;
+        const cs = getComputedStyle(el);
+        if (cs.display==='none' || cs.visibility==='hidden') continue;
+        const r = el.getBoundingClientRect(); if (r.width<1 || r.height<1) continue;
+        if (!okS.has(cs.fontSize)) bad.push(cs.fontSize+' «'+n.nodeValue.trim().slice(0,24)+'»');
+      }
+      return bad;
+    });
+    const sizeBad = [];
+    await p.evaluate(() => { const o=nextObjective(); if(o){ DB.objectifs[o.n]=Object.assign(objState(o.n),{datePrevue:'2026-12-12', statut:'À préparer', dateRealisee:'', updatedAt:2}); save(); } show('home'); });
+    sizeBad.push(...(await scanSizes()).map(x=>'accueil '+x));
+    await p.evaluate(() => show('journal')); sizeBad.push(...(await scanSizes()).map(x=>'séances '+x));
+    await p.evaluate(() => show('obj')); sizeBad.push(...(await scanSizes()).map(x=>'objectifs '+x));
+    await p.evaluate(() => show('equip')); sizeBad.push(...(await scanSizes()).map(x=>'équipement '+x));
+    await p.evaluate(() => openSummit(4)); sizeBad.push(...(await scanSizes()).map(x=>'fiche '+x));
+    await p.evaluate(() => MS.open(4)); sizeBad.push(...(await scanSizes()).map(x=>'sortie '+x));
+    await p.evaluate(() => { MS.close(true); show('terrain'); TERRAIN.tab('soleil'); document.body.classList.remove('sunmode'); });
+    sizeBad.push(...(await scanSizes()).map(x=>'soleil-nuit '+x));
+    await p.evaluate(() => document.body.classList.add('sunmode'));
+    sizeBad.push(...(await scanSizes()).map(x=>'plein-soleil '+x));
+    await p.evaluate(() => { document.body.classList.remove('sunmode'); TERRAIN.stop(); ask({mode:'modal', history:false, danger:true, title:'Supprimer cette séance ?', body:'Elle disparaît du journal.', ok:'Supprimer', cancel:'Annuler'}); });
+    sizeBad.push(...(await scanSizes()).map(x=>'dialogue '+x));
+    ok(sizeBad.length===0, 'v44.6 : seulement 13, 16, 20 et 28 px sur les écrans', sizeBad.slice(0,8));
+    const icons = await p.evaluate(() => {
+      const emo = /\p{Extended_Pictographic}/u;
+      const buttons = [...document.querySelectorAll('button')];
+      const emoLeft = buttons.filter(b => emo.test(b.textContent)).map(b => (b.getAttribute('aria-label')||b.textContent||'').replace(/\s+/g,' ').trim().slice(0,40));
+      const hiddenOk = (b) => { const s=b.querySelector('svg.ico'); return !!(s && s.getAttribute('aria-hidden')==='true'); };
+      const edits = [...document.querySelectorAll('#eqList [data-act=edit], #eqList [data-act=rencat]')];
+      const dels = [...document.querySelectorAll('#eqList [data-act=del], #eqList [data-act=delcat]')];
+      const partir = buttons.filter(b => b.textContent.trim()==='Partir');
+      const equip = [...document.querySelectorAll('button[data-sub=equip]')];
+      show('home');
+      const date = document.querySelector('[data-home-date]');
+      return {
+        emo: emoLeft.slice(0,6), emoN: emoLeft.length,
+        edit: edits.length>0 && edits.every(b => hiddenOk(b) && /Modifier|Renommer/.test(b.getAttribute('aria-label')||'')),
+        del: dels.length>0 && dels.every(b => hiddenOk(b) && /Supprimer/.test(b.getAttribute('aria-label')||'')),
+        partirN: partir.length, partirOk: partir.length>=1 && partir.every(hiddenOk),
+        equip: equip.length>=1 && equip.every(b => /Équipement/.test(b.textContent) && hiddenOk(b)),
+        date: !!(date && hiddenOk(date) && /Fixer la date|\d/.test(date.textContent))
+      };
+    });
+    ok(icons.emoN===0, 'v44.6 : aucun emoji dans les boutons', icons.emo);
+    ok(icons.edit && icons.del && icons.partirOk && icons.equip && icons.date, 'v44.6 : crayon, corbeille, Partir, Sac (Équipement) et calendrier sont des traits, libellé conservé', icons);
+    const contrast = await p.evaluate(() => {
+      function lin(c){ c=c/255; return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4); }
+      function Lrgb(r,g,b){ return 0.2126*lin(r)+0.7152*lin(g)+0.0722*lin(b); }
+      function parse(c){ const m=String(c).match(/rgba?\(([^)]+)\)/); if(!m) return null; const p=m[1].split(',').map(x=>parseFloat(x)); return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}; }
+      function blend(fg,bg){ const a=fg.a; return {r:fg.r*a+bg.r*(1-a), g:fg.g*a+bg.g*(1-a), b:fg.b*a+bg.b*(1-a), a:1}; }
+      function bgOf(el){
+        let e=el, acc=null;
+        while(e){
+          const cs=getComputedStyle(e);
+          if (e!==el && cs.backgroundImage && cs.backgroundImage!=='none') return null;
+          const c=parse(cs.backgroundColor);
+          if (c && c.a>0.02){ acc = acc? blend(c, acc) : c; if (c.a>=0.98) break; }
+          e=e.parentElement;
+        }
+        return acc||{r:10,g:23,b:21,a:1};
+      }
+      function ratio(el){
+        const cs=getComputedStyle(el);
+        if (cs.backgroundImage && cs.backgroundImage!=='none') return null;
+        let fg=parse(cs.color); if(!fg) return null;
+        let op=1, e=el; while(e){ op*=parseFloat(getComputedStyle(e).opacity)||1; e=e.parentElement; }
+        fg={r:fg.r,g:fg.g,b:fg.b,a:fg.a*op};
+        const bg=bgOf(el); if(!bg) return null;
+        const f=blend(fg, bg);
+        const L1=Lrgb(f.r,f.g,f.b), L2=Lrgb(bg.r,bg.g,bg.b);
+        return (Math.max(L1,L2)+0.05)/(Math.min(L1,L2)+0.05);
+      }
+      const bad=[];
+      function scan(name){
+        const tw=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        const seen=new Set(); let n;
+        while((n=tw.nextNode())){
+          const t=n.nodeValue.replace(/\s+/g,' ').trim(); if(t.length<2) continue;
+          const el=n.parentElement; if(!el||seen.has(el)) continue; seen.add(el);
+          if(el.closest('[hidden],svg,.jeu,#trStrobe')) continue;
+          const cs=getComputedStyle(el);
+          if(cs.display==='none'||cs.visibility==='hidden') continue;
+          const r=el.getBoundingClientRect(); if(r.width<1||r.height<1) continue;
+          const c=ratio(el); if(c==null) continue;
+          if(c<4.5) bad.push(name+' '+c.toFixed(2)+' «'+t.slice(0,28)+'»');
+        }
+      }
+      if (typeof ask!=='undefined' && ask._end) { try{ ask._end(false); }catch(e){} }
+      show('home'); scan('accueil');
+      function vs(color, hex){
+        const fg=parse(color); if(!fg) return 0;
+        const h=hex.replace('#',''); const bg={r:parseInt(h.slice(0,2),16), g:parseInt(h.slice(2,4),16), b:parseInt(h.slice(4,6),16), a:1};
+        const L1=Lrgb(fg.r,fg.g,fg.b), L2=Lrgb(bg.r,bg.g,bg.b);
+        return (Math.max(L1,L2)+0.05)/(Math.min(L1,L2)+0.05);
+      }
+      const eye=document.querySelector('#p-home .eyebrow2')||document.querySelector('.eyebrow2');
+      const eyeC=eye?vs(getComputedStyle(eye).color, '#0e211e'):0;
+      show('terrain'); TERRAIN.tab('soleil'); document.body.classList.remove('sunmode'); scan('soleil-nuit');
+      const night=document.querySelector('#trRise');
+      const nightC=night?ratio(night):null;
+      document.body.classList.add('sunmode'); scan('plein-soleil');
+      const day=document.querySelector('#trRiseB');
+      const dayCs=day?getComputedStyle(day):null;
+      const cell=document.querySelector('.sun-cell');
+      const cellBg=cell?getComputedStyle(cell).backgroundColor:'';
+      const pageBg=getComputedStyle(document.getElementById('terrainMode')).backgroundColor;
+      document.body.classList.remove('sunmode'); TERRAIN.stop();
+      return {bad:bad.slice(0,8), n:bad.length, eyeC, nightC, dayColor:dayCs&&dayCs.color, cellBg, pageBg};
+    });
+    ok(contrast.n===0 && contrast.eyeC>=4.5 && contrast.nightC>=4.5, 'v44.6 : contraste ≥ 4,5:1, glacier compris (accueil, soleil nuit)', {n:contrast.n, eye:contrast.eyeC, night:contrast.nightC, bad:contrast.bad});
+    ok(/26,\s*18,\s*8/.test(contrast.dayColor||'') && /255,\s*253,\s*248/.test((contrast.cellBg||'')+(contrast.pageBg||'')), 'v44.6 : Plein soleil reste ivoire et encre, lisible', contrast);
+    const hit = await p.evaluate(() => {
+      show('equip');
+      const icon=[...document.querySelectorAll('#eqList .iconbtn')];
+      const small=icon.filter(b=>{ const r=b.getBoundingClientRect(); return r.width<44||r.height<44; }).length;
+      show('home');
+      const go=document.querySelector('[data-home=go]');
+      const gr=go.getBoundingClientRect();
+      return {n:icon.length, small, go:gr.width>=44 && gr.height>=44};
+    });
+    ok(hit.n>=2 && hit.small===0 && hit.go, 'v44.6 : cibles des icônes et de Partir ≥ 44 px', hit);
+    await p.setViewport({width:320, height:874});
+    const title = await p.evaluate(() => {
+      openSummit(9);
+      const t=$('pageTitle'), h=document.querySelector('#sumBody h2');
+      const cut=(el)=>el.scrollWidth>el.clientWidth+2;
+      return {text:t.textContent, ws:getComputedStyle(t).whiteSpace, fs:getComputedStyle(t).fontSize, cut:cut(t), h:h.textContent, hfs:getComputedStyle(h).fontSize, hcut:cut(h)};
+    });
+    ok(title.ws!=='nowrap' && !title.cut && !title.hcut && title.fs==='20px' && title.hfs==='20px' && /Sassière/.test(title.text), 'v44.6 : titres entiers à 320 px, 20 px', title);
+    ok(await p.evaluate(() => DATA_VERSION)===4, 'v44.6 : DATA_VERSION reste 4');
+    ok(p.errs.length===0, 'v44.6 : aucune erreur JS', p.errs);
+    await ctx.close(); }
+
+  ok(pass >= 858, 'v44.6 : plancher de tests (≥ 858, soit 848 plus les tests de style)', pass);
+  ok(pass >= 868, 'v44.7 : plancher de tests (≥ 868, soit 859 plus les tests de mémo)', pass);
 
   await b.close();
   console.log(out.join('\n')); console.log(`\n${pass} réussis, ${fail} échoués`); process.exit(fail ? 1 : 0);
