@@ -33,7 +33,7 @@ Feux de la liste d’objectifs (seulement si une date prévue est posée et dans
 Les heures de départ au plus tard, de demi-tour et de retour viennent d’une seule fonction, `planHoraire` (v42.1). La marge est partout de **20 minutes avant le coucher** calculé au départ de l’objectif (NOAA, comme le mode Terrain) :
 
 - retour = coucher − 20 min ;
-- demi-tour = coucher − 45 % de la durée aller-retour − 20 min (`terrainTurnaround`) ;
+- demi-tour = coucher − 40 % de la durée aller-retour − 20 min (`terrainTurnaround`, v44.1 : la montée compte pour 60 % du temps, boucles comprises) ;
 - départ au plus tard = coucher − durée aller-retour − 20 min.
 
 La durée est celle de l’objectif (`h`, ou `hJ` pour une itinérance). Si le départ est déjà passé, ou si la sortie ne tient pas avant le coucher, l’écran affiche « Trop tard pour partir aujourd’hui » et ne propose pas d’horaire après le coucher. Le mode Terrain sans sommet visé utilise le GPS ; dès qu’un sommet est visé, c’est le départ de ce sommet, comme les autres écrans.
