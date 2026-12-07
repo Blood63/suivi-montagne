@@ -1991,7 +1991,20 @@ function load(){ let r=null; try{ r=localStorage.getItem(KEY); DB = r? STORE.fil
 let tabBase=null, tabWrote=null, tabPaint=false, tabBusy=false;
 function tabRemember(){ try{ tabBase=JSON.parse(JSON.stringify(DB)); }catch(e){ tabBase=null; } try{ tabWrote=localStorage.getItem(KEY); }catch(e){ tabWrote=null; } }
 function formBusy(){ if(document.body.classList.contains('sheet-open')) return true; const a=document.activeElement; return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); }
-function tabFlush(){ if(!tabPaint||formBusy()) return; tabPaint=false; try{ renderAll(); }catch(e){} }
+function tabFlush(){ if(!tabPaint||formBusy()) return; tabPaint=false; try{ renderFresh(); renderAll(); }catch(e){} }
+let tabPaintTimer=0;
+function tabPaintSoon(){
+  // Le dessin est reporté : un renderAll dans le gestionnaire storage bloque l’onglet
+  // (l’autre page n’est plus lue pendant tout le HTML). Les données, elles, sont déjà en place.
+  if(formBusy()){ tabPaint=true; return; }
+  if(tabPaintTimer) return;
+  tabPaintTimer=setTimeout(()=>{
+    tabPaintTimer=0;
+    if(formBusy()){ tabPaint=true; return; }
+    tabPaint=false;
+    try{ renderFresh(); renderAll(); }catch(err){}
+  },0);
+}
 function tabOnStorage(e){
   if(!e||e.key!==KEY||tabBusy||e.newValue==null) return;
   let inc; try{ inc=JSON.parse(e.newValue); }catch(err){ return; }
@@ -2007,7 +2020,7 @@ function tabOnStorage(e){
   catch(err){}
   tabWrote=wrote; try{ tabBase=JSON.parse(JSON.stringify(DB)); }catch(err){}
   if(mergeStable(DB)===prev) return;
-  if(formBusy()) tabPaint=true; else { tabPaint=false; try{ renderFresh(); renderAll(); }catch(err){} }
+  tabPaintSoon();
 }
 function tabHydrate(d){ if(!d||typeof d!=='object') return d; let o; try{ o=JSON.parse(JSON.stringify(d)); }catch(e){ return d; }
   if(!o.objectifs) return o;

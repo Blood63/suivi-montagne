@@ -3507,28 +3507,29 @@ function FIXTURE() {
       p1.evaluate(() => { DB.sessions.push({id:'sa', date:'2026-06-02', type:'Marche', dist:2, notes:'A', updatedAt:10}); save(); }),
       p2.evaluate(() => { DB.sessions.push({id:'sb', date:'2026-06-03', type:'Marche', dist:3, notes:'B', updatedAt:11}); save(); })
     ]);
-    await p1.waitForFunction(() => DB.sessions.some(s => s.id === 'sa') && DB.sessions.some(s => s.id === 'sb'), {timeout:5000});
-    await p2.waitForFunction(() => DB.sessions.some(s => s.id === 'sa') && DB.sessions.some(s => s.id === 'sb'), {timeout:5000});
+    const see = {timeout:15000, polling:200}; // pas requestAnimationFrame : un onglet en arrière-plan ne l’appelle plus
+    await p1.waitForFunction(() => DB.sessions.some(s => s.id === 'sa') && DB.sessions.some(s => s.id === 'sb'), see);
+    await p2.waitForFunction(() => DB.sessions.some(s => s.id === 'sa') && DB.sessions.some(s => s.id === 'sb'), see);
     const ids = await p1.evaluate(() => DB.sessions.map(s => s.id).sort().join());
     ok(ids === 's0,sa,sb' && (await p2.evaluate(() => DB.sessions.map(s => s.id).sort().join())) === ids, 'v44.3 : deux onglets, deux séances ajoutées, les deux restent', ids);
     await p1.evaluate(() => { const s = DB.sessions.find(x => x.id === 's0'); s.notes = 'soleil'; s.updatedAt = 200; save(); });
-    await p2.waitForFunction(() => { const s = DB.sessions.find(x => x.id === 's0'); return s && s.notes === 'soleil'; }, {timeout:5000}).catch(()=>{});
+    await p2.waitForFunction(() => { const s = DB.sessions.find(x => x.id === 's0'); return s && s.notes === 'soleil'; }, see);
     await p2.evaluate(() => { const s = DB.sessions.find(x => x.id === 's0'); s.dist = 12; s.updatedAt = 300; save(); });
-    await p1.waitForFunction(() => { const s = DB.sessions.find(x => x.id === 's0'); return s && s.notes === 'soleil' && s.dist === 12; }, {timeout:5000});
+    await p1.waitForFunction(() => { const s = DB.sessions.find(x => x.id === 's0'); return s && s.notes === 'soleil' && s.dist === 12; }, see);
     const s0 = await p2.evaluate(() => { const s = DB.sessions.find(x => x.id === 's0'); return {notes:s.notes, dist:s.dist}; });
     ok(s0.notes === 'soleil' && s0.dist === 12, 'v44.3 : deux onglets, note et distance de la même séance', s0);
     const n1 = await p1.evaluate(() => window.__n); await W(700); const n2 = await p1.evaluate(() => window.__n);
     const m1 = await p2.evaluate(() => window.__n); await W(700); const m2 = await p2.evaluate(() => window.__n);
     ok(n1 === n2 && m1 === m2, 'v44.3 : une fois d’accord, les onglets n’écrivent plus', {n1, n2, m1, m2});
     await p2.evaluate(() => { const s = DB.sessions.find(x => x.id === 'sb'); DB.sessions = DB.sessions.filter(x => x.id !== 'sb'); DB.tomb.s.sb = Date.now(); save(); });
-    await p1.waitForFunction(() => !DB.sessions.some(s => s.id === 'sb'), {timeout:5000});
+    await p1.waitForFunction(() => !DB.sessions.some(s => s.id === 'sb'), see);
     ok(!(await p1.evaluate(() => DB.sessions.some(s => s.id === 'sb'))), 'v44.3 : suppression dans un onglet, l’autre ne la ressuscite pas');
     await p2.evaluate(() => { undoDelete('s', DB.sessions, {id:'sb', date:'2026-06-03', type:'Marche', dist:3, notes:'B', updatedAt:1}); });
-    await p1.waitForFunction(() => DB.sessions.some(s => s.id === 'sb'), {timeout:5000});
+    await p1.waitForFunction(() => DB.sessions.some(s => s.id === 'sb'), see);
     ok(await p1.evaluate(() => DB.sessions.some(s => s.id === 'sb')), 'v44.3 : annuler la suppression la fait revenir dans l’autre onglet');
     await p1.evaluate(() => { show('add'); const n = $('f_notes'); n.value = 'brouillon en cours'; n.focus(); });
     await p2.evaluate(() => { DB.sessions.push({id:'sc', date:'2026-06-04', type:'Marche', dist:4, notes:'C', updatedAt:Date.now()}); save(); });
-    await p1.waitForFunction(() => DB.sessions.some(s => s.id === 'sc'), {timeout:5000});
+    await p1.waitForFunction(() => DB.sessions.some(s => s.id === 'sc'), see);
     const form = await p1.evaluate(() => ({notes:$('f_notes').value, open:document.body.classList.contains('sheet-open')}));
     ok(form.notes === 'brouillon en cours' && form.open, 'v44.3 : formulaire ouvert, le texte en cours n’est pas effacé', form);
     const before = await p1.evaluate(() => ({tok:syncCfg().token, n:window.__n}));
