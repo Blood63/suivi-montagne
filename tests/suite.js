@@ -1630,7 +1630,7 @@ function FIXTURE() {
     ok(/non gardée/.test(R.n8) && /local d’hiver/.test(R.n8) && /4e week-end de mars/.test(R.n8) && !/19\/03\/2027/.test(R.n8), 'Barrhorn n°8 : note local d’hiver + gardiennage d’hiver (vers le 27/03), plus de date 19/03/2027', R.n8);
     ok(/Route du Saut/.test(R.n9) && /06\/11\/2026/.test(R.n9) && /nouvel ordre/.test(R.n9) && R.u9.includes('https://station.illiwap.com/fr/public/73296/actu/fermetures-passerelle-et-sassiere'), 'Grande Sassière n°9 : note route du Saut + source mairie de Tignes', [R.n9, R.u9]);
     ok(!R.c8 && R.c9 && R.c9[0].from === '2026-11-06' && R.c9[0].until === 'nouvel ordre' && !R.c9[0].block, 'CLOSURES : Sassière n°9 (jusqu’à nouvel ordre, non bloquante) ; pas de CLOSURES[8]', [R.c8, R.c9]);
-    ok(/turtmann/i.test(R.gearCab.l) && /local d’hiver/.test(R.gearCab.l) && /19\/03\/2027/.test(R.gearCab.l) && R.gearCab.old && R.gearCab.neu, 'GEAR.cabane reformulé, ancien libellé « Réservation Turtmannhütte » encore reconnu', R.gearCab);
+    ok(/turtmann/i.test(R.gearCab.l) && /local d’hiver/.test(R.gearCab.l) && /27\/03\/2027/.test(R.gearCab.l) && !/19\/03\/2027/.test(R.gearCab.l) && R.gearCab.old && R.gearCab.neu, 'GEAR.cabane : gardiennage vers le 27/03/2027, ancien libellé « Réservation Turtmannhütte » encore reconnu', R.gearCab);
     ok(R.c3.length === 2 && R.c3[0].to === '2026-12-18' && R.c3[1].from === '2026-12-19' && R.c3[1].to === '2027-03-21' && /interdiction|interdites/.test(R.c3[1].txt) && /domaine skiable/.test(R.c3[1].txt), 'Sancy n°3 : téléphérique conservé + interdiction à pied 19/12/2026–21/03/2027', R.c3);
     ok(R.c4 && R.c4[0].info && /petit train/i.test(R.c4[0].txt) && /à pied restent possibles/.test(R.c4[0].txt) && /marche reste possible/.test(R.c4[0].short) && R.c4[0].until === 'la saison 2027', 'La Rhune n°4 : CLOSURES informatif (petit train fermé, marche possible)', R.c4);
     ok(/ℹ️/.test(R.card4) && /À noter/.test(R.card4) && !/⛔/.test(R.card4) && /ℹ️/.test(R.safe4) && !/⛔/.test(R.safe4), 'La Rhune : bandeau ℹ️ informatif, pas un ⛔ d’interdiction', [R.card4, R.safe4]);
@@ -3278,7 +3278,7 @@ function FIXTURE() {
     ok(/non gardée/.test(R.ban) && /local d’hiver/.test(R.ban) && /4e week-end de mars au 4e week-end d’avril 2027/.test(R.ban) && /vers le 27\/03/.test(R.ban) && !/19\/03\/2027/.test(R.ban) && /4e week-end de mars/.test(R.ref) && R.bau.includes(casU), 'Barrhorn : gardiennage d’hiver à confirmer, source CAS Prévôtoise', R.ban);
     ok(/Route du Saut/.test(R.san) && /route des Ruines fermée pour tout l’hiver depuis le 16\/11\/2026/i.test(R.san) && /02 et 03\/12\/2026/.test(R.san) && /Brévières/.test(R.san) && R.saut && R.ruines && R.pida && R.sau.includes(ruU) && R.sau.includes(pidaU), 'Grande Sassière : route du Saut gardée, Ruines et PIDA ajoutés', R.san);
     ok(/délicat \(verglas, neige\)/.test(R.winter) && /11 au 18\/11\/2026/.test(R.infos1) && /Hivernales/.test(R.infos1) && /rouvert depuis le 05\/12\/2026/i.test(R.infos6), 'onglet Infos : Muletiers (éboulement, hiver) et Pic du Midi (réouverture)', {infos1: R.infos1.slice(0, 180), infos6: R.infos6.slice(0, 180)});
-    ok(R.data === 4 && /19\/03\/2027/.test(R.gear) && SWV >= 44.1, 'DATA_VERSION reste 4 ; le libellé matériel Turtmannhütte n’est pas une fiche ; cache ' + SWC, R.data);
+    ok(R.data === 4 && /27\/03\/2027/.test(R.gear) && !/19\/03\/2027/.test(R.gear) && SWV >= 44.2, 'DATA_VERSION reste 4 ; libellé matériel Turtmannhütte au 27/03/2027 ; cache ' + SWC, R.data);
     ok(p.errs.length === 0, 'v44.2.1 : aucune erreur JS', p.errs);
     await ctx.close(); }
 
