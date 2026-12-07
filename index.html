@@ -569,9 +569,9 @@ header .brand>div{min-width:0;overflow:hidden}
 .trtop .sospill{margin-left:auto}
 body.sunmode #terrainMode,body.sunmode #sortieMode{background:#f4efe4;color:#1a1208}
 body.sunmode #terrainMode .trcard,body.sunmode #sortieMode .card{background:#fff;color:#1a1208;border-color:#1a1208}
-#msLeave{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
-#msLeave[hidden]{display:none}
-#msLeave .card{width:min(420px,100%);margin:0;border-radius:22px 22px 0 0}
+#msLeave,#recAsk{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+#msLeave[hidden],#recAsk[hidden]{display:none}
+#msLeave .card,#recAsk .card{width:min(420px,100%);margin:0;border-radius:22px 22px 0 0}
 /* v43 : accueil, Plus, objectifs compacts, feuille de date */
 .home-day{margin:0 2px 8px;font-size:13px;color:var(--mut)}
 .home-hero .thumb{width:64px;height:64px;object-fit:cover;border-radius:14px;flex:none}
@@ -877,6 +877,7 @@ body.sunmode #terrainMode .trcard,body.sunmode #sortieMode .card{background:#fff
 <div id="jjMode" class="jjmode" hidden role="dialog" aria-modal="true" aria-label="Mode Jour J" tabindex="-1"></div>
 <div id="sortieMode" hidden role="dialog" aria-modal="true" aria-label="Mode Sortie"></div>
 <div id="msLeave" hidden role="dialog" aria-modal="true" aria-labelledby="msLeaveT"><div class="card"><h2 id="msLeaveT">Enregistrement en cours</h2><p class="small">La trace n’est pas encore enregistrée dans une séance.</p><div class="row" style="flex-wrap:wrap"><button type="button" class="btn" id="msEnd">Terminer</button><button type="button" class="btn sec" id="msKeep">Continuer</button><button type="button" class="btn bad" id="msDrop">Abandonner</button></div></div></div>
+<div id="recAsk" hidden role="dialog" aria-modal="true" aria-labelledby="recAskT"><div class="card"><h2 id="recAskT">Enregistrement interrompu</h2><p class="small" id="recAskP"></p><div class="row" style="flex-wrap:wrap"><button type="button" class="btn sec" id="recResume">Reprendre l’enregistrement</button><button type="button" class="btn" id="recFinish">Terminer et créer la séance</button><button type="button" class="btn bad" id="recDrop">Abandonner</button></div></div></div>
 <div id="terrainMode" class="trmode" hidden role="dialog" aria-modal="true" aria-label="Mode Terrain" tabindex="-1">
   <div class="trtop"><h2>● EN MARCHE</h2><button type="button" class="sospill" id="trSosPill" aria-label="SOS">SOS</button><button type="button" class="trx" id="trClose">✕</button></div>
   <div class="trsubs" role="tablist" aria-label="Mode Terrain">
@@ -910,6 +911,8 @@ body.sunmode #terrainMode .trcard,body.sunmode #sortieMode .card{background:#fff
       </div>
       <p class="small" id="trRecStat"></p>
       <p class="small" id="trTrackStat"></p>
+      <p class="small mut" id="trGaps"></p>
+      <label class="refck" for="trWake"><input type="checkbox" id="trWake"> Garder l’écran allumé</label>
     </div>
     <p class="small mut" id="trNoTrack">Aucune trace pour l’instant : le profil et la mini-carte s’affichent dès qu’une trace est importée ou enregistrée.</p>
     <canvas id="trProfile" height="170" hidden style="width:100%;background:#120404;border-radius:12px"></canvas>
@@ -955,6 +958,7 @@ body.sunmode #terrainMode .trcard,body.sunmode #sortieMode .card{background:#fff
   </div>
   <label class="refck" for="rs_fait"><input type="checkbox" id="rs_fait"> Marquer l’objectif comme gravi</label>
   <p class="small mut" id="rs_faitHint"></p>
+  <p class="small" id="rs_deniv"></p>
   <div class="row sheet-actions">
     <button type="button" class="btn sec" id="rsCancel">Annuler</button>
     <button type="button" class="btn" id="rsCreate">Créer la séance</button>
@@ -4265,6 +4269,7 @@ function initImport(){
 
 /* ---------- v41 : mode Terrain (SUMMIT 14T adapté). Trace hors DB : clé localStorage séparée, absente de l’export et du gist. ---------- */
 const TERRAIN_KEY='suiviMontagne.v1.terrain';
+const REC_KEY='suiviMontagne.v1.rec'; // v44.2 : enregistrement en cours, hors export et hors gist
 const TR_DEG=Math.PI/180, TR_RAD=180/Math.PI, TR_R=6371000;
 function terrainHaversine(lat1,lon1,lat2,lon2){
   const dLat=(lat2-lat1)*TR_DEG, dLon=(lon2-lon1)*TR_DEG;
@@ -4398,6 +4403,77 @@ function terrainMetrics(track){
   }
   return {totalDist:pts[pts.length-1].dist, dPlus, dMinus, maxAlt, minAlt, maxIdx, slopes};
 }
+// v44.2 : trace GPS seulement. Médiane glissante sur 5 altitudes, puis D+ / D− avec une hystérésis de 8 m.
+// Les points sans altitude ou avec une précision > 50 m sont ignorés. Une trace importée (sans horodatage t) garde terrainMetrics.
+function terrainMedian(a){ const b=a.slice().sort((x,y)=>x-y); return b[Math.floor(b.length/2)]; }
+function terrainMetricsLive(pts){
+  const use=pts.filter(p=>p&&p.alt!=null&&isFinite(+p.alt)&&(p.acc==null||+p.acc<=50));
+  if(use.length<2) return {totalDist:pts.length?pts[pts.length-1].dist||0:0, dPlus:0, dMinus:0, maxAlt:0, minAlt:0, maxIdx:0, slopes:[0]};
+  const alts=use.map(p=>+p.alt);
+  const sm=alts.map((_,i)=>{ const w=[]; for(let k=i-2;k<=i+2;k++) if(k>=0&&k<alts.length) w.push(alts[k]); return terrainMedian(w); });
+  let dPlus=0, dMinus=0, anchor=sm[0], maxAlt=sm[0], minAlt=sm[0], maxIdx=0;
+  for(let i=1;i<sm.length;i++){
+    if(sm[i]>maxAlt){ maxAlt=sm[i]; maxIdx=i; }
+    if(sm[i]<minAlt) minAlt=sm[i];
+    const da=sm[i]-anchor;
+    if(da>=8){ dPlus+=da; anchor=sm[i]; }
+    else if(da<=-8){ dMinus-=da; anchor=sm[i]; }
+  }
+  return {totalDist:pts[pts.length-1].dist||use[use.length-1].dist||0, dPlus, dMinus, maxAlt, minAlt, maxIdx, slopes:[0], live:true};
+}
+function terrainMetricsOf(track){
+  const pts=track&&track.points||[];
+  if(pts.some(p=>p&&p.t)) return terrainMetricsLive(pts);
+  return terrainMetrics(track);
+}
+// v44.2 : Douglas-Peucker sur lat/lon. Le premier point, le dernier et le plus haut sont toujours gardés. Plafond 800.
+function terrainThin(points, max){
+  max=max||800;
+  if(!points||points.length<=max) return (points||[]).slice();
+  const lat0=points.reduce((s,p)=>s+p.lat,0)/points.length, cos=Math.cos(lat0*Math.PI/180);
+  const xy=points.map(p=>[p.lon*cos, p.lat]);
+  let hi=0; points.forEach((p,i)=>{ if((+p.alt||0)>(+points[hi].alt||0)) hi=i; });
+  const keep=new Set([0, points.length-1, hi]);
+  function dp(i,j,eps){
+    let mx=-1, at=-1; const x1=xy[i][0], y1=xy[i][1], x2=xy[j][0], y2=xy[j][1], dx=x2-x1, dy=y2-y1, L=dx*dx+dy*dy||1e-12;
+    for(let k=i+1;k<j;k++){ const t=((xy[k][0]-x1)*dx+(xy[k][1]-y1)*dy)/L; const px=x1+dx*t, py=y1+dy*t; const d=(xy[k][0]-px)**2+(xy[k][1]-py)**2; if(d>mx){ mx=d; at=k; } }
+    if(at>=0&&mx>eps*eps){ keep.add(at); dp(i,at,eps); dp(at,j,eps); }
+  }
+  let eps=0.000002;
+  for(let n=0;n<18&&keep.size<points.length;n++){
+    keep.clear(); keep.add(0); keep.add(points.length-1); keep.add(hi);
+    dp(0, points.length-1, eps);
+    if(keep.size<=max) break;
+    eps*=1.8;
+  }
+  let idx=[...keep].sort((a,b)=>a-b);
+  if(idx.length>max){
+    const step=(idx.length-1)/(max-1), slim=new Set([0, points.length-1, hi]);
+    for(let i=0;i<max;i++) slim.add(idx[Math.min(idx.length-1, Math.round(i*step))]);
+    idx=[...slim].sort((a,b)=>a-b);
+  }
+  let c=0; const out=idx.map(i=>Object.assign({}, points[i]));
+  out.forEach((p,i)=>{ if(i) c+=terrainHaversine(out[i-1].lat,out[i-1].lon,p.lat,p.lon); p.dist=i?c:0; });
+  return out;
+}
+function recGaps(pts){
+  let n=0, ms=0;
+  for(let i=1;i<(pts||[]).length;i++){
+    const a=pts[i-1], b=pts[i];
+    if(a&&b&&a.t&&b.t&&b.t-a.t>120000){ n++; ms+=b.t-a.t; }
+  }
+  return {n, ms};
+}
+function strokeGaps(ctx, pts, xy){
+  ctx.beginPath(); let open=false;
+  pts.forEach((p,i)=>{
+    const g=i&&p.t&&pts[i-1].t&&p.t-pts[i-1].t>120000;
+    const q=xy(p);
+    if(!open||g){ if(open) ctx.stroke(); ctx.beginPath(); ctx.moveTo(q.x,q.y); open=true; }
+    else ctx.lineTo(q.x,q.y);
+  });
+  if(open) ctx.stroke();
+}
 function terrainDrawSheet(g){
   const c=$('trSheetProf'); if(!c) return;
   const track=terrainTrackFromPts(g.pts);
@@ -4411,7 +4487,39 @@ const TERRAIN={
   isOpen(){ const el=$('terrainMode'); return !!(el&&!el.hidden); },
   peaks(){ return OBJECTIFS.map(o=>{ const I=OBJ_INFO[o.n]||{}; if(!I.sum) return null; return {n:o.sommet,a:o.altSom,lat:I.sum[0],lon:I.sum[1],id:o.n}; }).filter(Boolean); },
   loadTrack(){ try{ const t=JSON.parse(localStorage.getItem(TERRAIN_KEY)||'null'); if(t&&Array.isArray(t.points)&&t.points.length>1) this.track=t; }catch(e){} },
-  saveTrack(){ try{ if(this.track) localStorage.setItem(TERRAIN_KEY, JSON.stringify({name:this.track.name, points:this.track.points.slice(0,800)})); }catch(e){} },
+  saveTrack(){ try{ if(this.track) localStorage.setItem(TERRAIN_KEY, JSON.stringify({name:this.track.name, points:terrainThin(this.track.points,800)})); }catch(e){} },
+  recSave(force){
+    if(!this.rec||!this.rec.on) return;
+    const n=this.rec.pts.length, now=Date.now();
+    if(!force&&n!==1&&n-(this._recN||0)<10&&now-(this._recT||0)<30000) return;
+    this._recN=n; this._recT=now;
+    const payload={on:true,t0:this.rec.t0,n:this.pendingN||(this.focus&&this.focus.n)||null,pts:this.rec.pts.map(p=>({lat:p.lat,lon:p.lon,alt:p.alt,t:p.t||0,acc:p.acc==null?null:p.acc,dist:p.dist||0}))};
+    try{ localStorage.setItem(REC_KEY, JSON.stringify(payload)); this._recQuota=false; }
+    catch(e){ if(!this._recQuota){ this._recQuota=true; toast('Mémoire du téléphone pleine : la trace reste en mémoire, elle n’a pas pu être écrite.'); } }
+  },
+  recClear(){ try{ localStorage.removeItem(REC_KEY); }catch(e){} this._recN=0; this._recT=0; },
+  recLoad(){ try{ const r=JSON.parse(localStorage.getItem(REC_KEY)||'null'); return r&&r.on&&Array.isArray(r.pts)?r:null; }catch(e){ return null; } },
+  askRec(r){
+    const d=$('recAsk'); if(!d) return;
+    const o=r.n&&OBJECTIFS.find(x=>x.n===+r.n);
+    const p=$('recAskP'); if(p) p.textContent=(r.pts.length+' points'+(o?' · '+o.sommet:'')+' · la trace n’est pas encore une séance.');
+    d.hidden=false;
+  },
+  resumeRec(r){
+    const d=$('recAsk'); if(d) d.hidden=true;
+    this.rec={on:true,pts:(r.pts||[]).slice(),t0:r.t0||Date.now()};
+    this._recN=this.rec.pts.length; this._recT=Date.now();
+    if(r.n) this.pendingN=+r.n;
+    show('terrain');
+    const a=$('trRec'), b=$('trRecStop'); if(a) a.hidden=true; if(b) b.hidden=false;
+    this.tab('trace'); this.paint();
+    if(wakeOn()) this.wakeHold();
+  },
+  wakeHold(){
+    if(!navigator.wakeLock||document.visibilityState==='hidden'||this.screenWake) return;
+    navigator.wakeLock.request('screen').then(w=>{ this.screenWake=w; }).catch(()=>{ this.screenWake=null; });
+  },
+  wakeRelease(){ if(this.screenWake){ const w=this.screenWake; this.screenWake=null; try{ w.release(); }catch(e){} } },
   start(n){
     const el=$('terrainMode'); if(!el) return;
     if(n) this.pendingN=n;
@@ -4448,9 +4556,9 @@ const TERRAIN={
         this.obs.lat=pos.coords.latitude; this.obs.lon=pos.coords.longitude;
         if(typeof pos.coords.altitude==='number'&&!isNaN(pos.coords.altitude)) this.obs.alt=Math.round(pos.coords.altitude);
         this.obs.accuracy=pos.coords.accuracy; this.obs.source='gps'; this.obs.fix=Date.now();
-        if(this.rec&&this.rec.on){ const prev=this.rec.pts[this.rec.pts.length-1]; const pt={lat:this.obs.lat,lon:this.obs.lon,alt:this.obs.alt||0,t:Date.now(),dist:0};
+        if(this.rec&&this.rec.on){ const prev=this.rec.pts[this.rec.pts.length-1]; const pt={lat:this.obs.lat,lon:this.obs.lon,alt:(typeof pos.coords.altitude==='number'&&!isNaN(pos.coords.altitude))?this.obs.alt:null,t:Date.now(),acc:this.obs.accuracy,dist:0};
           if(prev){ const d=terrainHaversine(prev.lat,prev.lon,pt.lat,pt.lon); if(d<4) { this.paint(); return; } pt.dist=prev.dist+d; }
-          this.rec.pts.push(pt); }
+          this.rec.pts.push(pt); this.recSave(false); }
         this.paint();
       },()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
     }catch(e){ this.gpsId=null; }
@@ -4540,9 +4648,14 @@ const TERRAIN={
     const sms=$('trSms');
     if(sms) sms.href='sms:114?body='+encodeURIComponent(this.smsBody());
     const prof=$('trProfile'), mp=$('trMap'), empty=$('trNoTrack');
-    if(this.track){ setTxt('trTrackName',this.track.name||'Trace'); const m=terrainMetrics(this.track); setTxt('trTrackStat',(m.totalDist/1000).toFixed(1)+' km · D+ '+Math.round(m.dPlus)+' m · D- '+Math.round(m.dMinus)+' m');
+    const live=this.rec&&this.rec.on&&this.rec.pts.length>1?{name:'Enregistrement en cours', points:this.rec.pts}:null;
+    const shown=live||this.track;
+    const gg=recGaps(shown&&shown.points);
+    const gel=$('trGaps'); if(gel) gel.textContent=gg.n?(gg.n+' coupure'+(gg.n>1?'s':'')+', '+Math.round(gg.ms/60000)+' min sans GPS'):'';
+    const wk=$('trWake'); if(wk) wk.checked=wakeOn();
+    if(shown){ setTxt('trTrackName',shown.name||'Trace'); const m=terrainMetricsOf(shown); setTxt('trTrackStat',(m.totalDist/1000).toFixed(1)+' km · D+ '+Math.round(m.dPlus)+' m · D− '+Math.round(m.dMinus)+' m');
       if(prof) prof.hidden=false; if(mp) mp.hidden=false; if(empty) empty.hidden=true;
-      this.drawProfile(prof,this.track); this.drawMap(mp,this.track); }
+      this.drawProfile(prof,shown); this.drawMap(mp,shown); }
     else { setTxt('trTrackName','Aucune trace importée.'); setTxt('trTrackStat',''); if(prof) prof.hidden=true; if(mp) mp.hidden=true; if(empty) empty.hidden=false; }
   },
   drawAR(){
@@ -4585,10 +4698,14 @@ const TERRAIN={
     const pad=16, pts=track.points, altR=Math.max(20,m.maxAlt-m.minAlt);
     const xOf=d=>pad+(d/Math.max(1,m.totalDist))*(w-pad*2);
     const yOf=a=>pad+(1-(a-m.minAlt)/altR)*(h-pad*2);
-    ctx.beginPath(); pts.forEach((p,i)=>{ const x=xOf(p.dist), y=yOf(p.alt); if(i) ctx.lineTo(x,y); else ctx.moveTo(x,y); });
-    ctx.strokeStyle='#ff4d4d'; ctx.lineWidth=2; ctx.stroke();
-    ctx.lineTo(xOf(pts[pts.length-1].dist),h-pad); ctx.lineTo(xOf(0),h-pad); ctx.closePath();
-    ctx.fillStyle='rgba(255,42,42,.18)'; ctx.fill();
+    const gaps=pts.some((p,i)=>i&&p.t&&pts[i-1].t&&p.t-pts[i-1].t>120000);
+    ctx.strokeStyle='#ff4d4d'; ctx.lineWidth=2;
+    if(!gaps){
+      ctx.beginPath(); pts.forEach((p,i)=>{ const x=xOf(p.dist), y=yOf(p.alt); if(i) ctx.lineTo(x,y); else ctx.moveTo(x,y); });
+      ctx.stroke();
+      ctx.lineTo(xOf(pts[pts.length-1].dist),h-pad); ctx.lineTo(xOf(0),h-pad); ctx.closePath();
+      ctx.fillStyle='rgba(255,42,42,.18)'; ctx.fill();
+    }else strokeGaps(ctx, pts, p=>({x:xOf(p.dist), y:yOf(p.alt)}));
     const mx=pts[m.maxIdx]; ctx.fillStyle='#ffb4b4'; ctx.beginPath(); ctx.arc(xOf(mx.dist),yOf(mx.alt),4,0,Math.PI*2); ctx.fill();
   },
   drawMap(c,track){
@@ -4600,8 +4717,8 @@ const TERRAIN={
     const cos=Math.cos(((minLa+maxLa)/2)*TR_DEG), spanX=Math.max(0.0008,(maxLo-minLo)*cos), spanY=Math.max(0.0008,maxLa-minLa);
     const scale=Math.min((w-28)/spanX,(h-28)/spanY), cx=(minLo+maxLo)/2, cy=(minLa+maxLa)/2;
     const px=lon=>w/2+(lon-cx)*cos*scale, py=lat=>h/2-(lat-cy)*scale;
-    ctx.strokeStyle='#ff4d4d'; ctx.lineWidth=2; ctx.beginPath();
-    pts.forEach((p,i)=>{ const x=px(p.lon), y=py(p.lat); if(i) ctx.lineTo(x,y); else ctx.moveTo(x,y); }); ctx.stroke();
+    ctx.strokeStyle='#ff4d4d'; ctx.lineWidth=2;
+    strokeGaps(ctx, pts, p=>({x:px(p.lon), y:py(p.lat)}));
     ctx.fillStyle='#ffb4b4'; ctx.beginPath(); ctx.arc(px(pts[0].lon),py(pts[0].lat),4,0,Math.PI*2); ctx.fill();
     ctx.strokeStyle='#fff'; ctx.beginPath(); ctx.arc(px(this.obs.lon),py(this.obs.lat),6,0,Math.PI*2); ctx.stroke();
   },
@@ -4612,9 +4729,9 @@ const TERRAIN={
     let dep=''; if(this.focus){ const I=OBJ_INFO[this.focus.n]||{}; dep=(I.start&&I.start.nm)||this.focus.depart||''; }
     return 'URGENCE MONTAGNE\nPosition GPS inconnue'+(dep?'\nDépart prévu : '+dep:'');
   },
-  recStart(){ this.rec={on:true,pts:[],t0:Date.now()}; const a=$('trRec'), b=$('trRecStop'), s=$('trRecStat'); if(a) a.hidden=true; if(b) b.hidden=false; if(s) s.textContent='Enregistrement… le GPS ajoute les points.'; },
+  recStart(){ this.recClear(); this.rec={on:true,pts:[],t0:Date.now()}; const a=$('trRec'), b=$('trRecStop'), s=$('trRecStat'); if(a) a.hidden=true; if(b) b.hidden=false; if(s) s.textContent='Enregistrement… le GPS ajoute les points.'; this.recSave(true); if(wakeOn()) this.wakeHold(); },
   recStop(){
-    const rec=this.rec||{pts:[],t0:0}; this.rec={on:false,pts:[],t0:0};
+    const rec=this.rec||{pts:[],t0:0}; this.rec={on:false,pts:[],t0:0}; this.recClear(); this.wakeRelease();
     const a=$('trRec'), b=$('trRecStop'); if(a) a.hidden=false; if(b) b.hidden=true;
     if(!rec.pts||rec.pts.length<2){ toast('Trace trop courte : au moins deux points GPS.'); return null; }
     const track={name:'Trace du '+(new Date(rec.t0||Date.now())).toLocaleDateString('fr-FR'), points:rec.pts, startedAt:rec.t0, endedAt:Date.now()};
@@ -4623,7 +4740,7 @@ const TERRAIN={
   async importFile(file){
     const text=await file.text();
     const tr=terrainParseGPX(text,file.name);
-    if(tr.points.length>800){ const step=Math.ceil(tr.points.length/800); const slim=[tr.points[0]]; for(let i=step;i<tr.points.length-1;i+=step) slim.push(tr.points[i]); slim.push(tr.points[tr.points.length-1]); let c=0; slim.forEach((p,i)=>{ if(i) c+=terrainHaversine(slim[i-1].lat,slim[i-1].lon,p.lat,p.lon); p.dist=c; }); tr.points=slim; }
+    if(tr.points.length>800) tr.points=terrainThin(tr.points,800);
     this.track=tr; this.saveTrack(); this.paint(); toast('Trace importée : '+tr.name);
   },
   async startStrobe(){
@@ -4825,16 +4942,33 @@ function nearestSummit(lat,lon){
   OBJECTIFS.forEach(o=>{ const I=OBJ_INFO[o.n]; if(!I||!I.sum) return; const d=terrainHaversine(lat,lon,I.sum[0],I.sum[1]); if(d<bd){ bd=d; best={o,d}; } });
   return best&&bd<=25000?best:null;
 }
+// v44.2 : « gravi » = au moins un point à ≤ 200 m du sommet. Si une altitude GPS existe, l’altitude lissée doit atteindre altSom − 60 m.
+// Même règle pour les boucles et les itinérances : l’arrivée n’est souvent pas le sommet, le passage à 200 m est la preuve qu’il a été touché.
+function summitVisit(track){
+  const pts=(track&&track.points)||[]; if(pts.length<1) return null;
+  const alts=pts.map(p=>p.alt!=null&&isFinite(+p.alt)?+p.alt:null);
+  const sm=alts.map((a,i)=>{ if(a==null) return null; const w=[]; for(let k=i-2;k<=i+2;k++) if(k>=0&&k<alts.length&&alts[k]!=null) w.push(alts[k]); return w.length?terrainMedian(w):null; });
+  let best=null;
+  OBJECTIFS.forEach(o=>{ const I=OBJ_INFO[o.n]; if(!I||!I.sum) return;
+    let close=null;
+    pts.forEach((p,i)=>{ const d=terrainHaversine(p.lat,p.lon,I.sum[0],I.sum[1]); if(d<=200&&(!close||d<close.d)) close={d,i}; });
+    if(!close) return;
+    if(sm[close.i]!=null&&sm[close.i]<o.altSom-60) return;
+    if(!best||close.d<best.d) best={o,d:close.d};
+  });
+  return best;
+}
+function wakeOn(){ try{ return localStorage.getItem(KEY+'.wake')==='1'; }catch(e){ return false; } }
+function wakeSet(on){ try{ localStorage.setItem(KEY+'.wake', on?'1':''); }catch(e){} if(on) TERRAIN.wakeHold(); else TERRAIN.wakeRelease(); }
 const RETOUR={
   track:null,
   isOpen(){ const e=$('retSheet'); return !!(e&&!e.hidden); },
   open(track){
-    this.track=track; const m=terrainMetrics(track);
+    this.track=track; const m=terrainMetricsOf(track); this.dm=Math.round(m.dMinus);
     const t0=track.startedAt||0, t1=track.endedAt||t0;
     const dur=t1>t0?Math.round((t1-t0)/1000):null;
     const dist=Math.round(m.totalDist/100)/10;
-    const last=track.points[track.points.length-1];
-    const near=last?nearestSummit(last.lat,last.lon):null;
+    const near=summitVisit(track);
     const when=t1?toISO(new Date(t1)):todayISO();
     $('rs_date').value=when; $('rs_type').value='Randonnée';
     $('rs_obj').innerHTML='<option value="">— aucun sommet proche —</option>'+OBJECTIFS.map(o=>`<option value="${o.n}">${esc(o.sommet)}</option>`).join('');
@@ -4845,7 +4979,8 @@ const RETOUR={
     $('rs_bpm').value='';
     $('rs_notes').value=(track.name?track.name+' · ':'')+Math.round(m.minAlt)+' → '+Math.round(m.maxAlt)+' m';
     $('rs_fait').checked=!!near;
-    $('rs_faitHint').textContent=near?near.o.sommet+' · à '+Math.round(near.d/100)/10+' km de l’arrivée':'Pas de sommet du catalogue à moins de 25 km.';
+    $('rs_faitHint').textContent=near?near.o.sommet+' · passage à '+Math.round(near.d)+' m':'Aucun point à 200 m ou moins d’un sommet.';
+    const den=$('rs_deniv'); if(den) den.textContent='D+ '+Math.round(m.dPlus)+' m · D− '+Math.round(m.dMinus)+' m';
     const sp=dur?dist/(dur/3600):null;
     $('rs_speed').textContent=sp&&isFinite(sp)?f(sp,1)+' km/h':'–';
     $('retSheet').hidden=false;
@@ -4857,7 +4992,8 @@ const RETOUR={
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ toast('Date invalide'); return false; }
     if(bpm!=null&&(bpm<30||bpm>230)){ toast('BPM entre 30 et 230, ou vide'); return false; }
     const objN=$('rs_obj').value?+$('rs_obj').value:null;
-    const s={id:uid(), date, type:$('rs_type').value||'Randonnée', dist:dist==null?null:dist, dplus:dplus==null?null:dplus, dminus:dplus==null?null:dplus, dur:(dur&&!isNaN(dur))?dur:null, bpm:bpm==null?null:Math.round(bpm), notes:$('rs_notes').value.trim(), lieu:objN?(OBJECTIFS.find(o=>o.n===objN)||{}).sommet||'':'', objN, updatedAt:Date.now()};
+    const dm=this.dm!=null?this.dm:(dplus==null?null:dplus);
+    const s={id:uid(), date, type:$('rs_type').value||'Randonnée', dist:dist==null?null:dist, dplus:dplus==null?null:dplus, dminus:dm, dur:(dur&&!isNaN(dur))?dur:null, bpm:bpm==null?null:Math.round(bpm), notes:$('rs_notes').value.trim(), lieu:objN?(OBJECTIFS.find(o=>o.n===objN)||{}).sommet||'':'', objN, updatedAt:Date.now()};
     DB.sessions.push(s);
     if($('rs_fait').checked&&objN){
       DB.objectifs[objN]=Object.assign(objState(objN),{statut:'Fait', dateRealisee:date, updatedAt:Date.now()});
@@ -4896,7 +5032,8 @@ const MS={
     box.innerHTML=`${P.cd||''}${P.night||''}<div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn sec" data-msadj="-15">− 15 min</button><button type="button" class="btn sec" data-msadj="15">+ 15 min</button></div>
       <button type="button" class="btn sec" data-msshare style="min-height:48px;margin-top:8px">Partager ma position</button>
       <button type="button" class="btn sec" data-mssum style="min-height:48px">Sommet atteint</button>
-      <button type="button" class="btn" data-msend style="min-height:48px">Terminer</button>`;
+      <button type="button" class="btn" data-msend style="min-height:48px">Terminer</button>
+      <label class="refck" style="margin-top:10px"><input type="checkbox" data-wake${wakeOn()?' checked':''}> ${esc('Garder l’écran allumé')}</label>`;
   },
   sortieOn(){ return TERRAIN.isOpen()&&!!document.querySelector('[data-trpane="sortie"].on'); },
   armMarche(){ clearInterval(this._t); if(!this.sortieOn()) return; this._t=setInterval(()=>{ if(document.visibilityState==='hidden'||!this.sortieOn()) return; this.paintMarche(); },15000); },
@@ -4908,7 +5045,8 @@ const MS={
     if(kind==='keep'){ try{ if(!(history.state&&history.state.ms)) history.pushState({ms:1},''); }catch(e){} return; }
     show._force=true; this.stopMarche();
     if(kind==='end'){ try{ TERRAIN.recStop(); }catch(e){} }
-    else if(TERRAIN.rec) TERRAIN.rec={on:false,pts:[],t0:0};
+    else if(TERRAIN.rec){ TERRAIN.rec={on:false,pts:[],t0:0}; try{ TERRAIN.recClear(); }catch(e){} }
+    try{ TERRAIN.wakeRelease(); }catch(e){}
     try{ TERRAIN.stop(); }catch(e){}
     try{ jjSave(null); }catch(e){}
     this.n=null;
@@ -5136,7 +5274,13 @@ function haptic(){ try{ if(navigator.vibrate&&!RM()) navigator.vibrate(8); }catc
 function init(){
   load();
   try{ if(localStorage.getItem(KEY+'.sun')==='1') document.body.classList.add('sunmode'); }catch(e){}
-  document.addEventListener('visibilitychange',()=>{ if(!TERRAIN.running) return; if(document.visibilityState==='hidden') TERRAIN.stopAR(); else { if(TERRAIN.arWanted()) TERRAIN.startAR(); TERRAIN.paint(); if(typeof MS!=='undefined') MS.paintMarche(); } });
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='hidden'){ try{ TERRAIN.recSave(true); }catch(e){} }
+    if(!TERRAIN.running) return;
+    if(document.visibilityState==='hidden') TERRAIN.stopAR();
+    else { if(TERRAIN.arWanted()) TERRAIN.startAR(); TERRAIN.paint(); if(typeof MS!=='undefined') MS.paintMarche(); if(wakeOn()&&TERRAIN.rec&&TERRAIN.rec.on) TERRAIN.wakeHold(); }
+  });
+  addEventListener('pagehide',()=>{ try{ TERRAIN.recSave(true); }catch(e){} });
   $('f_type').innerHTML=TYPES.map(t=>`<option>${t}</option>`).join('');
   $('fltType').innerHTML='<option value="">Tous types</option>'+TYPES.map(t=>`<option>${t}</option>`).join('');
   for(let i=1;i<=10;i++) $('f_ress').insertAdjacentHTML('beforeend',`<option value="${i}">${i}</option>`);
@@ -5151,6 +5295,7 @@ function init(){
       if(e.target.closest('#trStrobeBtn')) TERRAIN.startStrobe();
       if(e.target.closest('#trRec')) TERRAIN.recStart();
       if(e.target.closest('#trRecStop')) TERRAIN.recStop();
+      if(e.target.id==='trWake') wakeSet(!!e.target.checked);
     });
     const fi=$('trGpxFile'); if(fi) fi.addEventListener('change',()=>{ const f=fi.files&&fi.files[0]; fi.value=''; if(f) TERRAIN.importFile(f).catch(err=>toast(err.message||'GPX refusé')); });
     const st=$('trStrobeStop'); if(st) st.addEventListener('click',()=>TERRAIN.stopStrobe());
@@ -5196,6 +5341,12 @@ function init(){
     if(e.target.id==='msEnd') MS.finishLeave('end');
     else if(e.target.id==='msKeep'){ $('msLeave').hidden=true; MS.finishLeave('keep'); }
     else if(e.target.id==='msDrop') MS.finishLeave('drop');
+    if(e.target&&e.target.dataset&&e.target.dataset.wake!=null) wakeSet(!!e.target.checked);
+  });
+  document.addEventListener('click',e=>{
+    if(e.target.id==='recResume'){ const r=TERRAIN.recLoad(); if(r) TERRAIN.resumeRec(r); }
+    else if(e.target.id==='recFinish'){ const r=TERRAIN.recLoad(); const d=$('recAsk'); if(d) d.hidden=true; if(r){ TERRAIN.rec={on:true,pts:r.pts||[],t0:r.t0||Date.now()}; if(r.n) TERRAIN.pendingN=+r.n; TERRAIN.recStop(); } }
+    else if(e.target.id==='recDrop'){ const d=$('recAsk'); if(d) d.hidden=true; TERRAIN.rec={on:false,pts:[],t0:0}; TERRAIN.recClear(); TERRAIN.wakeRelease(); try{ jjSave(null); }catch(err){} }
   });
   addEventListener('popstate',function(ev){ if(!(TERRAIN.rec&&TERRAIN.rec.on)&&!(MS.isOpen()&&!(history.state&&history.state.ms))) return;
     if(TERRAIN.rec&&TERRAIN.rec.on){ ev.stopImmediatePropagation(); MS.askLeave(); try{ history.pushState({ms:1},''); }catch(e){} }
@@ -5282,8 +5433,8 @@ function init(){
   $('dateSave').addEventListener('click',saveDateSheet);
   $('dateCancel').addEventListener('click',()=>closeDateSheet());
   $('dateX').addEventListener('click',()=>closeDateSheet());
-  // v39.1 TER-2 : reprendre le Jour J si une sortie est en cours (< 18 h)
-  try{ const js=jjState(); if(js&&js.start&&(Date.now()-js.start)<18*3600e3){ jjOpen.skipPop=true; jjOpen(js.n); jjOpen.skipPop=false; } }catch(e){}
+  // v44.2 : un enregistrement interrompu se reprend ici. Jour J ne se rouvre plus tout seul.
+  try{ const rec=TERRAIN.recLoad(); if(rec) TERRAIN.askRec(rec); }catch(e){}
   initSync(); initSyncBadge(); appReady=true;
   initUI();
   // rappel doux, une fois par matin, si les statistiques d'hier manquent (seulement si la fonction est utilisée)
