@@ -499,6 +499,8 @@ body.pg-obj header:not(.scrolled) small{color:#dfe9e6}
 .trcard{border:1px solid #5a1818;border-radius:16px;padding:12px 14px;background:#120404}
 .trcard h3{margin:0 0 8px;color:#ff8a8a;font-size:14px}
 .trpos{font:700 26px/1.2 ui-monospace,monospace;color:#ffb4b4}
+#trPosMeta.mut{color:#a9b8b5}
+#trPosMeta.warn{color:#fdba74;font-weight:700}
 #trRise,#trSet,#trDusk,#trLen{font-size:28px;font-variant-numeric:tabular-nums}
 .trsos{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;text-align:center;background:#7f1d1d;color:#fff;border:0;border-radius:16px;padding:16px;font:800 18px var(--font);text-decoration:none}
 .trsms{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;text-align:center;background:#2a0a0a;color:#ffb4b4;border:1px solid #5a1818;border-radius:14px;padding:12px;font:700 14px var(--font);text-decoration:none;margin-top:8px}
@@ -4517,9 +4519,23 @@ const TERRAIN={
     setTxt('trLen',len==null?'--':(Math.floor(len/60)+' h '+String(Math.round(len%60)).padStart(2,'0')));
     setTxt('trSunWhere',(this.focus?'départ de '+this.focus.sommet+' · ':'')+P.ll[0].toFixed(3)+'°, '+P.ll[1].toFixed(3)+'°');
     setTxt('trTurn',planPhrase(P));
-    setTxt('trPos',Math.abs(o.lat).toFixed(5)+(o.lat<0?' S':' N')+' · '+Math.abs(o.lon).toFixed(5)+(o.lon<0?' W':' E'));
-    const age=o.fix?Math.max(0,Math.round((Date.now()-o.fix)/1000)) : null;
-    setTxt('trPosMeta','alt. '+Math.round(o.alt)+' m'+(o.accuracy!=null?' · ±'+Math.round(o.accuracy)+' m':'')+(age!=null?' · il y a '+age+' s':' · position pas encore confirmée par le GPS'));
+    const posEl=$('trPos'), meta=$('trPosMeta');
+    const fix=o.source==='gps'&&o.fix, ageMs=fix?Date.now()-o.fix:null;
+    const coordTxt=Math.abs(o.lat).toFixed(5)+(o.lat<0?' S':' N')+' · '+Math.abs(o.lon).toFixed(5)+(o.lon<0?' W':' E');
+    if(!fix){
+      if(posEl) posEl.textContent='Position GPS inconnue';
+      let dep='', coords='';
+      if(this.focus){ const I=OBJ_INFO[this.focus.n]||{}; dep=(I.start&&I.start.nm)||this.focus.depart||''; const ll=I.start&&I.start.ll; if(ll) coords=Math.abs(ll[0]).toFixed(5)+(ll[0]<0?' S':' N')+' · '+Math.abs(ll[1]).toFixed(5)+(ll[1]<0?' W':' E'); }
+      if(meta){ meta.className='small mut'; meta.textContent=dep?('Départ prévu : '+dep+(coords?' ('+coords+')':'')+' — ce n’est pas ta position'):''; }
+    }else if(ageMs>=120000){
+      if(posEl) posEl.textContent=coordTxt;
+      const min=Math.max(1,Math.round(ageMs/60000));
+      if(meta){ meta.className='small warn'; meta.textContent='Position d’il y a '+min+' min ('+hhmm(new Date(o.fix))+')'; }
+    }else{
+      if(posEl) posEl.textContent=coordTxt;
+      const age=Math.max(0,Math.round(ageMs/1000));
+      if(meta){ meta.className='small'; meta.textContent='alt. '+Math.round(o.alt)+' m'+(o.accuracy!=null?' · ±'+Math.round(o.accuracy)+' m':'')+' · il y a '+age+' s'; }
+    }
     setTxt('trSosSun',planPhrase(P));
     const sms=$('trSms');
     if(sms) sms.href='sms:114?body='+encodeURIComponent(this.smsBody());
