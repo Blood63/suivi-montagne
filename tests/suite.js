@@ -12,6 +12,11 @@ const SWC = 'suivi-montagne-' + (require('fs').readFileSync(require('path').join
 const IMGC = 'suivi-montagne-' + (require('fs').readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8').match(/PREFIX \+ '(img-v\d+)'/) || [])[1]; // v38 : cache des images (stable d'une version à l'autre)
 const SWV = +((SWC.match(/-v(\d+(?:\.\d+)?)/) || [])[1]) || 0; // comparaison sur les deux premiers numéros (v44.2.1 → 44.2)
 const W = ms => new Promise(r => setTimeout(r, ms));
+async function askAct(p, yes){
+  await p.waitForSelector('#askDlg:not([hidden])', {timeout: 5000});
+  await p.click(yes ? '#askOk' : '#askNo');
+  await p.waitForFunction(() => { const d = document.getElementById('askDlg'); return !d || d.hidden; }, {timeout: 5000});
+}
 // v38 : captures d'écran facultatives (SCREENS_DIR=…) : jamais de chemin absolu en dur (le CI n'a pas /workspace)
 const SCREENS_DIR = process.env.SCREENS_DIR || '';
 const shot = async (pg, name, o = {}) => { if (!SCREENS_DIR) return; require('fs').mkdirSync(SCREENS_DIR, {recursive:true}); await pg.screenshot(Object.assign({}, o, {path:require('path').join(SCREENS_DIR, name)})); };
@@ -204,9 +209,10 @@ function FIXTURE() {
   // ---------- 9. Données : export / import JSON, copies ----------
   out.push('9. Export / import et copies de sécurité');
   { const [ctx, p] = await fresh(BASE + '/index.html'); await withFix(p);
-    const r = await p.evaluate(() => { const j = JSON.stringify(DB); const o = JSON.parse(j); const v1 = validImport(o); o.weights.push({date:'13/10/2026'}); const v2 = validImport(o);
+    const rP = p.evaluate(async () => { const j = JSON.stringify(DB); const o = JSON.parse(j); const v1 = validImport(o); o.weights.push({date:'13/10/2026'}); const v2 = validImport(o);
       snapshot('test', true); const nS = snapshots().length; DB.sessions = []; save(); const snaps = snapshots(); const i = snaps.findIndex(x => x.reason === 'test');
-      restoreSnap(i); return {v1, v2, nS, after: DB.sessions.length, csv: weightsCSV().split('\n').length}; });
+      await restoreSnap(i); return {v1, v2, nS, after: DB.sessions.length, csv: weightsCSV().split('\n').length}; });
+    await askAct(p, true); const r = await rP;
     ok(r.v1 && !r.v2, 'validation de l’import (pesées incluses)'); ok(r.after === NFIX, 'restauration d’une copie de sécurité', r); ok(r.csv === 2, 'export CSV des pesées');
     await ctx.close(); }
 
@@ -288,11 +294,19 @@ function FIXTURE() {
     const g2 = await p.evaluate(() => ({pill: $('offPill').classList.contains('on'), has: JSON.parse(FAKE.content).sessions.some(s => s.id === 'off1')}));
     ok(!g2.pill && g2.has, 'retour du réseau : synchronisé automatiquement', g2);
     // annuler une suppression (séance, pesée, article) — la version restaurée gagne sur la pierre tombale
-    const u = await p.evaluate(() => { const id = DB.sessions[0].id; show('journal'); jExpandAll(); document.querySelector(`[data-del="${id}"]`).click(); const gone = !DB.sessions.some(s => s.id === id);
-      document.querySelector('#toast .tbtn').click(); const back = DB.sessions.find(s => s.id === id); const M = mergeDB({sessions: [], tomb: {s: {[id]: back.updatedAt - 5}}}, DB);
-      const wid = DB.weights[0].id; show('poids'); document.querySelector(`[data-w-del="${wid}"]`).click(); document.querySelector('#toast .tbtn').click();
-      show('equip'); const row = document.querySelector('#eqList [data-item]'), iid = row.dataset.item; row.querySelector('[data-act=del]').click(); document.querySelector('#toast .tbtn').click();
-      return {gone, back: !!back, tomb: DB.tomb.s[id], alive: M.sessions.some(s => s.id === id), w: DB.weights.some(w => w.id === wid), i: DB.equip.some(c => c.items.some(x => x.id === iid))}; });
+    const id = await p.evaluate(() => { show('journal'); jExpandAll(); return DB.sessions[0].id; });
+    await p.evaluate(i => document.querySelector(`[data-del="${i}"]`).click(), id); await askAct(p, true);
+    const gone = await p.evaluate(i => !DB.sessions.some(s => s.id === i), id);
+    await p.click('#toast .tbtn');
+    const sess = await p.evaluate(i => { const back = DB.sessions.find(s => s.id === i); const M = mergeDB({sessions: [], tomb: {s: {[i]: back.updatedAt - 5}}}, DB); return {back: !!back, tomb: DB.tomb.s[i], alive: M.sessions.some(s => s.id === i)}; }, id);
+    const wid = await p.evaluate(() => { show('poids'); return DB.weights[0].id; });
+    await p.evaluate(i => document.querySelector(`[data-w-del="${i}"]`).click(), wid); await askAct(p, true);
+    await p.click('#toast .tbtn');
+    const iid = await p.evaluate(() => { show('equip'); return document.querySelector('#eqList [data-item]').dataset.item; });
+    await p.evaluate(i => document.querySelector(`#eqList [data-item="${i}"] [data-act=del]`).click(), iid); await askAct(p, true);
+    await p.click('#toast .tbtn');
+    const rest = await p.evaluate((w, i) => ({w: DB.weights.some(x => x.id === w), i: DB.equip.some(c => c.items.some(x => x.id === i))}), wid, iid);
+    const u = {gone, back: sess.back, tomb: sess.tomb, alive: sess.alive, w: rest.w, i: rest.i};
     ok(u.gone && u.back && u.tomb === undefined && u.alive && u.w && u.i, '« Annuler » après suppression : séance, pesée et article restaurés', u);
     // objectifs : « Fait » remplit la date ; prochaine ascension = date prévue la plus proche
     const o = await p.evaluate(() => { show('obj'); const sel = document.querySelector('#objList select[data-obj="1"]'); sel.value = 'Fait'; sel.dispatchEvent(new Event('change', {bubbles: true}));
@@ -689,8 +703,9 @@ function FIXTURE() {
       DB.objectifs[1]=Object.assign(objState(1),{gpx:g,updatedAt:Date.now()}); save();
       renderSummit(1); out.hasFile=!!document.querySelector('#sumGpxFile'); out.profile=!!document.querySelector('#sumGpxChart'); out.stat=document.querySelector('#p-sum').textContent;
       out.det=document.querySelector('#sumGpxChart .chart-detail')?.textContent||'';
-      const sg=sanGpx({pts:[[91,0,1],[0,0,1]]}); out.sanNull=sg===null;
-      removeGpx(1); out.afterDel=!!(DB.objectifs[1]&&DB.objectifs[1].gpx); return out; });
+      const sg=sanGpx({pts:[[91,0,1],[0,0,1]]}); out.sanNull=sg===null; return out; });
+    const delP = p.evaluate(() => removeGpx(1).then(() => !!(DB.objectifs[1] && DB.objectifs[1].gpx)));
+    await askAct(p, true); gx.afterDel = await delP;
     ok(gx.g.n>=10 && gx.g.n<=420 && gx.g.dist>2 && gx.g.dplus>=500, 'GPX fictif parsé : distance et D+ calculés, points simplifiés', gx.g);
     ok(gx.big<=420, 'GPX volumineux : plafond de points pour la synchro', gx.big);
     ok(/Aucune trace/.test(gx.err) && gx.sanNull, 'GPX invalide rejeté, trace stockée invalide nettoyée', gx.err);
@@ -807,9 +822,10 @@ function FIXTURE() {
     ok(jr.g[0] === jr.ym + '+1' && jr.g.slice(1).every(x => /-0$/.test(x)), 'journal : mois en cours ouvert, mois passés repliés (lignes non rendues)', jr.g);
     ok(jr.lazy === 2, 'ouverture d’un mois : ses séances sont rendues à la demande', jr.lazy);
     ok(jr.q1 === 'j2' && /1 séance trouvée/.test(jr.cnt) && jr.q2 === 'j4' && jr.q3 === 'j1' && jr.none, 'recherche (notes, lieu, sans accents) et filtre de période', jr);
-    const sn = await p.evaluate(() => { localStorage.removeItem(SNAP_KEY); DB.objectifs[3] = {statut:'Prêt',updatedAt:5,gpx:{pts:[[45,3,1000],[45.01,3.01,1100]],name:'t'}}; save();
+    const snP = p.evaluate(async () => { localStorage.removeItem(SNAP_KEY); DB.objectifs[3] = {statut:'Prêt',updatedAt:5,gpx:{pts:[[45,3,1000],[45.01,3.01,1100]],name:'t'}}; save();
       snapshot('test', true); const a = snapshots()[0], d = JSON.parse(a.data); delete DB.objectifs[3].gpx; DB.objectifs[3].gpx = {pts:[[45,3,1000],[45.02,3.02,1200]],name:'cur'}; save();
-      restoreSnap(0); return {noGpx: a.noGpx, has: !!(d.objectifs[3] && d.objectifs[3].gpx), st: d.objectifs[3].statut, kept: DB.objectifs[3].gpx && DB.objectifs[3].gpx.pts[1][0]}; });
+      await restoreSnap(0); return {noGpx: a.noGpx, has: !!(d.objectifs[3] && d.objectifs[3].gpx), st: d.objectifs[3].statut, kept: DB.objectifs[3].gpx && DB.objectifs[3].gpx.pts[1][0]}; });
+    await askAct(p, true); const sn = await snP;
     ok(sn.noGpx && !sn.has && sn.st === 'Prêt' && sn.kept === 45.02, 'copies locales sans traces GPX ; la restauration garde les traces actuelles', sn);
     const q = await p.evaluate(() => { const big = JSON.stringify({x:'y'}); const a = []; for (let i = 0; i < 5; i++) a.push({t:Date.now() - i * 1e5, day:'2026-01-0' + (i + 1), reason:'r' + i, n:1, data:big}); localStorage.setItem(SNAP_KEY, JSON.stringify(a));
       const orig = Storage.prototype.setItem; let msg = ''; const ot = window.toast; window.toast = m => { msg = m; };
@@ -894,11 +910,12 @@ function FIXTURE() {
       return {fit: map.getZoom(), max: map.getMaxZoom(), native: tl.options.maxNativeZoom, req: [...new Set(req)]}; });
     ok(m.max <= prep.z + 2 && m.native === prep.z && m.req.every(z => z <= prep.z && z >= 11), 'hors-ligne : zoom limité, tuiles demandées seulement aux zooms préparés (11–' + prep.z + '), agrandies au-delà', {prep, m});
     await p.setOfflineMode(false);
-    const r = await p.evaluate(() => { localStorage.removeItem(SNAP_KEY); DB.objectifs[4] = {statut:'À préparer', updatedAt:Date.now() - 864e5}; save(); snapshot('test', true);
+    const rP = p.evaluate(async () => { localStorage.removeItem(SNAP_KEY); DB.objectifs[4] = {statut:'À préparer', updatedAt:Date.now() - 864e5}; save(); snapshot('test', true);
       DB.objectifs[4] = Object.assign({}, DB.objectifs[4], {gpx:{pts:[[45,3,1000],[45.03,3.03,1300]],dist:4,dplus:300,n0:2,name:'non synchronisée'}, updatedAt:Date.now() - 3600e3}); save();
       const remote = JSON.parse(JSON.stringify(DB)); delete remote.objectifs[4].gpx; remote.objectifs[4].statut = 'Prêt'; remote.objectifs[4].updatedAt = Date.now() - 60e3; // gist plus récent, sans la trace
-      restoreSnap(0); const m1 = mergeDB(JSON.parse(JSON.stringify(DB)), remote), m2 = mergeDB(remote, JSON.parse(JSON.stringify(DB)));
+      await restoreSnap(0); const m1 = mergeDB(JSON.parse(JSON.stringify(DB)), remote), m2 = mergeDB(remote, JSON.parse(JSON.stringify(DB)));
       return {kept: !!DB.objectifs[4].gpx, newer: DB.objectifs[4].updatedAt > remote.objectifs[4].updatedAt, g1: !!(m1.objectifs[4] && m1.objectifs[4].gpx), g2: !!(m2.objectifs[4] && m2.objectifs[4].gpx)}; });
+    await askAct(p, true); const r = await rP;
     ok(r.kept && r.newer && r.g1 && r.g2, 'restauration : trace actuelle recollée et objectif daté de la restauration → la trace survit à la synchro avec un gist plus récent', r);
     ok(p.errs.length === 0, 'aucune erreur JS', p.errs); await ctx.close(); }
 
@@ -1093,7 +1110,8 @@ function FIXTURE() {
       const g2 = await p.evaluate(() => ({g5:!!(DB.objectifs[5] && DB.objectifs[5].gpx), g7:!!DB.objectifs[7].gpx}));
       ok(g.ref && g2.g5 && !g2.g7, 'nouvelle trace : écrite, relue puis retirée de localStorage ; trace supprimée : reste supprimée', [g, g2]);
       // copie de sécurité « avant migration » restaurable avec GPX
-      const rs = await p.evaluate(() => { DB.sessions = []; save(); const i = snapshots().findIndex(s => s.pre); restoreSnap(i); return {n:DB.sessions.length, g7:!!DB.objectifs[7].gpx}; });
+      const rsP = p.evaluate(async () => { DB.sessions = []; save(); const i = snapshots().findIndex(s => s.pre); await restoreSnap(i); return {n:DB.sessions.length, g7:!!DB.objectifs[7].gpx}; });
+      await askAct(p, true); const rs = await rsP;
       ok(rs.n === F.sessions.length && rs.g7, 'restauration de la copie avant migration : séances et GPX revenus', rs);
       // stockage plein en mode IndexedDB : on retire toutes les traces GPX de localStorage, l'enregistrement passe
       const q = await p.evaluate(async () => { const orig = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === KEY && /"gpx":\{/.test(v)) throw new DOMException('full', 'QuotaExceededError'); return orig.call(this, k, v); };
@@ -1303,12 +1321,15 @@ function FIXTURE() {
     ok(p.errs.length === 0, 'indicateur : aucune erreur JS', p.errs); await ctx.close(); }
   { // imports invalides / énormes : rien n'est modifié
     const [ctx, p] = await fresh(BASE + '/index.html'); await withFix(p); const fs = require('fs'), os = require('os'), path = require('path');
-    const before = await p.evaluate(() => localStorage.getItem(KEY)); const alerts = []; p.removeAllListeners('dialog'); p.on('dialog', d => { alerts.push(d.message()); d.accept(); });
+    const before = await p.evaluate(() => localStorage.getItem(KEY));
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'v28-')); const bad = path.join(tmp, 'bad.json'), big = path.join(tmp, 'big.json'), wrong = path.join(tmp, 'wrong.json');
     fs.writeFileSync(bad, '{"sessions":[{"date":"2026-'); fs.writeFileSync(wrong, JSON.stringify({sessions:[{date:'demain', type:3}]})); fs.writeFileSync(big, '{"sessions":[],"x":"' + 'a'.repeat(21 * 1048576) + '"}');
-    for (const [f, re, nm] of [[bad, /invalide/, 'JSON tronqué'], [wrong, /invalide/, 'format inattendu'], [big, /volumineux/, 'fichier énorme (21 Mo)']]) { alerts.length = 0;
-      const inp = await p.$('#impFile'); await inp.uploadFile(f); await W(900);
-      const r = await p.evaluate(() => ({same:localStorage.getItem(KEY), dlg:!!($('impDlg') && $('impDlg').open)})); ok(alerts.some(a => re.test(a)) && r.same === before && !r.dlg, 'import ' + nm + ' : refusé avec un message clair, données inchangées', alerts); }
+    for (const [f, re, nm] of [[bad, /invalide/, 'JSON tronqué'], [wrong, /invalide/, 'format inattendu'], [big, /volumineux/, 'fichier énorme (21 Mo)']]) {
+      const inp = await p.$('#impFile'); await inp.uploadFile(f);
+      await p.waitForSelector('#askDlg:not([hidden])', {timeout: 8000});
+      const msg = await p.$eval('#askTitle', el => el.textContent);
+      await p.click('#askOk');
+      const r = await p.evaluate(() => ({same:localStorage.getItem(KEY), dlg:!$('impDlg').hidden})); ok(re.test(msg) && r.same === before && !r.dlg, 'import ' + nm + ' : refusé avec un message clair, données inchangées', msg); }
     const q = await p.evaluate(() => { const L = localStorage.getItem(KEY), D = JSON.parse(L); let err = ''; DB.sessions.push({id:'huge', date:'2026-10-01', type:'Marche', notes:'x'.repeat(6e6), updatedAt:Date.now()});
       try { save(); } catch (e) { err = e.name; } const now = JSON.parse(localStorage.getItem(KEY)); return {err, ok:now.sessions.length === D.sessions.length && !now.sessions.some(s => s.id === 'huge')}; });
     ok(q.ok, 'import trop gros pour le stockage : l’ancienne version reste intacte (pas de fichier corrompu)', q);
@@ -2045,12 +2066,14 @@ function FIXTURE() {
     await p.evaluate(() => { localStorage.setItem(KEY+'.sync', JSON.stringify({token:'fake',gistId:'FAKE',lastSync:0,auto:false})); DB.sessions=[{id:'A',date:'2026-11-01',type:'Randonnée',dplus:500,updatedAt:1}]; save(); });
     await p.setOfflineMode(true);
     nextConfirm = 'dismiss';
-    const cancelled = await p.evaluate(async () => { const n0 = DB.sessions.length; const ok = await importReplace({version:4,sessions:[{id:'B',date:'2026-11-10',type:'Marche',dplus:100}],objectifs:{}}); return {ok, n:DB.sessions.length, n0}; });
+    const cancelledP = p.evaluate(async () => { const n0 = DB.sessions.length; const ok = await importReplace({version:4,sessions:[{id:'B',date:'2026-11-10',type:'Marche',dplus:100}],objectifs:{}}); return {ok, n:DB.sessions.length, n0}; });
+    await askAct(p, false); const cancelled = await cancelledP;
     ok(cancelled.ok === false && cancelled.n === cancelled.n0, 'v39 SYNC-1 hors-ligne : annulation du confirm → rien n’est remplacé', cancelled);
 
     nextConfirm = 'accept';
     await p.evaluate(() => { DB.sessions=[{id:'A',date:'2026-11-01',type:'Randonnée',dplus:500,updatedAt:1}]; save(); });
-    const localOnly = await p.evaluate(async () => { const ok = await importReplace({version:4,sessions:[{id:'B',date:'2026-11-10',type:'Marche',dplus:100}],objectifs:{}}); return {ok, ids:DB.sessions.map(x=>x.id).sort().join(',')}; });
+    const localOnlyP = p.evaluate(async () => { const ok = await importReplace({version:4,sessions:[{id:'B',date:'2026-11-10',type:'Marche',dplus:100}],objectifs:{}}); return {ok, ids:DB.sessions.map(x=>x.id).sort().join(',')}; });
+    await askAct(p, true); const localOnly = await localOnlyP;
     ok(localOnly.ok && localOnly.ids === 'B', 'v39 SYNC-1 hors-ligne + confirm local : appareil = B seulement', localOnly);
 
     // online replace → G tombstoned (prompt only; no second confirm when gist is readable)
@@ -2077,13 +2100,13 @@ function FIXTURE() {
     await p.evaluate(() => { fillForm(null); show('add'); $('f_dist').value='12,5'; $('f_notes').value='en cours'; });
     await W(200);
     nextConfirm = 'dismiss';
-    await p.goBack(); await W(500);
+    await p.goBack(); await askAct(p, false); await W(200);
     const sheet = await p.evaluate(() => ({open:document.body.classList.contains('sheet-open'), page:location.pathname, st:!!(history.state&&history.state.sheet), dist:$('f_dist').value}));
     ok(sheet.open && sheet.st && sheet.dist === '12,5' && /index\.html/.test(sheet.page), 'v39 sheet : Retour + annuler confirm → feuille ouverte, état ré-empilé', sheet);
 
     // sheet dirty + accept confirm → closes without leaving app
     nextConfirm = 'accept';
-    await p.goBack(); await W(500);
+    await p.goBack(); await askAct(p, true); await W(200);
     const sheet2 = await p.evaluate(() => ({open:document.body.classList.contains('sheet-open'), path:location.pathname}));
     ok(!sheet2.open && /index\.html/.test(sheet2.path), 'v39 sheet : Retour + confirmer → feuille fermée, appli ouverte', sheet2);
 
@@ -2091,11 +2114,11 @@ function FIXTURE() {
     await p.evaluate(() => { IMP.items=[{id:'x',name:'capture',status:'done',kind:'unknown'}]; IMP.open(); });
     await W(200);
     nextConfirm = 'dismiss';
-    await p.goBack(); await W(500);
+    await p.goBack(); await askAct(p, false); await W(200);
     const imp = await p.evaluate(() => ({open:IMP.isOpen(), st:!!(history.state&&history.state.imp)}));
     ok(imp.open && imp.st, 'v39 import : Retour + annuler → import ouvert, état ré-empilé', imp);
     nextConfirm = 'accept';
-    await p.goBack(); await W(500);
+    await p.goBack(); await askAct(p, true); await W(200);
     ok(await p.evaluate(() => !IMP.isOpen() && /index\.html/.test(location.pathname)), 'v39 import : Retour + confirmer → import fermé, appli ouverte');
 
     // Jour J : back closes jj, keeps summit
@@ -2302,7 +2325,7 @@ function FIXTURE() {
     const purposes = (man.icons||[]).map(i => i.purpose);
     ok(man.id === man.start_url && man.start_url === './index.html', 'v40.1 PWA-3 : id aligné sur start_url (./index.html)', man);
     ok(purposes.length >= 4 && purposes.every(p => p === 'any' || p === 'maskable') && !purposes.some(p => /\bany\b.+\bmaskable\b|\bmaskable\b.+\bany\b/.test(p||'')), 'v40.1 PWA-3 : any et maskable en entrées distinctes', purposes);
-    ok(/PREFIX \+ 'v44\.2\.1'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v44.2.1 : cache SW v44.2.1, img-v1 et cache reload conservés'); }
+    ok(/PREFIX \+ 'v44\.4'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v44.4 : cache SW v44.4, img-v1 et cache reload conservés'); }
 
   // UX-3 : 0 chevauchement titre / badge
   { const [ctx, p] = await fresh(BASE + '/index.html');
@@ -3343,11 +3366,103 @@ function FIXTURE() {
     ok(p.errs.length===0, 'v44.2 : aucune erreur JS', p.errs);
     await ctx.close(); }
 
+  // ---------- 52. v44.4 : soleil, retour, dialogues ----------
+  out.push('52. v44.4 : soleil lisible, fiche RETOUR, dialogues');
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    const contrast = await p.evaluate(() => {
+      const lin = c => { c = c / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+      const parse = s => { const m = String(s).match(/[\d.]+/g); if (!m) return null; const [r, g, b, a] = m.map(Number); return {y: 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b), a: a == null ? 1 : a}; };
+      const ratio = (fy, by) => (Math.max(fy, by) + 0.05) / (Math.min(fy, by) + 0.05);
+      function bgOf(el){ let n = el; while (n) { const cs = getComputedStyle(n); const bg = parse(cs.backgroundColor); if (bg && bg.a >= 0.95 && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') return bg.y; n = n.parentElement; } return 0; }
+      function scan(root){ const rows = []; if (!root) return rows; root.querySelectorAll('h2,h3,p,b,button,span,label,a,small').forEach(el => {
+        const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return;
+        const rect = el.getBoundingClientRect(); if (rect.width < 2 || rect.height < 2) return;
+        const t = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').replace(/\s+/g, ' ').trim(); if (!t) return;
+        const fg = parse(cs.color); if (!fg) return; rows.push({t: t.slice(0, 48), ratio: Math.round(ratio(fg.y, bgOf(el)) * 100) / 100});
+      }); rows.sort((a, b) => a.ratio - b.ratio); return rows; }
+      const o = OBJECTIFS.find(x => x.n === 4); TERRAIN.focus = o; TERRAIN.pendingN = 4; show('terrain'); TERRAIN.tab('soleil'); TERRAIN.paint();
+      const night = scan(document.getElementById('terrainMode'));
+      document.body.classList.add('sunmode'); TERRAIN.paint();
+      const sun = scan(document.getElementById('terrainMode'));
+      TERRAIN.tab('sortie'); if (typeof MS !== 'undefined') { MS.n = 4; MS.paintMarche(); }
+      const sunSortie = scan(document.getElementById('trSortie'));
+      TERRAIN.tab('trace'); TERRAIN.paint(); const sunTrace = scan(document.querySelector('[data-trpane="trace"]'));
+      TERRAIN.tab('sos'); TERRAIN.paint(); const sunSos = scan(document.querySelector('[data-trpane="sos"]'));
+      document.body.classList.remove('sunmode'); TERRAIN.tab('soleil'); TERRAIN.paint();
+      const nightAgain = scan(document.getElementById('terrainMode'));
+      TERRAIN.stop();
+      const low = [night[0], sun[0], sunSortie[0], sunTrace[0], sunSos[0], nightAgain[0]].filter(Boolean);
+      return {low, sunOn: document.getElementById('sunDay') ? getComputedStyle(document.getElementById('sunDay')).display : ''};
+    });
+    ok(contrast.low.length && contrast.low.every(x => x.ratio >= 4.5), 'v44.4 : aucun texte sous 4,5:1, nuit et Plein soleil', contrast.low);
+    const ret = await p.evaluate(() => {
+      const hitT = {name:'Trace', startedAt:Date.now()-3600e3, endedAt:Date.now(), points:[{lat:43.3271,lon:-1.6015,alt:169,dist:0},{lat:43.3090,lon:-1.6355,alt:905,dist:3400}]};
+      RETOUR.open(hitT); const hit = {badge:$('retBadge').textContent, edit:$('retEdit').hidden, km:$('retDist').textContent};
+      RETOUR.close();
+      const far = {name:'Trace', startedAt:Date.now()-3600e3, endedAt:Date.now(), points:[{lat:48,lon:2,alt:100,dist:0},{lat:48.02,lon:2.02,alt:140,dist:3000}]};
+      RETOUR.open(far); const miss = $('retBadge').textContent; $('retFix').click();
+      const opened = !$('retEdit').hidden && $('rs_dist').value.length > 0 && $('rs_dminus').value.length > 0;
+      RETOUR.close(); return {hit, miss, opened};
+    });
+    ok(/Sommet atteint/.test(ret.hit.badge) && ret.hit.badge.indexOf('non') < 0 && ret.hit.edit && ret.miss === 'Sommet non atteint' && ret.opened, 'v44.4 RETOUR : badge, quatre chiffres, correction discrète', ret);
+    const sid = await p.evaluate(() => { DB.sessions.push({id:'s44a', date:todayISO(), type:'Randonnée', dist:3, dplus:40, dur:1800, updatedAt:1},{id:'s44b', date:todayISO(), type:'Marche', dist:2, dplus:10, dur:900, updatedAt:1}); save(); show('journal'); jExpandAll(); return 's44a'; });
+    const n0 = await p.evaluate(() => DB.sessions.length);
+    await p.evaluate(i => document.querySelector(`[data-del="${i}"]`).click(), sid); await askAct(p, false);
+    ok(await p.evaluate(() => DB.sessions.length) === n0, 'v44.4 : annuler ne supprime pas la séance');
+    await p.evaluate(i => document.querySelector(`[data-del="${i}"]`).click(), sid);
+    await p.waitForSelector('#askOk');
+    await p.evaluate(() => { const b = document.getElementById('askOk'); b.click(); b.click(); });
+    await p.waitForFunction(() => document.getElementById('askDlg').hidden);
+    const left = await p.evaluate(i => DB.sessions.filter(s => s.id === i).length, sid);
+    ok(left === 0 && await p.evaluate(() => DB.sessions.length) === n0 - 1, 'v44.4 : double clic sur Supprimer n’efface la séance qu’une fois', left);
+    const sid2 = 's44b';
+    await p.evaluate(() => { show('journal'); jExpandAll(); });
+    await p.evaluate(i => document.querySelector(`[data-del="${i}"]`).click(), sid2);
+    await p.waitForSelector('#askNo'); await W(80);
+    const focus = await p.evaluate(() => document.activeElement && document.activeElement.id);
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => document.getElementById('askDlg').hidden);
+    ok(focus === 'askNo' && await p.evaluate(i => DB.sessions.some(s => s.id === i), sid2), 'v44.4 : focus sur Annuler, Échap annule', focus);
+    await p.evaluate(i => document.querySelector(`[data-del="${i}"]`).click(), sid2);
+    await p.waitForSelector('#askDlg:not([hidden])');
+    await p.goBack();
+    await p.waitForFunction(() => document.getElementById('askDlg').hidden);
+    ok(await p.evaluate(i => DB.sessions.some(s => s.id === i), sid2), 'v44.4 : bouton retour Android annule la suppression');
+    await p.evaluate(() => { DB.weights = [{id:'w44', date:todayISO(), weight:70, updatedAt:1}]; save(); show('poids'); renderPoids(); });
+    await p.click('[data-w-del="w44"]'); await askAct(p, false);
+    ok(await p.evaluate(() => DB.weights.some(w => w.id === 'w44')), 'v44.4 : annuler ne supprime pas la pesée');
+    const dayIso = await p.evaluate(() => { DB.daily = [{id:'d44', date:todayISO(), pas:1200, kcal:20, actMin:10, updatedAt:1}]; save(); show('evo'); return todayISO(); });
+    await p.click('#sgD');
+    await p.click('[data-d-del="' + dayIso + '"]'); await askAct(p, false);
+    ok(await p.evaluate(() => (DB.daily || []).some(d => d.id === 'd44')), 'v44.4 : annuler ne supprime pas les statistiques du jour');
+    const iid = await p.evaluate(() => { show('equip'); renderEquip(); return document.querySelector('#eqList [data-item]').dataset.item; });
+    await p.evaluate(i => document.querySelector(`#eqList [data-item="${i}"] [data-act=del]`).click(), iid); await askAct(p, false);
+    ok(await p.evaluate(i => DB.equip.some(c => c.items.some(x => x.id === i)), iid), 'v44.4 : annuler ne supprime pas l’article');
+    const cid = await p.evaluate(() => document.querySelector('#eqList [data-cat]').dataset.cat);
+    await p.evaluate(i => document.querySelector(`#eqList [data-cat="${i}"] [data-act=delcat]`).click(), cid); await askAct(p, false);
+    ok(await p.evaluate(i => DB.equip.some(c => c.id === i), cid), 'v44.4 : annuler ne supprime pas la catégorie');
+    await p.evaluate(() => { DB.objectifs[4] = Object.assign(objState(4), {gpx:{pts:[[43.3,-1.6,169],[43.31,-1.61,400]], dist:1, dplus:20, n0:2, name:'t'}, updatedAt:Date.now()}); save(); openSummit(4); document.querySelector('[data-gpx-del]').click(); });
+    await askAct(p, false);
+    ok(await p.evaluate(() => !!(objState(4).gpx && objState(4).gpx.pts)), 'v44.4 : annuler ne retire pas la trace GPX');
+    const beforeReset = await p.evaluate(() => DB.sessions.length);
+    await p.evaluate(() => show('data'));
+    await p.waitForFunction(() => !(history.state && history.state.sum));
+    await p.evaluate(() => document.getElementById('btnReset').click()); await askAct(p, false);
+    ok(await p.evaluate(() => DB.sessions.length) === beforeReset, 'v44.4 : annuler ne réinitialise pas');
+    await p.evaluate(() => { saveSyncCfg({token:'ghp_testtokenvalue', gistId:'', lastSync:0, auto:false}); show('data'); });
+    await p.evaluate(() => document.getElementById('btnTokForget').click());
+    await askAct(p, false);
+    ok(await p.evaluate(() => syncCfg().token === 'ghp_testtokenvalue'), 'v44.4 : annuler n’oublie pas le jeton');
+    ok(await p.evaluate(() => DATA_VERSION) === 4, 'v44.4 : DATA_VERSION reste 4');
+    ok(p.errs.length === 0, 'v44.4 : aucune erreur JS', p.errs);
+    await ctx.close(); }
+
   ok(pass >= 717, 'v43 : plancher de tests (≥ 717)', pass);
   ok(pass >= 725, 'v44 : plancher de tests (≥ 725)', pass);
   ok(pass >= 733, 'v44.1 : plancher de tests (≥ 733)', pass);
   ok(pass >= 750, 'v44.2 : plancher de tests (≥ 750)', pass);
   ok(pass >= 768, 'v44.2.1 : plancher de tests (≥ 768)', pass);
+  ok(pass >= 795, 'v44.4 : plancher de tests (≥ 795)', pass);
 
   await b.close();
   console.log(out.join('\n')); console.log(`\n${pass} réussis, ${fail} échoués`); process.exit(fail ? 1 : 0);
