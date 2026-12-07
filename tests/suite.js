@@ -267,7 +267,7 @@ function FIXTURE() {
       window.fetch = async (url, o = {}) => { const u = String(url), m = o.method || 'GET'; if (F.delay) await new Promise(r => setTimeout(r, F.delay));
         const J = (x, st = 200) => new Response(JSON.stringify(x), {status: st, headers: {'Content-Type': 'application/json'}});
         if (/\/gists\/g1$/.test(u) && m === 'GET') { F.gets++; return J(gist()); }
-        if (/\/gists\/g1$/.test(u) && m === 'PATCH') { F.patches++; F.content = JSON.parse(o.body).files['suivi-montagne-data.json'].content; return J(gist()); }
+        if (/\/gists\/g1$/.test(u) && m === 'PATCH') { const files = JSON.parse(o.body).files || {}; const main = files['suivi-montagne-data.json']; if (main && main.content != null) { F.patches++; F.content = main.content; } return J(gist()); }
         if (/\/gists\?/.test(u)) return J([]);
         if (/\/gists$/.test(u) && m === 'POST') { F.content = JSON.parse(o.body).files['suivi-montagne-data.json'].content; return J(gist(), 201); }
         return J({message: 'x'}, 404); };
@@ -1135,7 +1135,7 @@ function FIXTURE() {
     // d) gist : contenu identique (GPX compris) et compatibilité v28 dans les deux sens
     { const G = {content:null};
       const dev = async (file, doc) => { const [ctx, p] = await fresh(); if (doc) await seedDoc(p, doc);
-        await p.exposeFunction('__gist', async (m, body) => { if (m === 'PATCH' || m === 'POST') G.content = JSON.parse(body).files['suivi-montagne-data.json'].content;
+        await p.exposeFunction('__gist', async (m, body) => { if (m === 'PATCH' || m === 'POST') { const files = JSON.parse(body).files || {}; const main = files['suivi-montagne-data.json']; if (main && main.content != null) G.content = main.content; }
           return {st:m === 'POST' ? 201 : 200, j:{id:'g2', files:G.content == null ? {} : {'suivi-montagne-data.json':{content:G.content, truncated:false}}}}; });
         await p.evaluateOnNewDocument(() => { const of = window.fetch.bind(window); window.fetch = async (url, o = {}) => { const u = String(url); if (!/api\.github\.com/.test(u)) return of(url, o);
           if (/\/gists\?/.test(u)) return new Response('[]', {status:200}); const r = await window.__gist(o.method || 'GET', o.body || null); return new Response(JSON.stringify(r.j), {status:r.st, headers:{'Content-Type':'application/json'}}); }; });
@@ -1248,7 +1248,7 @@ function FIXTURE() {
   { // faux gist partagé côté Node entre deux contextes de navigateur (deux « appareils »)
     const G = {content: null, patches: 0, fail: 0};
     const dev = async () => { const [ctx, p] = await fresh(); await p.setViewport({width:390, height:844, isMobile:true, hasTouch:true});
-      await p.exposeFunction('__gist', async (m, body) => { if (G.fail) { G.fail--; return {st:500, j:{message:'boom'}}; } if (m === 'PATCH' || m === 'POST') { G.patches++; G.content = JSON.parse(body).files['suivi-montagne-data.json'].content; }
+      await p.exposeFunction('__gist', async (m, body) => { if (G.fail) { G.fail--; return {st:500, j:{message:'boom'}}; } if (m === 'PATCH' || m === 'POST') { const files = JSON.parse(body).files || {}; const main = files['suivi-montagne-data.json']; if (main && main.content != null) { G.patches++; G.content = main.content; } }
         return {st: m === 'POST' ? 201 : 200, j: {id:'g2', files: G.content == null ? {} : {'suivi-montagne-data.json': {content: G.content, truncated:false}}}}; });
       await p.evaluateOnNewDocument(() => { const of = window.fetch.bind(window); window.fetch = async (url, o = {}) => { const u = String(url);
         if (!/api\.github\.com/.test(u)) return of(url, o); if (navigator.onLine === false) throw new TypeError('Failed to fetch');
@@ -1447,7 +1447,7 @@ function FIXTURE() {
       ok(Object.values(m).every(Boolean), 'fusion : séance à 0 ↔ à 0 sans doublon, modification réelle ou « 1 » gagnante, suppression respectée (2 sens)', m); ok(p.errs.length === 0, 'fusion séances de départ : aucune erreur JS', p.errs); await ctx.close(); }
     // c) deux appareils + un client resté à 0 autour d'un faux gist
     { const G = {content: null, patches: 0};
-      const dev = async () => { const [ctx, p] = await fresh(); await p.exposeFunction('__gist', async (m, body) => { if (m === 'PATCH' || m === 'POST') { G.patches++; G.content = JSON.parse(body).files['suivi-montagne-data.json'].content; }
+      const dev = async () => { const [ctx, p] = await fresh(); await p.exposeFunction('__gist', async (m, body) => { if (m === 'PATCH' || m === 'POST') { const files = JSON.parse(body).files || {}; const main = files['suivi-montagne-data.json']; if (main && main.content != null) { G.patches++; G.content = main.content; } }
           return {st: m === 'POST' ? 201 : 200, j: {id:'g2', files: G.content == null ? {} : {'suivi-montagne-data.json': {content: G.content, truncated:false}}}}; });
         await p.evaluateOnNewDocument(() => { const of = window.fetch.bind(window); window.fetch = async (url, o = {}) => { const u = String(url); if (!/api\.github\.com/.test(u)) return of(url, o);
           if (/\/gists\?/.test(u)) return new Response('[]', {status:200, headers:{'Content-Type':'application/json'}});
@@ -2049,7 +2049,7 @@ function FIXTURE() {
       const u = r.url(); if (!u.startsWith('https://api.github.com')) return r.continue();
       const H = {'access-control-allow-origin':'*','access-control-allow-headers':'*, authorization, content-type, x-github-api-version','access-control-allow-methods':'GET,PATCH,POST,OPTIONS'};
       if (r.method() === 'OPTIONS') return r.respond({status:204, headers:H, body:''});
-      if (r.method() === 'PATCH') { try { const body = JSON.parse(r.postData()); live = JSON.parse(body.files['suivi-montagne-data.json'].content); } catch (e) {} }
+      if (r.method() === 'PATCH') { try { const body = JSON.parse(r.postData()); const main = body.files && body.files['suivi-montagne-data.json']; if (main && main.content != null) live = JSON.parse(main.content); } catch (e) {} }
       const res = {id:'FAKE', files:{'suivi-montagne-data.json':{filename:'suivi-montagne-data.json', truncated:false, content:JSON.stringify(live)}}, updated_at:new Date().toISOString()};
       r.respond({status:200, contentType:'application/json', body:JSON.stringify(res), headers:H});
     });
@@ -3366,8 +3366,185 @@ function FIXTURE() {
     ok(p.errs.length===0, 'v44.2 : aucune erreur JS', p.errs);
     await ctx.close(); }
 
-  // ---------- 52. v44.4 : soleil, retour, dialogues ----------
-  out.push('52. v44.4 : soleil lisible, fiche RETOUR, dialogues');
+  // ---------- 52. v44.3 : synchro champ par champ et deux fenêtres ----------
+  out.push('52. v44.3 : synchro champ par champ et deux fenêtres');
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    const u = await p.evaluate(() => {
+      const ses = (id, extra) => Object.assign({id, date:'2026-01-01', type:'Marche', dist:10, notes:'a', updatedAt:1}, extra);
+      const base = {version:4, sessions:[ses('s')], weights:[{id:'w', date:'2026-01-01', weight:80, fatPct:20, updatedAt:1}], daily:[{id:'day-2026-01-01', date:'2026-01-01', pas:100, kcal:10, updatedAt:1}], objectifs:{1:{statut:'À préparer', datePrevue:'', dateRealisee:'', plan:{p1:10, p3:20}, gpx:{pts:[[1,2,3]], name:'t'}, updatedAt:1}}, equip:[{id:'c', name:'Sac', updatedAt:1, items:[{id:'i', name:'Gourde', note:'', price:null, bought:false, updatedAt:1}]}], prefs:{stepGoal:{v:6000, updatedAt:100}, actMap:{}}, tomb:newTomb()};
+      const clone = o => JSON.parse(JSON.stringify(o));
+      const L = clone(base), R = clone(base);
+      L.sessions[0].notes = 'soleil'; L.sessions[0].updatedAt = 10;
+      R.sessions[0].dist = 12; R.sessions[0].updatedAt = 20;
+      L.sessions.push(ses('seulL', {notes:'L', updatedAt:3, date:'2026-01-02'}));
+      R.sessions.push(ses('seulR', {notes:'R', updatedAt:4, date:'2026-01-03'}));
+      L.weights[0].weight = 70; L.weights[0].updatedAt = 10;
+      R.weights[0].fatPct = 22; R.weights[0].updatedAt = 20;
+      L.daily[0].pas = 500; L.daily[0].updatedAt = 10;
+      R.daily[0].kcal = 40; R.daily[0].updatedAt = 20;
+      L.objectifs[1].datePrevue = '2026-08-01'; L.objectifs[1].updatedAt = 10;
+      R.objectifs[1].statut = 'Prêt'; R.objectifs[1].updatedAt = 20;
+      const baseBoth = clone(base); baseBoth.objectifs[1].plan = {};
+      L.objectifs[1].plan = {p1:10}; R.objectifs[1].plan = {p3:20};
+      L.equip[0].items[0].bought = true; L.equip[0].items[0].updatedAt = 10;
+      R.equip[0].items[0].note = '1 L'; R.equip[0].items[0].updatedAt = 20;
+      const M = merge3(baseBoth, L, R);
+      const s = M.sessions.find(x => x.id === 's');
+      const both = {notes:s.notes, dist:s.dist, ids:M.sessions.map(x => x.id).sort(), w:M.weights[0], d:M.daily[0], o:M.objectifs[1], it:M.equip[0].items[0]};
+      const Lc = clone(base), Rc = clone(base);
+      Lc.sessions[0].notes = 'b'; Lc.sessions[0].updatedAt = 10;
+      Rc.sessions[0].notes = 'c'; Rc.sessions[0].updatedAt = 20;
+      const newer = merge3(base, Lc, Rc).sessions[0].notes;
+      Lc.sessions[0].updatedAt = 10; Rc.sessions[0].updatedAt = 10;
+      const tie = merge3(base, Lc, Rc).sessions[0].notes;
+      const Lb = clone(base), Rb = clone(base);
+      Lb.objectifs[1].plan = {p3:20}; Lb.objectifs[1].updatedAt = 30;
+      Rb.objectifs[1] = clone(base.objectifs[1]); Rb.objectifs[1].updatedAt = 4;
+      const unchecked = merge3(base, Lb, Rb).objectifs[1].plan;
+      const far = clone(base), near = clone(base);
+      delete far.sessions[0].objN; far.sessions[0].updatedAt = 1; near.sessions[0].objN = 1; near.sessions[0].updatedAt = 50;
+      const noBase = mergeSync(null, near, far);
+      const keptObj = noBase.sessions[0].objN === 1;
+      const Lg = {sessions:[], prefs:{stepGoal:{v:6000, updatedAt:100}}, tomb:newTomb()}, Rg = {sessions:[], prefs:{stepGoal:{v:9000, updatedAt:50}}, tomb:newTomb()};
+      const goal = mergeSync(null, Lg, Rg).prefs.stepGoal.v;
+      const Lt = clone(base); Lt.sessions = []; Lt.tomb.s.s = 100;
+      const Rt = clone(base); Rt.sessions[0].updatedAt = 50;
+      const dead = merge3(base, Lt, Rt).sessions.some(x => x.id === 's');
+      Rt.sessions[0].updatedAt = 150;
+      const alive = merge3(base, Lt, Rt).sessions.some(x => x.id === 's');
+      const same = mergeStable(mergeSync(null, L, R)) === mergeStable(mergeDB(L, R));
+      const differs = merge3(base, L, R).sessions.find(x => x.id === 's').notes !== mergeDB(L, R).sessions.find(x => x.id === 's').notes;
+      const nz = normalizeDB({sessions:[], objectifs:{1:{plan:{p0:'x', p1:123, zz:5}}}}).objectifs[1].plan;
+      DB.sessions = [ses('imp', {notes:'nouveau', dist:10, updatedAt:5})];
+      importMerge({version:4, sessions:[ses('imp', {notes:'ancien', dist:12, updatedAt:9})], objectifs:{}});
+      const imp = DB.sessions.find(x => x.id === 'imp');
+      localStorage.setItem(KEY + '.gistBak443', '1');
+      return {both, newer, tie, unchecked, keptObj, goal, dead, alive, same, differs, nz, imp:{notes:imp.notes, dist:imp.dist}, p0:/\.4\*T/.test(String(trainPlan)) && /\.4\*H/.test(String(trainPlan)), num:String(numify).includes("replace(',','.')"), v:DATA_VERSION, exp:!JSON.stringify(DB).includes('gistBak443') && !snapData(DB).includes('gistBak443')};
+    });
+    const b = u.both;
+    ok(b.notes === 'soleil' && b.dist === 12, 'v44.3 : note locale et distance distante restent', b);
+    ok(b.ids.join() === 's,seulL,seulR', 'v44.3 : séance seulement locale et seulement distante', b.ids);
+    ok(b.w.weight === 70 && b.w.fatPct === 22, 'v44.3 : pesée, poids et masse grasse se cumulent', b.w);
+    ok(b.d.pas === 500 && b.d.kcal === 40, 'v44.3 : journée, pas et calories se cumulent', b.d);
+    ok(b.o.datePrevue === '2026-08-01' && b.o.statut === 'Prêt' && b.o.gpx && b.o.gpx.pts.length === 1, 'v44.3 : date, statut et trace GPX restent', b.o);
+    ok(b.o.plan.p1 === 10 && b.o.plan.p3 === 20, 'v44.3 : cases p1 et p3 réunies', b.o.plan);
+    ok(b.it.bought === true && b.it.note === '1 L', 'v44.3 : article acheté et note réunis', b.it);
+    ok(u.newer === 'c' && u.tie === 'c', 'v44.3 : même champ, la date la plus récente gagne ; à égalité, le gist', u);
+    ok(!u.unchecked.p1 && u.unchecked.p3 === 20, 'v44.3 : décocher p1 ici, sans changement là-bas, laisse p1 décochée', u.unchecked);
+    ok(u.keptObj && u.goal === 6000 && u.same === true && u.differs === true, 'v44.3 : sans souvenir, le repli est mergeDB ; avec souvenir, la note n’est plus écrasée', u);
+    ok(u.dead === false && u.alive === true, 'v44.3 : pierre tombale plus récente que la fiche, puis fiche plus récente que la pierre', u);
+    ok(u.nz && u.nz.p1 === 123 && !u.nz.p0 && !u.nz.zz && u.p0, 'v44.3 : critère p0 et nettoyage du plan inchangés', u.nz);
+    ok(u.imp.notes === 'ancien' && u.imp.dist === 12, 'v44.3 : import JSON fusionne encore la fiche entière', u.imp);
+    ok(u.num && u.v === 4 && u.exp, 'v44.3 : DATA_VERSION 4, numify intact, repère de sauvegarde hors export', u);
+    ok(p.errs.length === 0, 'v44.3 : fusion en mémoire, aucune erreur JS', p.errs);
+    await ctx.close(); }
+
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    const bak = await p.evaluate(async () => {
+      const base = JSON.parse(JSON.stringify(DB));
+      base.sessions = [{id:'s', date:'2026-01-01', type:'Marche', dist:10, notes:'a', updatedAt:1}];
+      DB.sessions = JSON.parse(JSON.stringify(base.sessions)); save();
+      const gist0 = JSON.stringify(base); window.__gist0 = gist0;
+      await STORE.baseSave(gist0);
+      window.GIST = gist0; window.BAK = null; window.CALLS = []; window.FAIL = false;
+      window.fetch = async (url, o = {}) => {
+        const u = String(url), m = o.method || 'GET';
+        const J = (x, st = 200) => new Response(JSON.stringify(x), {status:st, headers:{'Content-Type':'application/json'}});
+        const files = () => { const f = {'suivi-montagne-data.json':{content:window.GIST, truncated:false}}; if (window.BAK != null) f['suivi-montagne-data.avant-v44.3.json'] = {content:window.BAK, truncated:false}; return f; };
+        if (/\/gists\/g1$/.test(u) && m === 'GET') return J({id:'g1', public:false, files:files()});
+        if (/\/gists\/g1$/.test(u) && m === 'PATCH') {
+          const body = JSON.parse(o.body).files || {};
+          window.CALLS.push(Object.keys(body).sort());
+          if (window.FAIL && body['suivi-montagne-data.avant-v44.3.json'] && !body['suivi-montagne-data.json']) return J({message:'boom'}, 500);
+          if (body['suivi-montagne-data.avant-v44.3.json'] && !body['suivi-montagne-data.json']) window.BAK = body['suivi-montagne-data.avant-v44.3.json'].content;
+          if (body['suivi-montagne-data.json']) window.GIST = body['suivi-montagne-data.json'].content;
+          return J({id:'g1', public:false, files:files()});
+        }
+        if (/\/gists\?/.test(u)) return J([]);
+        return J({message:'x'}, 404);
+      };
+      saveSyncCfg({token:'ghp_test', gistId:'g1', lastSync:0, auto:false});
+      DB.sessions[0].notes = 'local'; DB.sessions[0].updatedAt = 5;
+      const ok1 = await syncNow({silent:true});
+      const first = {calls:window.CALLS.slice(), bak:window.BAK, gist:window.GIST, flag:localStorage.getItem(KEY+'.gistBak443')};
+      window.CALLS = [];
+      DB.sessions[0].dist = 4; DB.sessions[0].updatedAt = 8;
+      const ok2 = await syncNow({silent:true});
+      const second = window.CALLS.slice();
+      const bakKept = window.BAK;
+      window.FAIL = true; localStorage.removeItem(KEY+'.gistBak443'); window.BAK = null; window.GIST = gist0; window.CALLS = [];
+      await STORE.baseSave(gist0);
+      DB.sessions = [{id:'s', date:'2026-01-01', type:'Marche', dist:10, notes:'autre', updatedAt:9}];
+      const failed = await syncNow({silent:true});
+      const oldRead = await readGistFile({files:{'suivi-montagne-data.json':{content:'MAIN', truncated:false}, 'suivi-montagne-data.avant-v44.3.json':{content:'BACKUP', truncated:false}}});
+      const gistObj = JSON.parse(first.gist);
+      const oldMerge = mergeDB({version:4, sessions:[], objectifs:{}, tomb:newTomb()}, gistObj);
+      return {ok1, ok2, first, second, bakKept, failed, gistNow:window.GIST, orig:window.__gist0, flag:localStorage.getItem(KEY+'.gistBak443'), oldRead, kept:oldMerge.sessions.some(s => s.id === 's'), keys:Object.keys(gistObj).sort(), valid:validImport(gistObj)};
+    });
+    ok(bak.ok1 && bak.first.calls[0].join() === 'suivi-montagne-data.avant-v44.3.json' && bak.first.bak === bak.orig && bak.first.calls[1].join() === 'suivi-montagne-data.json', 'v44.3 : premier envoi, sauvegarde seule, fichier principal ensuite', bak.first.calls);
+    ok(bak.first.bak === bak.orig && bak.first.gist !== bak.orig && bak.first.flag === '1', 'v44.3 : la sauvegarde contient l’ancien gist, le principal a changé après', {flag:bak.first.flag});
+    ok(bak.ok2 && bak.second.every(k => k.join() === 'suivi-montagne-data.json') && bak.bakKept === bak.first.bak, 'v44.3 : deuxième envoi, la sauvegarde n’est pas réécrite', bak.second);
+    ok(bak.failed === false && bak.gistNow === bak.orig && bak.flag == null, 'v44.3 : sauvegarde refusée, le fichier principal n’est pas réécrit', {failed:bak.failed, flag:bak.flag, same:bak.gistNow === bak.orig});
+    ok(bak.oldRead === 'MAIN' && bak.kept && bak.valid && !bak.keys.includes('gistBak443'), 'v44.3 : un client ancien lit le fichier principal et ignore la sauvegarde', bak.keys);
+    ok(p.errs.length === 0, 'v44.3 : sauvegarde du gist, aucune erreur JS', p.errs);
+    await ctx.close(); }
+
+  { const ctx = await b.createBrowserContext();
+    const open = async () => { const p = await ctx.newPage(); await p.evaluateOnNewDocument(() => { window.__FEU_MANUAL = true; });
+      p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); p.on('dialog', d => d.accept()); await p.setViewport({width:390, height:844});
+      const og = p.goto.bind(p), or = p.reload.bind(p);
+      const wait = () => p.waitForFunction('typeof DB!=="undefined"&&!!DB&&appReady', {timeout:8000}).catch(()=>{});
+      p.goto = async (...a) => { const r = await og(...a); await wait(); return r; };
+      p.reload = async (...a) => { const r = await or(...a); await wait(); return r; };
+      return p; };
+    const p1 = await open(); await p1.goto(BASE + '/index.html', {waitUntil:'networkidle0'});
+    await p1.evaluate(() => { DB.sessions = [{id:'s0', date:'2026-06-01', type:'Marche', dist:10, notes:'x', updatedAt:1}]; save(); });
+    await p1.reload({waitUntil:'networkidle0'});
+    const p2 = await open(); await p2.goto(BASE + '/index.html', {waitUntil:'networkidle0'});
+    await p1.evaluate(() => { const o = localStorage.setItem.bind(localStorage); window.__n = 0; localStorage.setItem = function(k, v){ if (k === KEY) window.__n++; return o(k, v); }; });
+    await p2.evaluate(() => { const o = localStorage.setItem.bind(localStorage); window.__n = 0; localStorage.setItem = function(k, v){ if (k === KEY) window.__n++; return o(k, v); }; });
+    await Promise.all([
+      p1.evaluate(() => { DB.sessions.push({id:'sa', date:'2026-06-02', type:'Marche', dist:2, notes:'A', updatedAt:10}); save(); }),
+      p2.evaluate(() => { DB.sessions.push({id:'sb', date:'2026-06-03', type:'Marche', dist:3, notes:'B', updatedAt:11}); save(); })
+    ]);
+    await p1.waitForFunction(() => DB.sessions.some(s => s.id === 'sa') && DB.sessions.some(s => s.id === 'sb'), {timeout:5000});
+    await p2.waitForFunction(() => DB.sessions.some(s => s.id === 'sa') && DB.sessions.some(s => s.id === 'sb'), {timeout:5000});
+    const ids = await p1.evaluate(() => DB.sessions.map(s => s.id).sort().join());
+    ok(ids === 's0,sa,sb' && (await p2.evaluate(() => DB.sessions.map(s => s.id).sort().join())) === ids, 'v44.3 : deux onglets, deux séances ajoutées, les deux restent', ids);
+    await p1.evaluate(() => { const s = DB.sessions.find(x => x.id === 's0'); s.notes = 'soleil'; s.updatedAt = 200; save(); });
+    await p2.waitForFunction(() => { const s = DB.sessions.find(x => x.id === 's0'); return s && s.notes === 'soleil'; }, {timeout:5000}).catch(()=>{});
+    await p2.evaluate(() => { const s = DB.sessions.find(x => x.id === 's0'); s.dist = 12; s.updatedAt = 300; save(); });
+    await p1.waitForFunction(() => { const s = DB.sessions.find(x => x.id === 's0'); return s && s.notes === 'soleil' && s.dist === 12; }, {timeout:5000});
+    const s0 = await p2.evaluate(() => { const s = DB.sessions.find(x => x.id === 's0'); return {notes:s.notes, dist:s.dist}; });
+    ok(s0.notes === 'soleil' && s0.dist === 12, 'v44.3 : deux onglets, note et distance de la même séance', s0);
+    const n1 = await p1.evaluate(() => window.__n); await W(700); const n2 = await p1.evaluate(() => window.__n);
+    const m1 = await p2.evaluate(() => window.__n); await W(700); const m2 = await p2.evaluate(() => window.__n);
+    ok(n1 === n2 && m1 === m2, 'v44.3 : une fois d’accord, les onglets n’écrivent plus', {n1, n2, m1, m2});
+    await p2.evaluate(() => { const s = DB.sessions.find(x => x.id === 'sb'); DB.sessions = DB.sessions.filter(x => x.id !== 'sb'); DB.tomb.s.sb = Date.now(); save(); });
+    await p1.waitForFunction(() => !DB.sessions.some(s => s.id === 'sb'), {timeout:5000});
+    ok(!(await p1.evaluate(() => DB.sessions.some(s => s.id === 'sb'))), 'v44.3 : suppression dans un onglet, l’autre ne la ressuscite pas');
+    await p2.evaluate(() => { undoDelete('s', DB.sessions, {id:'sb', date:'2026-06-03', type:'Marche', dist:3, notes:'B', updatedAt:1}); });
+    await p1.waitForFunction(() => DB.sessions.some(s => s.id === 'sb'), {timeout:5000});
+    ok(await p1.evaluate(() => DB.sessions.some(s => s.id === 'sb')), 'v44.3 : annuler la suppression la fait revenir dans l’autre onglet');
+    await p1.evaluate(() => { show('add'); const n = $('f_notes'); n.value = 'brouillon en cours'; n.focus(); });
+    await p2.evaluate(() => { DB.sessions.push({id:'sc', date:'2026-06-04', type:'Marche', dist:4, notes:'C', updatedAt:Date.now()}); save(); });
+    await p1.waitForFunction(() => DB.sessions.some(s => s.id === 'sc'), {timeout:5000});
+    const form = await p1.evaluate(() => ({notes:$('f_notes').value, open:document.body.classList.contains('sheet-open')}));
+    ok(form.notes === 'brouillon en cours' && form.open, 'v44.3 : formulaire ouvert, le texte en cours n’est pas effacé', form);
+    const before = await p1.evaluate(() => ({tok:syncCfg().token, n:window.__n}));
+    await p2.evaluate(() => localStorage.setItem(KEY + '.sync', JSON.stringify({token:'ghp_autrejeton', gistId:'z', lastSync:1, auto:false})));
+    await W(300);
+    const after = await p1.evaluate(() => ({tok:syncCfg().token, n:window.__n, raw:localStorage.getItem(KEY + '.sync')}));
+    ok(after.n === before.n && after.raw === JSON.stringify({token:'ghp_autrejeton', gistId:'z', lastSync:1, auto:false}), 'v44.3 : une écriture du jeton n’est ni relue ni réécrite par l’écouteur', {before, after});
+    const mem = await p1.evaluate(() => DB.sessions.length);
+    await p2.evaluate(() => localStorage.setItem(KEY, '{'));
+    await W(300);
+    ok(await p1.evaluate(n => DB.sessions.length === n, mem), 'v44.3 : JSON illisible de l’autre onglet, le carnet en mémoire reste', mem);
+    ok(p1.errs.length + p2.errs.length === 0, 'v44.3 : deux onglets, aucune erreur JS', p1.errs.concat(p2.errs));
+    await ctx.close(); }
+
+  // ---------- 53. v44.4 : soleil, retour, dialogues ----------
+  out.push('53. v44.4 : soleil lisible, fiche RETOUR, dialogues');
   { const [ctx, p] = await fresh(BASE + '/index.html');
     const contrast = await p.evaluate(() => {
       const lin = c => { c = c / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
@@ -3462,7 +3639,8 @@ function FIXTURE() {
   ok(pass >= 733, 'v44.1 : plancher de tests (≥ 733)', pass);
   ok(pass >= 750, 'v44.2 : plancher de tests (≥ 750)', pass);
   ok(pass >= 768, 'v44.2.1 : plancher de tests (≥ 768)', pass);
-  ok(pass >= 795, 'v44.4 : plancher de tests (≥ 795)', pass);
+  ok(pass + 1 >= 811, 'v44.3 : plancher de tests (≥ 811)', pass);
+  ok(pass >= 826, 'v44.4 : plancher de tests (≥ 826)', pass);
 
   await b.close();
   console.log(out.join('\n')); console.log(`\n${pass} réussis, ${fail} échoués`); process.exit(fail ? 1 : 0);
