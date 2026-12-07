@@ -1,5 +1,56 @@
 # Journal des versions
 
+## v44.7 — 7 décembre 2026
+
+Gain de vitesse sur les rendus, sans changer le carnet. `DATA_VERSION` reste 4. Le jeton reste dans `suiviMontagne.v1.sync`. `renderAll()` et le reste de la zone rouge sont identiques octet pour octet. Seul le numéro de cache du service worker passe de v44.5 à v44.7. Ni le CSS ni les libellés ne changent (une autre branche s’en occupe).
+
+### Ce qui change
+
+Chaque fonction `render…` appelée par `renderAll` reconstruit son HTML seulement si une empreinte de ses données a changé. L’empreinte est calculée dans ces fonctions, pas dans `renderAll`. En cas de doute (empreinte illisible, conteneur encore vide), l’écran est redessiné.
+
+`renderFresh()` oublie les empreintes. Il est appelé après un import, une synchro, une restauration, une écriture venue d’un autre onglet, et au chargement. Un passage à minuit (`memoDayWatch`, au retour dans l’appli ou dans la minute) oublie aussi les empreintes et redessine.
+
+### Dépendances surveillées
+
+- **Journal** : date du jour, Plein soleil, séances, objectifs, activité, préférences, rappel d’écart, bandeau « hier », filtre (type, recherche, période), mois ouverts.
+- **Objectifs** : minute, Plein soleil, page affichée (pour l’animation du bandeau), séances, objectifs, météo des feux.
+- **Préparation** : minute, Plein soleil, séances, objectifs, équipement, activité, préférences.
+- **Progrès** : date du jour, Plein soleil, séances, objectifs, activité, préférences, trace Terrain, volet Quotidien affiché.
+- **Poids** : Plein soleil, pesées, nombre de semaines des graphiques.
+- **Équipement** : Plein soleil, articles, liste de sac, sortie et modèle choisis, sac du Jour J, sommet du mode Sortie ou Terrain.
+- **Accueil** : minute, Plein soleil, séances, objectifs, météo des feux.
+- **Fiche** : numéro, onglet, page, minute, Plein soleil, hors-ligne, texte du catalogue (« Vérifié le »), séances, objectifs, équipement, activité, préférences, météo en cache, préparation hors-ligne, feux. Si une trace doit s’afficher et que la carte n’est plus là, la fiche est reconstruite (la carte Leaflet est libérée comme avant).
+
+Plein soleil est une classe sur `body`. Un rendu sauté ne l’enlève pas : l’écran Terrain / Sortie change par le CSS.
+
+### Mesures (CPU ralenti ×4, 1 échauffement non compté, 5 passes, médiane)
+
+Machine de l’agent, journal fictif de 24 séances. Avant = v44.5. Après = cette branche.
+
+| Scénario | Avant (ms) | Après (ms) | Écart |
+| --- | ---: | ---: | ---: |
+| Premier rendu | 92 (85, 90, 92, 107, 115) | 103 (95, 102, 103, 109, 115) | pas de gain |
+| Modifier une séance | 86 (74, 82, 86, 114, 121) | 75 (65, 70, 75, 75, 107) | environ 13 % |
+| Cocher le plan | 83 (75, 82, 83, 102, 134) | 76 (55, 71, 76, 76, 115) | environ 8 % |
+| Changer d’onglet (Préparation) | 69 (48, 66, 69, 79, 97) | 54 (35, 46, 54, 70, 80) | environ 22 % |
+| Changer d’onglet (Objectifs) | 67 (51, 66, 67, 69, 82) | 15 (13, 14, 15, 16, 17) | environ 78 % |
+| `renderAll` sans rien changer | 127 (65, 83, 127, 130, 134) | 0 (0, 0, 0, 1, 2) | le temps tombe à une empreinte |
+
+Le gain demandé (30 % sur une modification) n’est pas là. Une séance ou une case du plan change la préparation, les objectifs, le progrès, le journal et l’accueil : ces sections sont quand même redessinées. On économise surtout l’équipement et le poids, et le coût de l’empreinte mange une partie de cette économie. Les passes bougent beaucoup (une médiane de 7 passes, un autre jour de mesure, montrait plutôt 30 à 40 % sur la séance et le plan). Ce qui est stable : un `renderAll` qui se répète sans donnée nouvelle ne reconstruit plus les ~3 900 nœuds, et l’onglet Objectifs s’ouvre nettement plus vite.
+
+Le premier affichage ne peut pas être plus court : il faut bien construire le HTML une fois.
+
+### À vérifier sur le Xiaomi
+
+- Ajouter une séance : le journal, l’accueil, la préparation et les progrès montrent la séance. L’équipement ne clignote pas.
+- Cocher puis décocher p0, p1, p2, p3 et p4 sur une fiche : le compteur du plan et le pourcentage de préparation suivent.
+- Changer d’onglet plusieurs fois (Accueil, Journal, Objectifs, Préparation, Progrès, Équipement) : rien ne reste à l’ancienne séance.
+- Plein soleil : Terrain et Sortie passent en ivoire. Les autres écrans ne perdent pas leur contenu.
+- Fiche : les onglets Aperçu, Itinéraire, Prépa, Sortie, Infos montrent le bon volet. Une trace GPX s’affiche encore.
+- Import ou synchro : tout l’écran se met à jour, y compris une séance arrivée de l’autre appareil.
+- Laisser l’appli ouverte jusqu’au lendemain, ou la rouvrir le matin : la date du jour a changé.
+- Le jeton est toujours là après Données. Une séance ajoutée survit à un rechargement.
+
 ## v44.5 — 7 décembre 2026
 
 Accessibilité, sans changer le carnet : `DATA_VERSION` reste 4, le jeton reste dans `suiviMontagne.v1.sync`, et les fonctions de la zone rouge sont identiques octet pour octet (seul le numéro de cache du service worker passe de v44.4 à v44.5).

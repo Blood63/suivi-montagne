@@ -2325,7 +2325,7 @@ function FIXTURE() {
     const purposes = (man.icons||[]).map(i => i.purpose);
     ok(man.id === man.start_url && man.start_url === './index.html', 'v40.1 PWA-3 : id aligné sur start_url (./index.html)', man);
     ok(purposes.length >= 4 && purposes.every(p => p === 'any' || p === 'maskable') && !purposes.some(p => /\bany\b.+\bmaskable\b|\bmaskable\b.+\bany\b/.test(p||'')), 'v40.1 PWA-3 : any et maskable en entrées distinctes', purposes);
-    ok(/PREFIX \+ 'v44\.5'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v44.5 : cache SW v44.5, img-v1 et cache reload conservés'); }
+    ok(/PREFIX \+ 'v44\.7'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v44.7 : cache SW v44.7, img-v1 et cache reload conservés'); }
 
   // UX-3 : 0 chevauchement titre / badge
   { const [ctx, p] = await fresh(BASE + '/index.html');
@@ -3781,6 +3781,329 @@ function FIXTURE() {
     ok(p.errs.length===0, 'v44.5 : aucune erreur JS', p.errs);
     await ctx.close(); }
 
+  // ---------- 55. v44.7 : mémo des rendus (P2) ----------
+  out.push('55. v44.7 : mémo des rendus');
+  { const src447 = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+    const renderAllLine = "function renderAll(){ renderJournal(); renderObj(); renderPrep(); renderEvo(); renderPoids(); renderEquip(); renderHome(); if(curPage==='sum'&&curSum) renderSummit(curSum); if(DAYV.isOpen()) DAYV.rerender(); if(TERRAIN.isOpen()) TERRAIN.paint(); if(typeof MS!=='undefined'&&MS.isOpen()) MS.paint(); if(typeof animateIn==='function') animateIn($('p-'+curPage)); }";
+    ok(src447.includes(renderAllLine), 'v44.7 : renderAll identique octet pour octet');
+    ok(/const DATA_VERSION = 4/.test(src447), 'v44.7 : DATA_VERSION reste 4 dans la source');
+    ok(/const SYNC_KEY = KEY\+'\.sync'/.test(src447), 'v44.7 : le jeton reste sous suiviMontagne.v1.sync');
+    const [ctx, p] = await fresh(BASE + '/index.html');
+    let leaked = 0;
+    await p.setRequestInterception(true);
+    p.on('request', req => {
+      if (/api\.github\.com|open-meteo/.test(req.url())) { leaked++; req.abort(); return; }
+      req.continue().catch(() => {});
+    });
+    await p.evaluate(() => {
+      const of = window.fetch.bind(window); window.__net = [];
+      window.fetch = (u, o) => { const s = String(u || ''); if (/api\.github\.com|open-meteo/.test(s)) { window.__net.push(s); return Promise.resolve(new Response('{"daily":{"time":[]},"hourly":{"time":[]}}', {status:200, headers:{'Content-Type':'application/json'}})); } return of(u, o); };
+    });
+    const rep = await p.evaluate(() => {
+      const bad = [];
+      const IDS = ['kpiMonth','jGap','jDaily','sessList','objList','jeu','prepHero','prepList','prepWin','prepTrain','tblW','tblM','saisonBox','evoD','poidsBody','eqKpi','eqList','sacBox','homeBody','sumBody'];
+      function snap(){ document.querySelectorAll('.lvb').forEach(n => n.remove()); return IDS.map(id => { const e = document.getElementById(id); return e ? e.innerHTML : ''; }).join('\n~\n'); }
+      function same(){ const a = snap(); renderFresh(); renderAll(); const b = snap(); if (a === b) return ''; for (let i = 0; i < a.length && i < b.length; i++) if (a[i] !== b[i]) return a.slice(Math.max(0, i - 24), i + 48) + ' || ' + b.slice(Math.max(0, i - 24), i + 48); return 'longueur'; }
+      function check(name, fn){ try { if (fn) fn(); const d = same(); if (d) bad.push(name + ' :: ' + d); } catch (e) { bad.push(name + ' EX ' + (e && e.message)); } }
+      function pin(h, mi, fn){
+        const Real = Date, base = new Real(); base.setHours(h, mi, 5, 0);
+        function D(...a){ if (!new.target) return a.length ? Real(...a) : new Real(base.getTime()); if (a.length === 0) return new Real(base.getTime()); return new Real(...a); }
+        D.now = () => base.getTime(); D.parse = Real.parse; D.UTC = Real.UTC; D.prototype = Real.prototype;
+        const prev = window.Date; window.Date = D;
+        try { return fn(); } finally { window.Date = prev; }
+      }
+      function probe(id){ const old = document.getElementById('memoProbe'); if (old) old.remove(); const e = document.getElementById(id); if (!e) return false; const i = document.createElement('i'); i.id = 'memoProbe'; e.appendChild(i); return true; }
+      function gone(){ return !document.getElementById('memoProbe'); }
+      function text(id){ const e = document.getElementById(id); return e ? e.textContent : ''; }
+      const dep = [];
+      function expect(name, cond, extra){ if (!cond) dep.push(name + (extra ? ' ' + String(extra).slice(0, 80) : '')); }
+      // Jeu vide, puis une séance, puis plus rien : le DOM mémoïsé égale un rendu complet.
+      check('vide');
+      check('vide-ajout', () => { DB.sessions.push({id:'z1', date:todayISO(), type:'Marche', dist:2, dplus:40, dur:900, notes:'z', updatedAt:1}); save(); renderAll(); });
+      check('vide-suppr', () => { DB.sessions = DB.sessions.filter(s => s.id !== 'z1'); save(); renderAll(); });
+      // Jeu fictif (dates anciennes) + actions.
+      const d0 = Date.UTC(2026, 7, 20), S = [];
+      for (let i = 0; i < 24; i++) { const d = new Date(d0 + i * 2 * 864e5).toISOString().slice(0, 10), k = i % 3;
+        S.push(k === 0 ? {id:'fxm-' + i, date:d, type:'Marche', dist:9, dplus:650, dur:9000, bpm:128, sac:6, notes:'fictif', updatedAt:1}
+          : k === 1 ? {id:'fxm-' + i, date:d, type:'Tapis 6%', dist:6, dplus:360, dur:4200, bpm:132, sac:4, notes:'fictif', updatedAt:1}
+          : {id:'fxm-' + i, date:d, type:'Renforcement', dur:2400, ress:6, exos:'gainage', notes:'fictif', updatedAt:1}); }
+      DB.sessions = S; DB.weights = [{id:'fxm-w', date:'2026-10-13', heure:'08:00', weight:80, fatPct:22, updatedAt:1}]; DB.daily = []; save(); renderAll();
+      check('fixture');
+      check('ajout', () => { DB.sessions.push({id:'m-add', date:todayISO(), type:'Marche', dist:3, dplus:120, dur:1800, notes:'memo-ajout', lieu:'Col test', updatedAt:Date.now()}); save(); renderAll(); });
+      check('suppr', () => { DB.sessions = DB.sessions.filter(s => s.id !== 'm-add'); save(); renderAll(); });
+      check('pesee', () => { DB.weights.push({id:'m-w', date:todayISO(), weight:71.5, updatedAt:Date.now()}); save(); renderAll(); });
+      for (const k of ['p0','p1','p2','p3','p4']) check('plan ' + k, () => { planToggle(4, k); renderAll(); });
+      check('objectif', () => { DB.objectifs[4] = Object.assign(objState(4), {statut:'Prêt', datePrevue:todayISO(), updatedAt:Date.now()}); save(); renderAll(); });
+      check('equip', () => { const it = DB.equip[0].items[0]; it.bought = !it.bought; it.updatedAt = Date.now(); save(); renderAll(); });
+      check('quotidien', () => { DB.daily.push({id:'day-m', date:addDays(todayISO(), -3), pas:4321, kcal:100, actMin:40, updatedAt:Date.now()}); save(); renderAll(); });
+      const rt = todayISO; todayISO = () => '2027-04-02';
+      check('jour', () => { renderAll(); });
+      todayISO = rt;
+      check('jour-retour', () => { renderAll(); });
+      const planned = objState(4).datePrevue || '';
+      wxStore(4, {days:[{date:todayISO(), code:1, tmin:1, tmax:5, pop:0, precip:0, wind:8, gust:12, hours:null}], fetchedAt:Date.now(), planned});
+      renderSummit(4); show('sum');
+      check('fiche', () => { renderAll(); });
+      check('onglet', () => { sumTab = 'prepa'; renderSummit(4); });
+      show('home');
+      check('import', () => { importMerge({version:4, sessions:[{id:'imp-memo', date:'2026-05-02', type:'Marche', dist:2, dplus:30, dur:1200, notes:'import-memo', updatedAt:9}], weights:[], daily:[], objectifs:{}, equip:DB.equip}); });
+      check('synchro', () => { const s = DB.sessions.find(x => x && x.id); s.notes = 'sync-sim'; s.updatedAt = Date.now(); renderAll(); });
+      check('synchro-force', () => { renderFresh(); renderAll(); });
+      // Deuxième jeu, court.
+      DB.sessions = [{id:'b1', date:todayISO(), type:'Vélo', dist:20, dplus:10, dur:3600, notes:'jeu-b', updatedAt:2}];
+      DB.weights = [{id:'b-w', date:todayISO(), weight:60, updatedAt:2}];
+      DB.daily = [{id:'b-d', date:addDays(todayISO(), -1), pas:9000, kcal:200, actMin:50, updatedAt:2}];
+      DB.objectifs[2] = Object.assign(objState(2), {statut:'À préparer', datePrevue:'', plan:{}, updatedAt:2});
+      save(); renderAll();
+      check('jeu-b');
+      check('jeu-b-seance', () => { DB.sessions.push({id:'b2', date:addDays(todayISO(), -1), type:'Marche', dist:5, dplus:200, dur:3000, updatedAt:3}); save(); renderAll(); });
+      check('jeu-b-plan', () => { planToggle(2, 'p1'); renderAll(); });
+      // Dépendances : chaque changement doit modifier l’écran, sans renderFresh (la signature seule décide).
+      renderFresh(); renderAll(); show('home');
+      const h6 = pin(6, 0, () => { renderFresh(); renderHome(); return document.getElementById('homeBody').innerHTML; });
+      const h23 = pin(23, 0, () => { renderHome(); return document.getElementById('homeBody').innerHTML; });
+      expect('accueil horloge', h6 !== h23 && /Trop tard/.test(h23) && !/Trop tard/.test(h6));
+      renderHome(); probe('homeBody'); renderHome(); expect('accueil inchangé garde la sonde', !gone());
+      document.body.classList.add('sunmode'); renderHome();
+      expect('accueil Plein soleil reconstruit', gone() && document.body.classList.contains('sunmode'));
+      document.body.classList.remove('sunmode');
+      const sunOff = getComputedStyle(document.getElementById('sunDay')).display;
+      document.body.classList.add('sunmode');
+      const sunOn = getComputedStyle(document.getElementById('sunDay')).display;
+      document.body.classList.remove('sunmode'); renderAll();
+      expect('Plein soleil affiche le jour', sunOff === 'none' && sunOn === 'block');
+      const home0 = text('homeBody');
+      DB.sessions.push({id:'dep-s', date:todayISO(), type:'Marche', dist:4, dplus:80, dur:2000, lieu:'LieuMémo', notes:'note-mémo', updatedAt:Date.now()}); save(); renderHome();
+      expect('accueil séance', text('homeBody') !== home0 && /LieuMémo/.test(text('homeBody')));
+      const home1 = text('homeBody');
+      OBJECTIFS.forEach(o => { DB.objectifs[o.n] = Object.assign(objState(o.n), {datePrevue:'', updatedAt:Date.now()}); });
+      DB.objectifs[8] = Object.assign(objState(8), {statut:'À préparer', datePrevue:todayISO(), dateRealisee:'', updatedAt:Date.now()}); save(); renderHome();
+      expect('accueil objectif', text('homeBody') !== home1 && /Barrhorn|8/.test(text('homeBody')));
+      const home2 = text('homeBody');
+      const feu = {}; feu[8] = {date:todayISO(), t:Date.now(), code:0, temp:-2, wind:80, gust:90, freeze:1000};
+      lsSet(FEU_KEY, feu); renderHome();
+      expect('accueil météo', text('homeBody') !== home2 && /Déconseillé|vent/.test(text('homeBody')));
+      const j0 = text('kpiMonth');
+      const rt2 = todayISO; todayISO = () => '2027-03-15'; renderJournal();
+      expect('journal date', /mars/.test(text('kpiMonth')) && text('kpiMonth') !== j0);
+      todayISO = rt2; renderFresh(); renderAll();
+      probe('kpiMonth'); document.body.classList.add('sunmode'); renderJournal();
+      expect('journal Plein soleil', gone()); document.body.classList.remove('sunmode'); renderJournal();
+      const list0 = text('sessList');
+      DB.sessions.push({id:'dep-j', date:todayISO(), type:'Marche', dist:1, dplus:10, dur:600, lieu:'JournalMémo', updatedAt:Date.now()}); save(); renderJournal();
+      expect('journal séance', text('sessList') !== list0 && /JournalMémo/.test(text('sessList')));
+      const k0 = text('kpiMonth');
+      DB.objectifs[3] = Object.assign(objState(3), {datePrevue:todayISO(), statut:'À préparer', updatedAt:Date.now()}); save(); renderJournal();
+      expect('journal objectif', text('kpiMonth') !== k0);
+      const dly0 = text('jDaily');
+      DB.daily.push({id:'day-dep', date:addDays(todayISO(), -2), pas:4321, kcal:11, actMin:12, updatedAt:Date.now()}); save(); renderJournal();
+      expect('journal activité', text('jDaily') !== dly0 && /4/.test(text('jDaily')));
+      const g0 = text('jDaily');
+      DB.prefs = DB.prefs || {}; DB.prefs.stepGoal = {v:15000, updatedAt:Date.now()}; save(); renderJournal();
+      expect('journal pas', text('jDaily') !== g0);
+      const keptDates = DB.sessions.map(s => s.date);
+      DB.sessions.forEach(s => { s.date = '2020-02-01'; }); save();
+      const gp = gapPref(); gp.n = 10; gp.ackDate = ''; gapSave(gp); renderJournal();
+      const gapOn = text('jGap');
+      gp.n = 0; gapSave(gp); renderJournal();
+      expect('journal écart', /jours/.test(gapOn) && text('jGap') !== gapOn);
+      gp.n = 10; gapSave(gp);
+      DB.sessions.forEach((s, i) => { s.date = keptDates[i]; }); save(); renderJournal();
+      localStorage.removeItem(HINT_KEY);
+      DB.daily = (DB.daily || []).filter(x => x.date !== addDays(todayISO(), -1)); save(); renderJournal();
+      const hintOn = !!document.getElementById('dHint');
+      localStorage.setItem(HINT_KEY, todayISO()); renderJournal();
+      expect('journal rappel hier', hintOn && !document.getElementById('dHint'));
+      $('fltType').value = 'Vélo'; renderJournal();
+      expect('journal filtre', /Vélo/.test(text('sessList')) && !/JournalMémo/.test(text('sessList')) && !/Tapis/.test(text('sessList')));
+      $('fltType').value = ''; $('jSearch').value = 'JournalMémo'; renderJournal();
+      expect('journal recherche', /JournalMémo/.test(text('sessList')) && !/Tapis/.test(text('sessList')));
+      $('jSearch').value = ''; $('fltType').value = ''; $('fltPer').value = '30'; renderJournal();
+      const c30 = $('jCount').textContent;
+      $('fltPer').value = ''; renderJournal();
+      expect('journal période', c30 !== $('jCount').textContent && /\d/.test(c30));
+      J.open = new Set(); renderJournal();
+      const closed = [...document.querySelectorAll('#sessList details.mgrp')].every(d => !d.open);
+      J.open = new Set(DB.sessions.map(s => s.date.slice(0, 7))); renderJournal();
+      const opened = [...document.querySelectorAll('#sessList details.mgrp')].some(d => d.open);
+      expect('journal mois ouverts', closed && opened);
+      const o6 = pin(6, 0, () => { renderFresh(); renderObj(); return document.getElementById('objList').innerHTML; });
+      const o23 = pin(23, 0, () => { renderObj(); return document.getElementById('objList').innerHTML; });
+      expect('objectifs horloge', o6 !== o23);
+      probe('objList'); document.body.classList.add('sunmode'); renderObj(); expect('objectifs Plein soleil', gone());
+      document.body.classList.remove('sunmode'); renderObj();
+      const obj0 = text('objList') + text('jeuHud');
+      DB.sessions.push({id:'dep-o', date:todayISO(), type:'Marche', dist:12, dplus:900, dur:8000, updatedAt:Date.now()}); save(); renderObj();
+      expect('objectifs séance', (text('objList') + text('jeuHud')) !== obj0);
+      const obj1 = text('objList');
+      DB.objectifs[5] = Object.assign(objState(5), {statut:'Fait', dateRealisee:todayISO(), updatedAt:Date.now()}); save(); renderObj();
+      expect('objectifs statut', text('objList') !== obj1 && /Fait/.test(text('objList')));
+      const obj2 = text('objList');
+      const feu2 = lsGet(FEU_KEY) || {}; feu2[1] = {date:todayISO(), t:Date.now(), code:95, temp:3, wind:10, gust:10, freeze:4000};
+      DB.objectifs[1] = Object.assign(objState(1), {datePrevue:todayISO(), statut:'À préparer', updatedAt:Date.now()});
+      lsSet(FEU_KEY, feu2); save(); renderObj();
+      expect('objectifs feux', text('objList') !== obj2 && /Déconseillé|orage/.test(text('objList')));
+      const p6 = pin(6, 0, () => { renderFresh(); renderPrep(); return document.getElementById('prepHero').innerHTML; });
+      const p23 = pin(23, 0, () => { renderPrep(); return document.getElementById('prepHero').innerHTML; });
+      expect('préparation horloge', p6 !== p23);
+      probe('prepList'); document.body.classList.add('sunmode'); renderPrep(); expect('préparation Plein soleil', gone());
+      document.body.classList.remove('sunmode');
+      const prep0 = text('prepWin');
+      DB.sessions.push({id:'dep-p', date:todayISO(), type:'Marche', dist:8, dplus:700, dur:7000, updatedAt:Date.now()}); save(); renderPrep();
+      expect('préparation séance', text('prepWin') !== prep0);
+      const prep1 = text('prepHero');
+      OBJECTIFS.forEach(o => { DB.objectifs[o.n] = Object.assign(objState(o.n), {datePrevue:'', updatedAt:Date.now()}); });
+      DB.objectifs[9] = Object.assign(objState(9), {statut:'À préparer', datePrevue:todayISO(), dateRealisee:'', updatedAt:Date.now()}); save(); renderPrep();
+      expect('préparation objectif', text('prepHero') !== prep1 && /Sassi[eè]re/.test(text('prepHero')));
+      const prep2 = document.getElementById('prepHero').innerHTML;
+      DB.equip.forEach(c => (c.items || []).forEach(i => { i.bought = true; i.updatedAt = Date.now(); })); save(); renderPrep();
+      expect('préparation équipement', document.getElementById('prepHero').innerHTML !== prep2 && /coché/.test(text('prepHero')));
+      const prep3 = text('prepTrain');
+      DB.daily.push({id:'day-p', date:addDays(todayISO(), -4), pas:1000, kcal:10, actMin:5, updatedAt:1}, {id:'day-p2', date:addDays(todayISO(), -5), pas:1000, kcal:10, actMin:5, updatedAt:1}, {id:'day-p3', date:addDays(todayISO(), -6), pas:1000, kcal:10, actMin:5, updatedAt:1});
+      save(); renderPrep();
+      expect('préparation activité', text('prepTrain') !== prep3);
+      const prep4 = text('prepTrain');
+      DB.prefs.stepGoal = {v:22000, updatedAt:Date.now()}; save(); renderPrep();
+      expect('préparation pas', text('prepTrain') !== prep4);
+      const e0 = document.getElementById('tblM').innerHTML;
+      const rt3 = todayISO; todayISO = () => '2028-01-15'; renderEvo();
+      expect('progrès date', document.getElementById('tblM').innerHTML !== e0);
+      todayISO = rt3; renderFresh(); renderEvo();
+      probe('tblW'); document.body.classList.add('sunmode'); renderEvo(); expect('progrès Plein soleil', gone());
+      document.body.classList.remove('sunmode');
+      const e1 = document.getElementById('tblW').innerHTML;
+      DB.sessions.push({id:'dep-e', date:todayISO(), type:'Marche', dist:6, dplus:300, dur:4000, updatedAt:Date.now()}); save(); renderEvo();
+      expect('progrès séance', document.getElementById('tblW').innerHTML !== e1);
+      const sai0 = text('saisonBox');
+      DB.objectifs[6] = Object.assign(objState(6), {statut:'Fait', dateRealisee:todayISO(), updatedAt:Date.now()}); save(); renderEvo();
+      expect('progrès sommet fait', text('saisonBox') !== sai0);
+      $('evoD').style.display = 'block'; $('evoD').innerHTML = '';
+      renderEvo();
+      expect('progrès volet quotidien', document.getElementById('evoD').innerHTML.length > 20);
+      DB.sessions.push({id:'oldw', date:'2026-01-05', type:'Marche', dist:1, dplus:10, dur:600, updatedAt:1});
+      DB.prefs.chartWeeks = {v:52, updatedAt:1}; save(); renderEvo();
+      const n52 = $('chW1') && $('chW1')._c ? $('chW1')._c.labels.length : 0;
+      DB.prefs.chartWeeks = {v:4, updatedAt:2}; save(); renderEvo();
+      const n4 = $('chW1') && $('chW1')._c ? $('chW1')._c.labels.length : 0;
+      expect('progrès semaines', n52 > n4 && n4 > 0 && n4 <= 4, n52 + '→' + n4);
+      const note0 = text('saisonMapNote');
+      localStorage.setItem(TERRAIN_KEY, JSON.stringify({points:[{lat:43.3, lon:0.1, alt:100},{lat:43.31, lon:0.11, alt:200}], endedAt:1, startedAt:1}));
+      renderEvo();
+      expect('progrès trace', text('saisonMapNote') !== note0 && /Trace enregistrée/.test(text('saisonMapNote')));
+      localStorage.removeItem(TERRAIN_KEY);
+      probe('poidsBody'); document.body.classList.add('sunmode'); renderPoids(); expect('poids Plein soleil', gone());
+      document.body.classList.remove('sunmode');
+      const w0 = text('poidsBody');
+      DB.weights.push({id:'dep-w', date:todayISO(), weight:66.6, updatedAt:Date.now()}); save(); renderPoids();
+      expect('poids pesée', text('poidsBody') !== w0 && /66/.test(text('poidsBody')));
+      const w1 = text('poidsBody');
+      DB.prefs.chartWeeks = {v:8, updatedAt:Date.now()}; save(); renderPoids();
+      expect('poids semaines', text('poidsBody') !== w1);
+      probe('eqList'); document.body.classList.add('sunmode'); renderEquip(); expect('équipement Plein soleil', gone());
+      document.body.classList.remove('sunmode');
+      const eq0 = text('eqList');
+      DB.equip[0].items[0].name = 'ArticleMémo'; DB.equip[0].items[0].updatedAt = Date.now(); save(); renderEquip();
+      expect('équipement article', /ArticleMémo/.test(text('eqList')) && text('eqList') !== eq0);
+      const sac0 = document.getElementById('sacBox').innerHTML;
+      const all = sacState(); const key = sacKey(4, 'hiver'); all[key] = all[key] || {}; all[key].frontale = true; lsSet(SAC_KEY, all);
+      const box = $('sacBox'); box.dataset.n = '4'; box.dataset.model = 'hiver'; renderEquip();
+      expect('équipement sac', document.getElementById('sacBox').innerHTML !== sac0 && /frontale/.test(document.getElementById('sacBox').innerHTML));
+      box.dataset.n = '12'; renderEquip();
+      expect('équipement sortie', /Piolet|Crampons|casque/.test(text('sacBox')));
+      box.dataset.model = 'ete'; renderEquip();
+      expect('équipement modèle', /data-sacmodel="ete" class="on"|class="on"[^>]*data-sacmodel="ete"|data-sacmodel="ete"[^>]*class="on"/.test(document.getElementById('sacBox').innerHTML) || document.querySelector('[data-sacmodel="ete"]').classList.contains('on'));
+      box.dataset.n = ''; box.dataset.model = '';
+      jjSave({n:11, start:Date.now(), sum:null, adj:0, bag:{eau:true}});
+      try { localStorage.removeItem(SAC_KEY); } catch (e) {}
+      renderEquip();
+      const jjHit = !!document.querySelector('[data-sac="eau"]:checked') || /eau/.test(document.getElementById('sacBox').innerHTML);
+      expect('équipement jour J', jjHit);
+      jjSave(null);
+      const so = $('sortieMode'); so.hidden = false; MS.n = 12; box.dataset.n = ''; box.dataset.model = ''; renderEquip();
+      expect('équipement mode Sortie', ($('sacObj') || {}).value === '12');
+      so.hidden = true;
+      const tm = $('terrainMode'); tm.hidden = false; TERRAIN.pendingN = 9; box.dataset.n = ''; box.dataset.model = ''; renderEquip();
+      expect('équipement mode Terrain', ($('sacObj') || {}).value === '9');
+      tm.hidden = true; box.dataset.n = '4'; box.dataset.model = 'hiver';
+      const sessionsBack = DB.sessions; DB.sessions = []; save();
+      renderFresh(); renderSummit(4); const sumA = document.getElementById('sumBody').innerHTML;
+      planToggle(4, 'p0'); renderSummit(4); const sumB = document.getElementById('sumBody').innerHTML;
+      planToggle(4, 'p1'); renderSummit(4); const sumC = document.getElementById('sumBody').innerHTML;
+      planToggle(4, 'p2'); renderSummit(4); const sumD = document.getElementById('sumBody').innerHTML;
+      planToggle(4, 'p3'); renderSummit(4); const sumE = document.getElementById('sumBody').innerHTML;
+      planToggle(4, 'p4'); renderSummit(4); const sumF = document.getElementById('sumBody').innerHTML;
+      expect('fiche plan p0', sumA !== sumB && /coché à la main/.test(sumB));
+      expect('fiche plan p1', sumB !== sumC);
+      expect('fiche plan p2', sumC !== sumD);
+      expect('fiche plan p3', sumD !== sumE);
+      expect('fiche plan p4', sumE !== sumF);
+      DB.sessions = sessionsBack; save();
+      const st6 = pin(6, 0, () => { renderFresh(); renderSummit(4); return document.getElementById('sumBody').innerHTML; });
+      const st23 = pin(23, 0, () => { renderSummit(4); return document.getElementById('sumBody').innerHTML; });
+      expect('fiche horloge', st6 !== st23);
+      probe('sumBody'); document.body.classList.add('sunmode'); renderSummit(4); expect('fiche Plein soleil', gone());
+      document.body.classList.remove('sunmode');
+      sumTab = 'iti'; renderSummit(4);
+      expect('fiche onglet', document.querySelector('#sumBody .sumpane[data-stab="iti"]').classList.contains('on') && !document.querySelector('#sumBody .sumpane[data-stab="apercu"]').classList.contains('on'));
+      sumTab = 'apercu'; renderSummit(4);
+      const onDesc = Object.getOwnPropertyDescriptor(Navigator.prototype, 'onLine');
+      Object.defineProperty(Navigator.prototype, 'onLine', {configurable:true, get(){ return false; }});
+      renderSummit(4); const offTxt = text('sumBody');
+      Object.defineProperty(Navigator.prototype, 'onLine', onDesc);
+      renderSummit(4); const onTxt = text('sumBody');
+      expect('fiche hors-ligne', offTxt !== onTxt && /hors-ligne/.test(offTxt));
+      const su0 = text('sumBody');
+      DB.sessions.push({id:'dep-su', date:todayISO(), type:'Randonnée', dist:10, dplus:800, dur:9000, updatedAt:Date.now()}); save(); renderSummit(4);
+      expect('fiche séance', text('sumBody') !== su0);
+      const su1 = text('sumBody');
+      DB.objectifs[4] = Object.assign(objState(4), {statut:'Fait', dateRealisee:'2026-06-01', updatedAt:Date.now()}); save(); renderSummit(4);
+      expect('fiche objectif', /Fait/.test(text('sumBody')) && text('sumBody') !== su1);
+      const su2 = text('sumBody');
+      const it2 = DB.equip.flatMap(c => c.items).find(i => /frontale/i.test(i.name));
+      if (it2) { it2.bought = !it2.bought; it2.updatedAt = Date.now(); save(); renderSummit(4); }
+      expect('fiche équipement', !!it2 && text('sumBody') !== su2);
+      const su3 = text('sumBody');
+      DB.daily.push({id:'day-su', date:addDays(todayISO(), -1), pas:500, kcal:5, actMin:5, updatedAt:1}); save(); renderSummit(4);
+      expect('fiche activité', text('sumBody') !== su3);
+      const su4 = text('sumBody');
+      DB.prefs.stepGoal = {v:18000, updatedAt:Date.now()}; save(); renderSummit(4);
+      expect('fiche pas', text('sumBody') !== su4);
+      const su5 = text('sumWx') || text('sumBody');
+      wxStore(4, {days:[{date:todayISO(), code:3, tmin:0, tmax:9, pop:10, precip:0, wind:12, gust:30, hours:[[8, 1, 3, 0, 10]]}], fetchedAt:Date.now(), planned:objState(4).datePrevue || ''});
+      renderSummit(4);
+      expect('fiche météo', (text('sumWx') || text('sumBody')) !== su5);
+      const su6 = text('sumBody');
+      offStore(4, {t:Date.now(), tiles:3, total:3, zmax:12, wx:true, leaflet:true});
+      renderSummit(4);
+      expect('fiche hors-ligne préparé', text('sumBody') !== su6 && /préparé/.test(text('sumBody')));
+      DB.objectifs[4] = Object.assign(objState(4), {statut:'À préparer', datePrevue:todayISO(), dateRealisee:'', updatedAt:Date.now()}); save();
+      renderSummit(4);
+      const su7 = text('sumBody');
+      const feu3 = lsGet(FEU_KEY) || {}; feu3[4] = {date:todayISO(), t:Date.now(), code:2, temp:4, wind:75, gust:80, freeze:5000};
+      lsSet(FEU_KEY, feu3); renderSummit(4);
+      expect('fiche feux', text('sumBody') !== su7 && /Déconseillé|vent/.test(text('sumBody')));
+      const name4 = text('sumBody');
+      renderSummit(8);
+      expect('fiche autre sommet', text('sumBody') !== name4 && !/4 sur/.test(''));
+      show('home');
+      renderFresh(); renderAll();
+      const skip0 = MEMO.skip; renderAll(); const skipped = MEMO.skip - skip0;
+      expect('sept sections sautées', skipped >= 7, skipped);
+      probe('homeBody'); renderAll(); expect('sonde conservée si rien ne change', !gone());
+      renderFresh(); renderAll(); expect('renderFresh reconstruit', gone());
+      probe('homeBody'); MEMO.day = todayISO(); memoDayWatch(); expect('même jour ne reconstruit pas', !gone());
+      MEMO.day = '1999-01-01'; memoDayWatch(); expect('changement de jour reconstruit', gone() && MEMO.day === todayISO());
+      return {bad, dep, net:window.__net.length, sync:SYNC_KEY === KEY + '.sync', v:DATA_VERSION};
+    });
+    ok(rep.v === 4, 'v44.7 : DATA_VERSION = 4 à l’exécution', rep.v);
+    ok(rep.sync, 'v44.7 : SYNC_KEY inchangée');
+    ok(leaked === 0, 'v44.7 : aucun appel réel à api.github.com ni Open-Meteo (' + rep.net + ' tentatives interceptées dans la page)', leaked);
+    ok(rep.bad.length === 0, 'v44.7 : DOM mémoïsé = rendu complet (vide, fixture, actions, second jeu)', rep.bad);
+    rep.dep.forEach(d => ok(false, 'v44.7 dépendance : ' + d));
+    ok(rep.dep.length === 0, 'v44.7 : chaque dépendance modifie l’écran (' + rep.dep.length + ' écarts)', rep.dep);
+    ok(p.errs.length === 0, 'v44.7 : aucune erreur JS', p.errs);
+    await ctx.close(); }
+
   ok(pass >= 717, 'v43 : plancher de tests (≥ 717)', pass);
   ok(pass >= 725, 'v44 : plancher de tests (≥ 725)', pass);
   ok(pass >= 733, 'v44.1 : plancher de tests (≥ 733)', pass);
@@ -3789,6 +4112,7 @@ function FIXTURE() {
   ok(pass + 1 >= 811, 'v44.3 : plancher de tests (≥ 811)', pass);
   ok(pass >= 826, 'v44.4 : plancher de tests (≥ 826)', pass);
   ok(pass >= 847, 'v44.5 : plancher de tests (≥ 847)', pass);
+  ok(pass >= 857, 'v44.7 : plancher de tests (≥ 857)', pass);
 
   await b.close();
   console.log(out.join('\n')); console.log(`\n${pass} réussis, ${fail} échoués`); process.exit(fail ? 1 : 0);

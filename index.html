@@ -1555,7 +1555,7 @@ async function restoreSnap(i){ const s=snapshots()[i]; if(!s) return; let o; try
   if(!validImport(o)){ askAlert('Copie illisible.'); return; }
   if(s.noGpx){ o.objectifs=o.objectifs||{}; for(const [k,v] of Object.entries(DB.objectifs||{})) if(v&&v.gpx&&!(o.objectifs[k]&&o.objectifs[k].gpx)) o.objectifs[k]=Object.assign({},o.objectifs[k]||{datePrevue:'',statut:'À préparer',dateRealisee:'',updatedAt:v.updatedAt||1},{gpx:v.gpx,updatedAt:Math.max(Date.now(),(v.updatedAt||0)+1)}); } // traces GPX actuelles conservées ; v24 : date de modification rafraîchie, sinon un objectif plus récent du gist (sans la trace) l'emporterait à la synchro
   if(!await ask({mode:'sheet', title:'Restaurer la copie du '+fmtDT(s.t)+' ('+nSes(s.n)+') ?', body:'Les données actuelles sont d’abord sauvegardées dans une nouvelle copie.', ok:'Restaurer', cancel:'Annuler'})) return;
-  snapshot('avant restauration',true); DB=normalizeDB(o); if((DB.version||1)<DATA_VERSION) migrate(DB); save(); renderAll(); renderSnaps(); toast('Copie restaurée'); }
+  snapshot('avant restauration',true); DB=normalizeDB(o); if((DB.version||1)<DATA_VERSION) migrate(DB); save(); renderFresh(); renderAll(); renderSnaps(); toast('Copie restaurée'); }
 
 /* ---------- Seed ---------- */
 const mk = (date,type,dist,dplus,dur,bpm,extra={}) => Object.assign({id:'seed-'+date+'-'+(dist==null?'x':Math.round(dist*100)),date,type,dist,dplus,dminus:null,dur,bpm,bpmMax:null,pas:null,sac:null,sauts:null,ress:null,exos:'',notes:'',updatedAt:0},extra);
@@ -1945,7 +1945,7 @@ function load(){ let r=null; try{ r=localStorage.getItem(KEY); DB = r? STORE.fil
     const log=migrate(DB); save(); if(log.length) setTimeout(()=>toast('Mise à jour des données : '+log.join(' · ')),400);
   }
   normalizeDB(DB); if(dedupeBivouac(DB)|dedupeRef(DB)|ensureRoadtrip(DB)) save();
-  snapshot('copie automatique du jour'); tabRemember(); }
+  snapshot('copie automatique du jour'); tabRemember(); renderFresh(); }
 let tabBase=null, tabWrote=null, tabPaint=false, tabBusy=false;
 function tabRemember(){ try{ tabBase=JSON.parse(JSON.stringify(DB)); }catch(e){ tabBase=null; } try{ tabWrote=localStorage.getItem(KEY); }catch(e){ tabWrote=null; } }
 function formBusy(){ if(document.body.classList.contains('sheet-open')) return true; const a=document.activeElement; return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); }
@@ -1965,7 +1965,7 @@ function tabOnStorage(e){
   catch(err){}
   tabWrote=wrote; try{ tabBase=JSON.parse(JSON.stringify(DB)); }catch(err){}
   if(mergeStable(DB)===prev) return;
-  if(formBusy()) tabPaint=true; else { tabPaint=false; try{ renderAll(); }catch(err){} }
+  if(formBusy()) tabPaint=true; else { tabPaint=false; try{ renderFresh(); renderAll(); }catch(err){} }
 }
 function tabHydrate(d){ if(!d||typeof d!=='object') return d; let o; try{ o=JSON.parse(JSON.stringify(d)); }catch(e){ return d; }
   if(!o.objectifs) return o;
@@ -2073,8 +2073,153 @@ function chart(el, labels, series, opt={}){
   bindChart(el); setChartIndex(el,defI);
 }
 
+/* ---------- v44.7 : mémo des écrans ----------
+   renderAll() n'est pas modifié. Chaque render… qu'il appelle reconstruit son HTML seulement si la
+   signature de ses entrées a changé. renderFresh() oublie ces signatures (import, synchro, migration,
+   restauration, autre onglet, changement de jour) : le prochain passage reconstruit tout.
+   Signature illisible, conteneur encore vide, ou doute : on rend.
+   La signature retenue est celle d'après le rendu (un rendu peut normaliser un état, ex. mois ouverts).
+   Dépendances (tout ce qui change le HTML) :
+   - journal : date du jour, Plein soleil, séances, objectifs, activité, préférences, rappel d'écart,
+     bandeau « hier », filtre type / recherche / période, mois ouverts
+   - objectifs : horloge (minute), Plein soleil, page affichée (animation du bandeau), séances, objectifs, météo des feux
+   - préparation : horloge, Plein soleil, séances, objectifs, équipement, activité, préférences
+   - progrès : date du jour, Plein soleil, séances, objectifs, activité, préférences, trace Terrain, volet Quotidien affiché
+   - poids : Plein soleil, pesées, semaines de graphique
+   - équipement : Plein soleil, articles, liste de sac, sortie / modèle choisis, sac du Jour J, sommet du mode Sortie ou Terrain
+   - accueil : horloge, Plein soleil, séances, objectifs, météo des feux
+   - fiche : n° de sommet, onglet, page, horloge, Plein soleil, hors-ligne, texte du catalogue (vérifié le…),
+     séances, objectifs, équipement, activité, préférences, météo en cache, hors-ligne préparé, feux.
+     Si une trace doit s’afficher et que la carte Leaflet n’est plus là, la fiche est reconstruite.
+   Plein soleil est une classe sur body : un rendu sauté ne l'enlève pas. L'horloge (minute) couvre « trop tard pour partir ». */
+const MEMO={sig:Object.create(null), pend:Object.create(null), bag:null, store:Object.create(null), day:'', skip:0, ran:0};
+function renderFresh(name){
+  if(name){ delete MEMO.sig[name]; delete MEMO.pend[name]; }
+  else { MEMO.sig=Object.create(null); MEMO.pend=Object.create(null); MEMO.store=Object.create(null); }
+  MEMO.bag=null;
+}
+function memoMix(h, n){ return Math.imul((h^n)>>>0, 16777619); }
+function memoStamp(val, depth){
+  // Empreinte du contenu (pas le JSON) : tout champ affiché change l’empreinte, sans construire une grosse chaîne.
+  if(val==null) return 0;
+  const t=typeof val;
+  if(t==='number'){ if(val!==val) return 1; const s=String(val); let h=2166136261; for(let i=0;i<s.length;i++) h=memoMix(h, s.charCodeAt(i)); return h; }
+  if(t==='boolean') return val?2:3;
+  if(t==='string'){ let h=2166136261; for(let i=0;i<val.length;i++) h=memoMix(h, val.charCodeAt(i)); return memoMix(h, val.length); }
+  if(t!=='object'||depth>6) return 7;
+  if(Array.isArray(val)){ let h=memoMix(2166136261, val.length); for(let i=0;i<val.length;i++) h=memoMix(h, memoStamp(val[i], depth+1)^(i+1)); return h; }
+  const keys=Object.keys(val);
+  let h=memoMix(2166136261, keys.length);
+  for(let i=0;i<keys.length;i++){ const k=keys[i]; h=memoMix(h, memoStamp(k, depth+1)); h=memoMix(h, memoStamp(val[k], depth+1)); }
+  return h;
+}
+function memoJson(key, val){
+  const b=MEMO.bag||(MEMO.bag=Object.create(null));
+  if(Object.prototype.hasOwnProperty.call(b, key)) return b[key];
+  let s;
+  try{ s=val===undefined?'null':(typeof val==='object'&&val!==null?String(memoStamp(val, 0))+'|'+((Array.isArray(val)?val.length:Object.keys(val).length)):(typeof val==='string'?val:JSON.stringify(val))); }
+  catch(e){ s=null; }
+  if(typeof s!=='string') s='\u0000'+Date.now()+Math.random();
+  b[key]=s; return s;
+}
+function memoLs(key){
+  try{ const r=localStorage.getItem(key); return r==null?'':r; }catch(e){ return '\u0000'+Date.now()+Math.random(); }
+}
+function memoSun(){ try{ return document.body&&document.body.classList.contains('sunmode')?1:0; }catch(e){ return 0; } }
+function memoOn(){ try{ return navigator.onLine===false?0:1; }catch(e){ return 1; } }
+function memoClock(){
+  const d=new Date();
+  return todayISO()+'T'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');
+}
+function memoTrack(){
+  try{
+    const t=localStorage.getItem(typeof TERRAIN_KEY==='string'?TERRAIN_KEY:'suiviMontagne.v1.terrain');
+    if(!t) return '';
+    const o=JSON.parse(t);
+    const n=o&&Array.isArray(o.points)?o.points.length:0;
+    return n+'|'+(o&&o.endedAt||0)+'|'+(o&&o.startedAt||0);
+  }catch(e){ return '\u0000'+Date.now()+Math.random(); }
+}
+function memoSigOf(build){
+  // Sac jeté à chaque signature : un renderAll suivant, même dans le même tour, relit les données.
+  const prev=MEMO.bag; MEMO.bag=Object.create(null);
+  try{
+    const parts=build();
+    if(!Array.isArray(parts)) return null;
+    let s='';
+    for(let i=0;i<parts.length;i++){
+      const v=parts[i]==null?'':String(parts[i]);
+      s+=v.length+'~'+v;
+    }
+    return s;
+  }catch(e){ return null; }
+  finally{ MEMO.bag=prev; }
+}
+function memoSkip(name, build, el){
+  const sig=memoSigOf(build);
+  if(sig==null){ delete MEMO.sig[name]; delete MEMO.pend[name]; MEMO.ran++; return false; }
+  if(el && !el.childNodes.length){ MEMO.pend[name]=build; MEMO.ran++; return false; }
+  if(MEMO.sig[name]===sig){ MEMO.skip++; return true; }
+  MEMO.pend[name]=build; MEMO.ran++; return false;
+}
+function memoKeep(name){
+  const build=MEMO.pend[name];
+  if(typeof build!=='function') return;
+  const sig=memoSigOf(build);
+  if(typeof sig==='string') MEMO.sig[name]=sig; else delete MEMO.sig[name];
+  delete MEMO.pend[name];
+}
+function memoDayWatch(){
+  let d;
+  try{ d=todayISO(); }catch(e){ renderFresh(); try{ renderAll(); }catch(_){} return; }
+  if(!MEMO.day){ MEMO.day=d; return; }
+  if(d===MEMO.day) return;
+  MEMO.day=d; renderFresh(); try{ renderAll(); }catch(e){}
+}
+function memoPartsJournal(){
+  const F=jFilters();
+  return ['journal', todayISO(), memoSun(), memoJson('ses', DB.sessions), memoJson('obj', DB.objectifs), memoJson('daily', DB.daily), memoJson('prefs', DB&&DB.prefs), memoJson('gap', gapPref()), hintHidden()?1:0, (F&&F.flt)||'', (F&&F.q)||'', (F&&F.p)||'', (J&&J.open)?[...J.open].sort().join(','):''];
+}
+function memoPartsObj(){
+  return ['obj', memoClock(), memoSun(), typeof curPage==='string'?curPage:'', memoJson('ses', DB.sessions), memoJson('obj', DB.objectifs), memoLs(FEU_KEY)];
+}
+function memoPartsPrep(){
+  return ['prep', memoClock(), memoSun(), memoJson('ses', DB.sessions), memoJson('obj', DB.objectifs), memoJson('equip', DB.equip), memoJson('daily', DB.daily), memoJson('prefs', DB&&DB.prefs)];
+}
+function memoPartsEvo(){
+  const ed=$('evoD');
+  return ['evo', todayISO(), memoSun(), memoJson('ses', DB.sessions), memoJson('obj', DB.objectifs), memoJson('daily', DB.daily), memoJson('prefs', DB&&DB.prefs), memoTrack(), ed&&ed.style.display!=='none'?1:0];
+}
+function memoPartsPoids(){
+  return ['poids', memoSun(), memoJson('w', DB.weights), memoJson('cw', DB&&DB.prefs?DB.prefs.chartWeeks:null)];
+}
+function memoPartsEquip(){
+  const box=$('sacBox');
+  let live='', ms='', tr='', jj=null;
+  try{ const j=jjState(); jj=j; if(j&&j.start) live=String(j.n); }catch(e){ jj='\u0000'; }
+  try{ if(typeof MS!=='undefined'&&MS.isOpen()&&MS.n) ms=String(MS.n); }catch(e){ ms='\u0000'; }
+  try{ if(typeof TERRAIN!=='undefined'&&TERRAIN.isOpen()&&TERRAIN.pendingN) tr=String(TERRAIN.pendingN); }catch(e){ tr='\u0000'; }
+  return ['equip', memoSun(), memoJson('equip', DB.equip), memoLs(SAC_KEY), box?((box.dataset.n||'')+'|'+(box.dataset.model||'')):'', memoJson('jj', jj), live, ms, tr];
+}
+function memoPartsHome(){
+  return ['home', memoClock(), memoSun(), memoJson('ses', DB.sessions), memoJson('obj', DB.objectifs), memoLs(FEU_KEY)];
+}
+function memoPartsSummit(n){
+  const cat=OBJECTIFS.find(x=>x.n===+n)||null;
+  return ['summit', +n, typeof sumTab==='string'?sumTab:'', typeof curPage==='string'?curPage:'', memoClock(), memoSun(), memoOn(), memoJson('cat', cat), memoJson('ses', DB.sessions), memoJson('obj', DB.objectifs), memoJson('equip', DB.equip), memoJson('daily', DB.daily), memoJson('prefs', DB&&DB.prefs), memoLs(KEY+'.wx'), memoLs(typeof OFF_KEY==='string'?OFF_KEY:KEY+'.offline'), memoLs(FEU_KEY)];
+}
+function summitMapMissing(n){
+  try{
+    const g=sanGpx(objState(n).gpx), off=typeof offMeta==='function'&&offMeta(n);
+    if(!g&&!off) return false;
+    const el=$('sumMap');
+    return !el||!el._map;
+  }catch(e){ return true; }
+}
+
 /* ---------- Render: Journal ---------- */
 function renderJournal(){
+  if(memoSkip('journal', memoPartsJournal, $('kpiMonth'))) return;
   const ymNow = todayISO().slice(0,7); // mois en cours (même vide en début de mois)
   const ma=monthAgg(ymNow); const [yy,mm]=ymNow.split('-');
   const pd=new Date(+yy,+mm-2,1), ymPrev=toISO(pd).slice(0,7), pa=monthAgg(ymPrev), wkA=weekAgg(toISO(monday(new Date())));
@@ -2085,7 +2230,7 @@ function renderJournal(){
   const js=$('jStep'); if(js) js.innerHTML=''; const jg=$('jGap'); if(jg) jg.innerHTML=gapBannerHTML();
   const ja=$('jAdv'); if(ja) ja.innerHTML='';
   const jd=$('jDaily'); if(jd) jd.innerHTML=dailyCardHTML();
-  renderJList(); }
+  renderJList(); memoKeep('journal'); }
 /* v22 : journal — recherche, période, mois repliés (mois en cours ouvert), lignes rendues seulement pour les mois ouverts */
 const J={open:null};
 const jNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -2220,7 +2365,7 @@ function objCardHTML(o){ const st=objState(o.n), N=OBJECTIFS.length, R=diffRank(
       <div><label>Date réalisée</label><input type="date" data-obj="${o.n}" data-k="dateRealisee" value="${esc(isoOrEmpty(st.dateRealisee))}" aria-label="Date réalisée – ${esc(o.sommet)}"></div></div>
     <details class="small"><summary>Sources</summary>${o.src.map(([t,u])=>`<div><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></div>`).join('')}</details>
     </details></div></div>`; }
-function renderObj(){ try{ JEU.render(); }catch(e){ console.warn('bandeau',e); } renderObjSort();
+function renderObj(){ if(memoSkip('obj', memoPartsObj, $('objList'))) return; try{ JEU.render(); }catch(e){ console.warn('bandeau',e); } renderObjSort();
   const all=objOrder(), nx=nextObjective();
   const done=all.filter(o=>objState(o.n).statut==='Fait');
   const open=all.filter(o=>objState(o.n).statut!=='Fait'&&(!nx||o.n!==nx.n));
@@ -2231,6 +2376,7 @@ function renderObj(){ try{ JEU.render(); }catch(e){ console.warn('bandeau',e); }
   const doneHtml=done.length?`<details class="card fold" id="objDone"><summary><b>${done.length} sommet${done.length>1?'s':''} fait${done.length>1?'s':''}</b></summary>${done.map(objCardHTML).join('')}</details>`:'';
   const lab=nx?`<div class="sec-lab"><span>Prochain</span><span>épinglé</span></div>`:'';
   $('objList').innerHTML=lab+pin+(open.length?`<div class="sec-lab"><span>À préparer</span><span>${open.length}</span></div>`:'')+shown+laterHtml+doneHtml;
+  memoKeep('obj');
 }
 
 /* ---------- v26 : « Le chemin des sommets » — bandeau de progression en 26 niveaux (13 prépas + 13 sommets) en tête d'Objectifs ----------
@@ -2472,6 +2618,7 @@ async function jjClick(e){ const b=e.target.closest('[data-jj],[data-jjbag]'); i
 /* ---------- Préparation ---------- */
 function readinessWindow(){ const end=new Date(); const start=new Date(end.getFullYear(),end.getMonth(),end.getDate()-27); return [toISO(start),toISO(end)]; }
 function renderPrep(){
+  if(memoSkip('prep', memoPartsPrep, $('prepList'))) return;
   const ta=$('prepTrain'); if(ta) ta.innerHTML=trainingAdviceHTML();
   const [A,B]=readinessWindow(); const st=trainStats(new Date());
   $('prepWin').innerHTML=`Du ${dFR(A)} au ${dFR(B)} : ${nSes(st.n28)} · D+ total ${f(st.dp28,0)} m · D+ hebdo moyen <b>${f(st.wk,0)} m</b> · plus grosse journée <b>${f(st.maxD,0)} m</b>${st.best?' ('+dFR(st.best.date)+')':''} · plus longue journée <b>${fmtH(st.longest/3600)}</b> · meilleure journée <b>${f(st.maxKm,1)} km</b>${st.bestKm?' ('+dFR(st.bestKm.date)+')':''}`;
@@ -2483,12 +2630,14 @@ function renderPrep(){
     <div class="small mut" style="margin-top:4px">${dayGoalHTML(o,st)}</div>
     <div class="small" style="margin-top:4px">${o.altSom>=2500?'<span class="alt">⚠️ Sommet &gt; 2 500 m : acclimatation, météo, matériel</span> ':''}<span class="chip">${esc(st2.statut)}</span>${st2.datePrevue?'<span class="chip">prévu '+dFR(st2.datePrevue)+'</span>':''}</div></div></div>`; }).join('');
   const nx=nextObjective();
-  if(!nx){ $('prepHero').innerHTML=`<div class="card hero-card"><div class="eyebrow2">Tous les objectifs</div><h2 style="margin:4px 0 0">Bravo, les ${OBJECTIFS.length} objectifs sont faits 🎉</h2></div>`; return; }
+  if(!nx){ $('prepHero').innerHTML=`<div class="card hero-card"><div class="eyebrow2">Tous les objectifs</div><h2 style="margin:4px 0 0">Bravo, les ${OBJECTIFS.length} objectifs sont faits 🎉</h2></div>`; memoKeep('prep'); return; }
   $('prepHero').innerHTML=adviceCard(advise(nx));
+  memoKeep('prep');
 }
 
 /* ---------- Évolution ---------- */
 function renderEvo(){
+  if(memoSkip('evo', memoPartsEvo, $('tblW'))) return;
   try{ renderSaison(); }catch(e){ console.warn('saison',e); }
   if($('evoD')&&$('evoD').style.display!=='none') renderDaily();
   const et=$('evoTrain'); if(et) et.innerHTML=trainingAdviceHTML({weekend:false});
@@ -2511,6 +2660,7 @@ function renderEvo(){
   chart($('chM2'),ml,[{name:'Vitesse moy. (km/h)',type:'line',color:'#34b38a',values:ma.map(a=>a.speed)},{name:'BPM moyen',type:'line',axis:'right',color:'#fda4af',values:ma.map(a=>a.bpm)}],{rightMin:true});
   chart($('chM3'),ml,[{name:'Sauts corde',type:'bar',color:'#c9d6d3',values:ma.map(a=>a.sauts)}]);
   $('tblM').innerHTML='<table class="tbl"><tr><th>Mois</th><th>Séances</th><th>km</th><th>D+ m</th><th>Durée</th><th>km/h</th><th>BPM</th><th>Sauts</th></tr>'+ms.map((m,i)=>{const a=ma[i];return `<tr><td>${ml[i]}</td><td>${a.n}</td><td>${f(a.dist,2)}</td><td>${f(a.dplus,1)}</td><td>${fmtDur(a.dur)}</td><td>${f(a.speed,2)}</td><td>${f(a.bpm,0)}</td><td>${f(a.sauts,0)}</td></tr>`}).join('')+'</table>';
+  memoKeep('evo');
 }
 
 /* ---------- Équipement ---------- */
@@ -2518,7 +2668,7 @@ function findItem(cid,iid){ const c=DB.equip.find(x=>x.id===cid); return [c, c&&
 function fmtW(g){ if(g==null||!isFinite(g)) return '–'; g=Math.round(g); return g>=1000? f(g/1000,2)+' kg' : f(g,0)+' g'; }
 function catWeight(c){ let w=0,miss=0,n=0; (c.items||[]).forEach(i=>{ if(!i.bought) return; n++; if(i.wg) w+=i.wg; else miss++; }); return {w,miss,n}; }
 function baseWeight(){ let w=0,miss=0,n=0; DB.equip.forEach(c=>{ const x=catWeight(c); w+=x.w; miss+=x.miss; n+=x.n; }); return {w,miss,n}; }
-function renderEquip(){ try{ renderSac(); }catch(e){ console.warn('sac',e); }
+function renderEquip(){ if(memoSkip('equip', memoPartsEquip, $('eqList'))) return; try{ renderSac(); }catch(e){ console.warn('sac',e); }
   let tot=0,bought=0,nb=0,nbB=0;
   DB.equip.forEach(c=>c.items.forEach(i=>{ nb++; if(i.bought) nbB++; if(i.price){ tot+=i.price; if(i.bought) bought+=i.price; } }));
   const BW=baseWeight();
@@ -2532,6 +2682,7 @@ function renderEquip(){ try{ renderSac(); }catch(e){ console.warn('sac',e); }
         ${i.wg?`<span class="pr">⚖️ ${fmtW(i.wg)}</span>`:''}<span class="pr">${i.price!=null?f(i.price,2)+' €':''}</span>
         <div class="eqacts"><button class="iconbtn" data-act="edit" aria-label="${esc('Modifier : '+i.name)}">✏️</button><button class="iconbtn" data-act="del" aria-label="${esc('Supprimer : '+i.name)}">🗑️</button></div></div>`; }).join('')}
       <div class="row" style="margin-top:8px"><input data-new="name" placeholder="Nouvel article" style="flex:2;min-width:140px"><input data-new="price" placeholder="Prix €" inputmode="decimal" style="flex:1;min-width:80px"><input data-new="wg" placeholder="Poids g" inputmode="numeric" style="flex:1;min-width:80px"><input data-new="url" placeholder="Lien https://… (optionnel)" inputmode="url" style="flex:2;min-width:160px"><button class="btn sm" data-act="add">Ajouter</button></div></div>`; }).join('') || '<div class="card mut">Aucune catégorie.</div>';
+  memoKeep('equip');
 }
 async function equipClick(e){
   const b=e.target.closest('[data-act]'); if(!b) return; const card=b.closest('[data-cat]'); if(!card) return;
@@ -2664,7 +2815,7 @@ async function syncNow(opts={}){
     const got=diffText(syncDiff(local0,DB)), put=sent?diffText(sent):'';
     const sum=(got?'Reçu de l’autre appareil : '+got+'. ':'')+(put?'Envoyé : '+put+'.':'')||'Rien de nouveau.';
     ssave(); try{ await STORE.baseSave(content); }catch(e){} const c2=syncCfg(); c2.gistId=c.gistId; c2.lastSync=Date.now(); c2.lastSum=sum; saveSyncCfg(c2); syncErr=null; sbBase(DB);
-    if(changed||!opts.silent){ if(formBusy()) tabPaint=true; else renderAll(); } // pas de re-rendu (ni perte de focus) si rien n'a changé ; formulaire ouvert : plus tard
+    if(changed||!opts.silent){ if(formBusy()) tabPaint=true; else { renderFresh(); renderAll(); } } // pas de re-rendu (ni perte de focus) si rien n'a changé ; formulaire ouvert : plus tard
     setSyncStatus('Synchronisé ✔ — '+sum,'green'); if(!opts.silent) toast('Synchronisation réussie'+(got?' — reçu : '+got:'')); else if(got) toast('Reçu de l’autre appareil : '+got);
     return true;
   }catch(e){
@@ -2771,7 +2922,7 @@ function openImpChoice(o){ const dl=$('impDlg'); syncPaused=true; clearTimeout(s
   dl._o=o; dl.hidden=false; document.body.classList.add('dlg-open'); TRAP.on(dl,{focus:$('impMerge')}); }
 function closeImpChoice(){ const dl=$('impDlg'); TRAP.off(dl); dl.hidden=true; dl._o=null; document.body.classList.remove('dlg-open'); syncPaused=false; scheduleSync(); }
 function importMerge(o){ snapshot('avant import JSON (fusion)',true); const before=JSON.parse(JSON.stringify(DB));
-  DB=mergeDB(DB,impPrep(o)); normalizeDB(DB); dedupeBivouac(DB); dedupeRef(DB); ensureRoadtrip(DB); save(); renderAll();
+  DB=mergeDB(DB,impPrep(o)); normalizeDB(DB); dedupeBivouac(DB); dedupeRef(DB); ensureRoadtrip(DB); save(); renderFresh(); renderAll();
   const t=diffText(syncDiff(before,DB)); toast('Fusion réussie'+(t?' : '+t:' : rien de nouveau')); return t; }
 async function importReplace(o){
   const ok=prompt('Remplacer TOUTES les données par ce fichier, sur cet appareil ET dans le gist (donc sur tes autres appareils) ?\nTout ce qui n’est pas dans le fichier sera supprimé partout.\nUne copie de l’état actuel est téléchargée avant.\n\nTape REMPLACER pour confirmer :','');
@@ -2801,7 +2952,7 @@ async function importReplace(o){
   for(const k of new Set([...Object.keys(DB.objectifs||{}),...Object.keys((remote&&remote.objectifs)||{}),...Object.keys(N.objectifs||{})])){
     N.objectifs[k]=Object.assign({datePrevue:'',statut:'À préparer',dateRealisee:''},N.objectifs[k]||{},{updatedAt:T}); }
   for(const p of ['stepGoal','chartWeeks']) if(N.prefs&&N.prefs[p]&&typeof N.prefs[p]==='object') N.prefs[p].updatedAt=T;
-  N.tomb=tomb; DB=N; ensureRoadtrip(DB); save(); renderAll();
+  N.tomb=tomb; DB=N; ensureRoadtrip(DB); save(); renderFresh(); renderAll();
   if(c.token&&gistRead){ toast('Données remplacées — envoi au gist…'); await syncNow(); }
   else if(c.token) toast('Données remplacées sur cet appareil seulement (gist non joignable)');
   else toast('Données remplacées sur cet appareil seulement (pas de jeton : le gist ne sera touché qu’à la première synchro, en fusion)');
@@ -3225,6 +3376,7 @@ function safetyHTML(o,I){ const mon=new Date().getMonth(), v=(SEASON[o.n]||[])[m
   <p class="small" style="margin:8px 0 0">🧭 Une trace GPX n’est pas une navigation GPS en temps réel : emporte une carte, vérifie les conditions et fais preuve de jugement (demi-tour si besoin). Secours : 112.</p></div>`; }
 function renderSummit(n){
   const o=OBJECTIFS.find(x=>x.n===+n), I=OBJ_INFO[+n]; if(!o||!I){ return false; }
+  if(memoSkip('summit', ()=>memoPartsSummit(n), $('sumBody')) && !summitMapMissing(n)) return true;
   freeSumMap(); curSum=o.n; const A=advise(o), st=objState(o.n), M=o.multi, mon=new Date().getMonth();
   const sea=(SEASON[o.n]||[]).map((v,i)=>`<i class="s${v}${i===mon?' now':''}" title="${MOIS_L[i]} : ${['déconseillé','selon conditions','idéal'][v]}">${MOIS_L[i][0].toUpperCase()}</i>`).join('');
   const cl=CLOSURES[o.n]||[], today=todayISO();
@@ -3278,6 +3430,7 @@ function renderSummit(n){
   const _g=sanGpx(st.gpx); if(_g){ drawGpxProfile(_g); initGpxMap(o.n); terrainDrawSheet(_g); } else if(offMeta(o.n)) initGpxMap(o.n);
   dayJRender(o.n); loadSummitWeather(o.n,false); safeWxUpdate(o.n);
   layoutSummit(o);
+  memoKeep('summit');
   return true;
 }
 let sumTab='apercu';
@@ -3344,8 +3497,10 @@ function deltaHTML(d,k,suf){ if(d==null||!isFinite(d)) return '<span class="mut"
   if(Math.abs(d)<Math.pow(10,-dec)/2) return '<span class="mut">=</span>';
   const cls=g===0?'mut':(d*g>0?'green':'red'); return `<span class="${cls}">${d>0?'+':'−'}${f(Math.abs(d),dec)}${suf?' '+suf:''}</span>`; }
 function renderPoids(){
-  const L=weighsSorted(), box=$('poidsBody'); if(!box) return;
-  if(!L.length){ box.innerHTML=`<div class="card"><div class="empty"><h3>Aucune pesée</h3><p class="small mut">Importe une capture « Composition corporelle » de Mi Fitness ou saisis une pesée.</p><div class="row" style="justify-content:center"><button class="btn" data-imp-open>📷 Importer une capture</button><button class="btn sec" data-w-new>Saisir une pesée</button></div></div></div>`; return; }
+  const box=$('poidsBody'); if(!box) return;
+  if(memoSkip('poids', memoPartsPoids, box)) return;
+  const L=weighsSorted();
+  if(!L.length){ box.innerHTML=`<div class="card"><div class="empty"><h3>Aucune pesée</h3><p class="small mut">Importe une capture « Composition corporelle » de Mi Fitness ou saisis une pesée.</p><div class="row" style="justify-content:center"><button class="btn" data-imp-open>📷 Importer une capture</button><button class="btn sec" data-w-new>Saisir une pesée</button></div></div></div>`; memoKeep('poids'); return; }
   const c=L[L.length-1], p=L.length>1?L[L.length-2]:null;
   const ago=d=>{ const t=new Date(parseISO(c.date)); t.setDate(t.getDate()-d); const iso=toISO(t); let best=null; for(const w of L) if(w.date<=iso) best=w; return best; };
   const p30=ago(30), first=L[0];
@@ -3381,6 +3536,7 @@ function renderPoids(){
     return `<b>${dFR(w.date)}${w.heure?' · '+esc(w.heure):''}</b><br>Poids : <b>${f(w.weight,1)} kg</b>${d!=null?' ('+(d>0?'+':'−')+f(Math.abs(d),1)+' kg depuis la pesée précédente)':''}${w.stdKg!=null?'<br>Poids standard : '+f(w.stdKg,1)+' kg':''}${w.fatPct!=null?'<br>Graisse : '+f(w.fatPct,1)+' %':''}${w.musclePct!=null?' · muscle : '+f(w.musclePct,1)+' %':''}${w.imc!=null?'<br>IMC : '+f(w.imc,1):''}`; });
   chart($('chWt'),lb,[{name:'Poids (kg)',type:'line',color:'#7cc8ea',values:Lw.map(w=>w.weight)},{name:'Poids standard',type:'line',color:'#8b9a97',values:Lw.map(w=>w.stdKg)}],{fitLeft:true,details:wDet,label:'Évolution du poids'});
   chart($('chWc'),lb,[{name:'Graisse (%)',type:'line',color:'#fb923c',values:Lw.map(w=>w.fatPct)},{name:'Taux musculaire (%)',type:'line',axis:'right',color:'#34b38a',values:Lw.map(w=>w.musclePct)}],{fitLeft:true,rightMin:true,details:wDet,label:'Graisse et muscle'});
+  memoKeep('poids');
 }
 function weightsCSV(){ const L=weighsSorted(); const h=['Date','Heure',...WF.map(x=>x[1]+(x[2]?' ('+x[2]+')':'')),'Type de corps','Notes'];
   return '\ufeff'+h.join(';')+'\n'+L.map(w=>[dFR(w.date),w.heure||'',...WF.map(([k])=>csvN(w[k])),csvS(w.bodyType),csvS(w.notes)].join(';')).join('\n'); }
@@ -5365,7 +5521,7 @@ const MS={
 /* ---------- v43 : Accueil ---------- */
 const NAV_KEY=KEY+'.nav';
 function homeDateLabel(iso){ const d=parseISO(iso); const J=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi']; return J[d.getDay()]+' '+d.getDate()+' '+MOIS[d.getMonth()]+' '+d.getFullYear(); }
-function renderHome(){ const box=$('homeBody'); if(!box) return;
+function renderHome(){ const box=$('homeBody'); if(!box) return; if(memoSkip('home', memoPartsHome, box)) return;
   const o=nextObjective(), today=todayISO(), stW=trainStats(new Date()), wk=weekAgg(toISO(monday(new Date())));
   const dayLbl=`<div class="home-day">${esc(homeDateLabel(today))}</div>`;
   let hero;
@@ -5396,6 +5552,7 @@ function renderHome(){ const box=$('homeBody'); if(!box) return;
     hero+=`<div class="shortcuts"><button type="button" class="btn" data-home="add">+ Séance</button><button type="button" class="btn sec" data-home="import">Importer</button><button type="button" class="btn sec" data-home="redo"${last.redo?'':' disabled'}>Refaire</button></div><div class="card"><h3>Dernières séances</h3>${last.html}</div>`;
   }
   box.innerHTML=dayLbl+hero;
+  memoKeep('home');
 }
 function homeLastHTML(){
   const list=(DB.sessions||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.id>a.id?1:-1));
@@ -5629,6 +5786,8 @@ function init(){
   addEventListener('storage', tabOnStorage);
   document.addEventListener('focusout', ()=>setTimeout(tabFlush, 0));
   try{ if(localStorage.getItem(KEY+'.sun')==='1') document.body.classList.add('sunmode'); }catch(e){}
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') memoDayWatch(); });
+  setInterval(()=>{ if(document.visibilityState==='visible') memoDayWatch(); },60000);
   document.addEventListener('visibilitychange',()=>{
     if(document.visibilityState==='hidden'){ try{ TERRAIN.recSave(true); }catch(e){} }
     if(!TERRAIN.running) return;
@@ -5780,7 +5939,7 @@ function init(){
     const v=num(raw); if(v==null||isNaN(v)||v<2||v>104||Math.round(v)!==v){ askAlert('Semaines affichées : entre un nombre entier entre 2 et 104.'); return; }
     DB.prefs=DB.prefs||{}; DB.prefs.chartWeeks={v:Math.round(v),updatedAt:Date.now()}; save(); renderPrefs(); renderAll(); toast('Graphiques : '+Math.round(v)+' semaines affichées'); });
   const gs=$('gapNSel'); if(gs) gs.addEventListener('change',()=>{ const p=gapPref(); p.n=+[gs.value]; if(![0,7,10,14,21].includes(p.n)) p.n=10; gapSave(p); renderPrefs(); renderAll(); toast(p.n?('Rappel d’écart : '+p.n+' jours'):'Rappel d’écart désactivé'); });
-  fillForm(null); renderAll(); show(savedNav());
+  fillForm(null); renderAll(); show(savedNav()); memoDayWatch();
   document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-plus]'); if(!b) return;
     const k=b.dataset.plus;
     if(k==='import'){ IMP.target=null; IMP.open(); return; }
