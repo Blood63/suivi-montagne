@@ -25,18 +25,18 @@ Plein soleil est une classe sur `body`. Un rendu sauté ne l’enlève pas : l�
 
 ### Mesures (CPU ralenti ×4, 1 échauffement non compté, 5 passes, médiane)
 
-Machine de l’agent, journal fictif de 24 séances. Avant = v44.5. Après = cette branche.
+Machine de l’agent, après fusion de la v44.6, journal fictif de 24 séances. Avant = v44.6. Après = cette branche.
 
 | Scénario | Avant (ms) | Après (ms) | Écart |
 | --- | ---: | ---: | ---: |
-| Premier rendu | 92 (85, 90, 92, 107, 115) | 103 (95, 102, 103, 109, 115) | pas de gain |
-| Modifier une séance | 86 (74, 82, 86, 114, 121) | 75 (65, 70, 75, 75, 107) | environ 13 % |
-| Cocher le plan | 83 (75, 82, 83, 102, 134) | 76 (55, 71, 76, 76, 115) | environ 8 % |
-| Changer d’onglet (Préparation) | 69 (48, 66, 69, 79, 97) | 54 (35, 46, 54, 70, 80) | environ 22 % |
-| Changer d’onglet (Objectifs) | 67 (51, 66, 67, 69, 82) | 15 (13, 14, 15, 16, 17) | environ 78 % |
-| `renderAll` sans rien changer | 127 (65, 83, 127, 130, 134) | 0 (0, 0, 0, 1, 2) | le temps tombe à une empreinte |
+| Premier rendu | 100 (62, 90, 100, 117, 151) | 99 (91, 94, 99, 114, 122) | pas de gain |
+| Modifier une séance | 91 (84, 87, 91, 94, 103) | 94 (60, 85, 94, 99, 112) | pas de gain |
+| Cocher le plan | 123 (109, 119, 123, 133, 135) | 86 (66, 70, 86, 121, 121) | environ 30 % |
+| Changer d’onglet (Préparation) | 72 (66, 70, 72, 106, 117) | 45 (32, 45, 45, 46, 69) | environ 38 % |
+| Changer d’onglet (Objectifs) | 77 (56, 71, 77, 81, 90) | 20 (16, 17, 20, 21, 21) | environ 74 % |
+| `renderAll` sans rien changer | 94 (89, 90, 94, 126, 129) | 2 (2, 2, 2, 2, 3) | le temps tombe à une empreinte |
 
-Le gain demandé (30 % sur une modification) n’est pas là. Une séance ou une case du plan change la préparation, les objectifs, le progrès, le journal et l’accueil : ces sections sont quand même redessinées. On économise surtout l’équipement et le poids, et le coût de l’empreinte mange une partie de cette économie. Les passes bougent beaucoup (une médiane de 7 passes, un autre jour de mesure, montrait plutôt 30 à 40 % sur la séance et le plan). Ce qui est stable : un `renderAll` qui se répète sans donnée nouvelle ne reconstruit plus les ~3 900 nœuds, et l’onglet Objectifs s’ouvre nettement plus vite.
+Le gain de 30 % sur une modification de séance n’est pas là : la médiane reste autour de 90 ms. Une séance touche la préparation, les objectifs, le progrès, le journal et l’accueil, qui sont redessinés. On saute surtout l’équipement et le poids. Cocher le plan, sur cette série, est autour de 30 %. Les passes bougent beaucoup. Ce qui se répète : un `renderAll` sans donnée nouvelle ne reconstruit plus les milliers de nœuds (environ 94 ms → 2 ms), et ouvrir Objectifs ou Préparation est plus court.
 
 Le premier affichage ne peut pas être plus court : il faut bien construire le HTML une fois.
 
