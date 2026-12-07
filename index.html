@@ -1573,6 +1573,133 @@ function mergeDB(L,R){
   const prefs=Object.assign({},R.prefs||{},L.prefs||{},{actMap}); if(sg) prefs.stepGoal=Object.assign({},sg); else delete prefs.stepGoal; if(cw) prefs.chartWeeks=Object.assign({},cw); else delete prefs.chartWeeks;
   return Object.assign({}, R, L, {version:Math.max(L.version||1,R.version||1,DATA_VERSION), sessions, objectifs, equip, weights, daily, prefs, tomb});
 }
+/* v44.3 : réunion à trois copies (ancêtre, ici, là-bas). Chaque champ modifié d'un seul côté est gardé.
+   Le même champ des deux côtés : la date la plus récente gagne ; à égalité, le gist (tieRemote) ou un ordre stable (deux onglets).
+   Sans ancêtre, l'appelant reste sur mergeDB. Aucun champ nouveau dans le fichier. */
+const MERGE_ABS={};
+function mergeStable(v){
+  if(v===null||typeof v!=='object') return JSON.stringify(v)??'null';
+  if(Array.isArray(v)) return '['+v.map(mergeStable).join(',')+']';
+  return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+mergeStable(v[k])).join(',')+'}';
+}
+function mergeEq(a,b){ if(a===b) return true; if(a===MERGE_ABS||b===MERGE_ABS) return false; if(a&&b&&typeof a==='object'&&typeof b==='object') return mergeStable(a)===mergeStable(b); return false; }
+function mergeGet(o,k){ return o&&Object.prototype.hasOwnProperty.call(o,k)?o[k]:MERGE_ABS; }
+function mergeChoose(av,lv,rv,lTs,rTs,tieRemote){
+  const lc=!mergeEq(lv,av), rc=!mergeEq(rv,av);
+  if(!lc&&!rc) return av; if(lc&&!rc) return lv; if(rc&&!lc) return rv;
+  if(rTs>lTs) return rv; if(lTs>rTs) return lv;
+  if(tieRemote) return rv;
+  return mergeStable(lv===MERGE_ABS?null:lv)>=mergeStable(rv===MERGE_ABS?null:rv)?lv:rv;
+}
+function mergePut(out,k,v){ if(v===MERGE_ABS) return; out[k]=v&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v; }
+function mergeFields(a,l,r,opt){
+  opt=opt||{}; const tie=opt.tieRemote!==false;
+  const lTs=opt.lTs!=null?opt.lTs:(l&&typeof l.updatedAt==='number'?l.updatedAt:0);
+  const rTs=opt.rTs!=null?opt.rTs:(r&&typeof r.updatedAt==='number'?r.updatedAt:0);
+  const skip=opt.skip||{};
+  const keys=new Set([...(a&&typeof a==='object'?Object.keys(a):[]),...(l&&typeof l==='object'?Object.keys(l):[]),...(r&&typeof r==='object'?Object.keys(r):[])]);
+  const out={};
+  for(const k of [...keys].sort()){
+    if(k==='__proto__'||k==='constructor') continue;
+    if(k==='plan'&&opt.plan){
+      const p=mergeFields(a&&a.plan,l&&l.plan,r&&r.plan,{lTs:lTs,rTs:rTs,tieRemote:tie});
+      if(Object.keys(p).length) out.plan=p; continue; }
+    if((k==='gpx'||k==='gpxRef')&&opt.gpx) continue;
+    if(skip[k]) continue;
+    mergePut(out,k,mergeChoose(mergeGet(a,k),mergeGet(l,k),mergeGet(r,k),lTs,rTs,tie));
+  }
+  if(opt.gpx){
+    const gv=o=>!o?MERGE_ABS:(Object.prototype.hasOwnProperty.call(o,'gpx')?o.gpx:MERGE_ABS);
+    mergePut(out,'gpx',mergeChoose(gv(a),gv(l),gv(r),lTs,rTs,tie));
+  }
+  return out;
+}
+function mergePickTimed(a,b,tieRemote){
+  const ts=x=>x&&typeof x.updatedAt==='number'?x.updatedAt:0;
+  if(!a) return b?Object.assign({},b):undefined;
+  if(!b) return Object.assign({},a);
+  const ta=ts(a), tb=ts(b);
+  if(tb>ta) return Object.assign({},b); if(ta>tb) return Object.assign({},a);
+  if(tieRemote) return Object.assign({},b);
+  return Object.assign({}, mergeStable(a)>=mergeStable(b)?a:b);
+}
+function merge3(base,local,remote,opt){
+  base=base||{}; local=local||{}; remote=remote||{}; opt=opt||{};
+  const tie=opt.tieRemote!==false, sort=!tie;
+  const ts=x=>x&&typeof x.updatedAt==='number'?x.updatedAt:0;
+  const tomb=newTomb();
+  for(const k of ['s','c','i','w','d']) for(const src of [base.tomb,local.tomb,remote.tomb]) for(const [id,t] of Object.entries((src&&src[k])||{})) tomb[k][id]=Math.max(tomb[k][id]||0,+t||0);
+  const live=(k,x)=>!!(x&&x.id!=null&&!(tomb[k][x.id]!=null&&tomb[k][x.id]>=ts(x)));
+  function listOf(db,key){ const m=new Map(), order=[]; for(const x of (db&&db[key])||[]) if(x&&x.id!=null&&!m.has(x.id)){ m.set(x.id,x); order.push(x.id); } return {m,order}; }
+  function mergeList(kind,key){
+    const A=listOf(base,key), L=listOf(local,key), R=listOf(remote,key);
+    let ids=[...L.order,...R.order.filter(id=>!L.m.has(id))];
+    if(sort) ids=[...new Set([...ids,...A.order])].sort();
+    const out=[];
+    for(const id of ids){
+      const a=A.m.get(id), l=L.m.get(id), r=R.m.get(id);
+      const ll=live(kind,l), rr=live(kind,r);
+      let rec=null;
+      if(ll&&rr) rec=mergeFields(a,l,r,{tieRemote:tie});
+      else if(ll) rec=JSON.parse(JSON.stringify(l));
+      else if(rr) rec=JSON.parse(JSON.stringify(r));
+      if(rec&&live(kind,rec)) out.push(rec);
+    }
+    return out;
+  }
+  const sessions=mergeList('s','sessions'), weights=mergeList('w','weights'), daily=mergeList('d','daily');
+  const okeys=new Set([...Object.keys(base.objectifs||{}),...Object.keys(local.objectifs||{}),...Object.keys(remote.objectifs||{})]);
+  const objectifs={};
+  for(const n of (sort?[...okeys].sort():okeys)){
+    const a=(base.objectifs||{})[n], l=(local.objectifs||{})[n], r=(remote.objectifs||{})[n];
+    if(l&&r) objectifs[n]=mergeFields(a,l,r,{tieRemote:tie,plan:true,gpx:true,skip:{plan:1,gpx:1,gpxRef:1}});
+    else if(l) objectifs[n]=JSON.parse(JSON.stringify(l));
+    else if(r) objectifs[n]=JSON.parse(JSON.stringify(r));
+  }
+  function idxEq(db){ const cats=new Map(), items=new Map(), co=[], io=[];
+    for(const c of (db&&db.equip)||[]){ if(!c||c.id==null||cats.has(c.id)) continue; cats.set(c.id,c); co.push(c.id);
+      for(const it of c.items||[]) if(it&&it.id!=null&&!items.has(it.id)){ items.set(it.id,{it:it,cat:c.id}); io.push(it.id); } }
+    return {cats,items,co,io}; }
+  const EA=idxEq(base), EL=idxEq(local), ER=idxEq(remote);
+  let cids=[...EL.co,...ER.co.filter(id=>!EL.cats.has(id))];
+  if(sort) cids=[...new Set([...cids,...EA.co])].sort();
+  const catRec=new Map();
+  for(const id of cids){
+    const a=EA.cats.get(id), l=EL.cats.get(id), r=ER.cats.get(id), ll=live('c',l), rr=live('c',r);
+    let rec=null;
+    if(ll&&rr) rec=mergeFields(a,l,r,{tieRemote:tie,skip:{items:1}});
+    else if(ll){ rec=JSON.parse(JSON.stringify(l)); delete rec.items; }
+    else if(rr){ rec=JSON.parse(JSON.stringify(r)); delete rec.items; }
+    if(rec&&live('c',rec)) catRec.set(id,rec);
+  }
+  let iids=[...EL.io,...ER.io.filter(id=>!EL.items.has(id))];
+  if(sort) iids=[...new Set([...iids,...EA.io])].sort();
+  const itemRec=new Map();
+  for(const id of iids){
+    const a=EA.items.get(id), l=EL.items.get(id), r=ER.items.get(id);
+    const ll=live('i',l&&l.it), rr=live('i',r&&r.it);
+    if(ll&&rr){
+      const rec=mergeFields(a&&a.it,l.it,r.it,{tieRemote:tie});
+      const cat=mergeChoose(a?a.cat:MERGE_ABS,l.cat,r.cat,ts(l.it),ts(r.it),tie);
+      if(live('i',rec)) itemRec.set(id,{it:rec,cat:cat===MERGE_ABS?l.cat:cat});
+    } else if(ll) itemRec.set(id,{it:JSON.parse(JSON.stringify(l.it)),cat:l.cat});
+    else if(rr) itemRec.set(id,{it:JSON.parse(JSON.stringify(r.it)),cat:r.cat});
+  }
+  const equip=cids.filter(id=>catRec.has(id)).map(id=>{
+    const c=Object.assign({},catRec.get(id));
+    c.items=iids.filter(i=>itemRec.has(i)&&itemRec.get(i).cat===id).map(i=>itemRec.get(i).it);
+    return c;
+  });
+  const LA=(local.prefs&&local.prefs.actMap)||{}, RA=(remote.prefs&&remote.prefs.actMap)||{}, actMap={};
+  for(const k of [...new Set([...Object.keys(LA),...Object.keys(RA)])].sort()){ const v=mergePickTimed(LA[k],RA[k],tie); if(v) actMap[k]=v; }
+  const sg=mergePickTimed((local.prefs||{}).stepGoal,(remote.prefs||{}).stepGoal,tie);
+  const cw=mergePickTimed((local.prefs||{}).chartWeeks,(remote.prefs||{}).chartWeeks,tie);
+  const prefs=Object.assign({},remote.prefs||{},local.prefs||{},{actMap});
+  if(sg) prefs.stepGoal=sg; else delete prefs.stepGoal;
+  if(cw) prefs.chartWeeks=cw; else delete prefs.chartWeeks;
+  return Object.assign({}, remote, local, {version:Math.max(local.version||1,remote.version||1,base.version||1,DATA_VERSION), sessions, objectifs, equip, weights, daily, prefs, tomb});
+}
+function mergeSync(base,local,remote){ return base?merge3(base,local,remote):mergeDB(local,remote); }
 
 /* ---------- Utils ---------- */
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
@@ -1705,7 +1832,10 @@ const STORE=(()=>{ const NAME='suiviMontagne', VER=1, MARK=KEY+'.idb', PRE_DAYS=
       localStorage.setItem(MARK,'29'); localStorage.setItem(KEY,lsString(DB)); localStorage.removeItem(SNAP_KEY);
       return true; }
     catch(e){ mode='ls'; try{ localStorage.removeItem(MARK); }catch(_){} STORE.err=String(e&&e.message||e); return false; } }
-  return {boot,fill,lsString,snaps,setSnaps,migrate,hash,get mode(){ return mode; },get ready(){ return !!db; },get idbDown(){ return idbDown; },err:null};
+  function gpx(n){ const g=GP[n]; return g&&g.gpx?{h:g.h,gpx:g.gpx}:null; }
+  async function baseLoad(){ if(!db) return null; try{ const v=await req(os('meta','readonly').get('syncbase443')); return v&&typeof v.j==='string'&&v.j?v.j:null; }catch(e){ return null; } }
+  async function baseSave(j){ if(!db||typeof j!=='string') return; try{ await req(os('meta','readwrite').put({j:j,t:Date.now()},'syncbase443')); }catch(e){} }
+  return {boot,fill,lsString,snaps,setSnaps,migrate,hash,gpx,baseLoad,baseSave,get mode(){ return mode; },get ready(){ return !!db; },get idbDown(){ return idbDown; },err:null};
 })();
 
 /* ---------- Store ---------- */
@@ -1715,25 +1845,57 @@ function load(){ let r=null; try{ r=localStorage.getItem(KEY); DB = r? STORE.fil
     if(r){ // données présentes mais illisibles : on les met de côté (jamais effacées) et on repart de la dernière copie de sécurité
       try{ localStorage.setItem(KEY+'.corrupt.'+Date.now(), r); }catch(e){}
       const sn=snapshots().find(x=>{ try{ return validImport(JSON.parse(x.data)); }catch(e){ return false; } });
-      if(sn){ DB=normalizeDB(JSON.parse(sn.data)); if((DB.version||1)<DATA_VERSION) migrate(DB); save(); setTimeout(()=>toast('Données locales illisibles : copie de sécurité du '+fmtDT(sn.t)+' restaurée (original conservé)'),400); return; }
+      if(sn){ DB=normalizeDB(JSON.parse(sn.data)); if((DB.version||1)<DATA_VERSION) migrate(DB); save(); setTimeout(()=>toast('Données locales illisibles : copie de sécurité du '+fmtDT(sn.t)+' restaurée (original conservé)'),400); tabRemember(); return; }
       setTimeout(()=>toast('Données locales illisibles : conservées à part, l’app repart à vide (la synchro récupère le gist)'),400); }
-    DB=seed(); save(); snapshot('copie automatique du jour'); return; }
+    DB=seed(); save(); snapshot('copie automatique du jour'); tabRemember(); return; }
   if((DB.version||1) < DATA_VERSION || !Array.isArray(DB.equip)){
     // copie intégrale AVANT toute migration (jamais écrasée si elle existe déjà pour cette version)
     const bk=KEY+'.backup.v'+(DB.version||1); try{ if(!localStorage.getItem(bk)) localStorage.setItem(bk, JSON.stringify(DB)); }catch(e){}
     const log=migrate(DB); save(); if(log.length) setTimeout(()=>toast('Mise à jour des données : '+log.join(' · ')),400);
   }
   normalizeDB(DB); if(dedupeBivouac(DB)|dedupeRef(DB)|ensureRoadtrip(DB)) save();
-  snapshot('copie automatique du jour'); }
-function save(){ const j=STORE.lsString(DB); if(typeof sbSoon==='function') sbSoon();
+  snapshot('copie automatique du jour'); tabRemember(); }
+let tabBase=null, tabWrote=null, tabPaint=false, tabBusy=false;
+function tabRemember(){ try{ tabBase=JSON.parse(JSON.stringify(DB)); }catch(e){ tabBase=null; } try{ tabWrote=localStorage.getItem(KEY); }catch(e){ tabWrote=null; } }
+function formBusy(){ if(document.body.classList.contains('sheet-open')) return true; const a=document.activeElement; return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); }
+function tabFlush(){ if(!tabPaint||formBusy()) return; tabPaint=false; try{ renderAll(); }catch(e){} }
+function tabOnStorage(e){
+  if(!e||e.key!==KEY||tabBusy||e.newValue==null) return;
+  let inc; try{ inc=JSON.parse(e.newValue); }catch(err){ return; }
+  if(typeof validImport!=='function'||!validImport(inc)) return;
+  const prev=mergeStable(DB);
+  let merged; tabBusy=true;
+  try{ merged=normalizeDB(tabBase?merge3(tabBase,DB,tabHydrate(inc),{tieRemote:false}):mergeDB(DB,tabHydrate(inc))); }
+  catch(err){ tabBusy=false; return; }
+  tabBusy=false; DB=merged;
+  let wrote=e.newValue;
+  try{ const j=STORE.lsString(DB); let same=j===e.newValue; if(!same){ try{ same=mergeStable(JSON.parse(j))===mergeStable(inc); }catch(err){ same=false; } }
+    if(!same){ localStorage.setItem(KEY,j); wrote=j; if(typeof sbSoon==='function') sbSoon(); if(typeof scheduleSync==='function'&&!syncing) scheduleSync(); } }
+  catch(err){}
+  tabWrote=wrote; try{ tabBase=JSON.parse(JSON.stringify(DB)); }catch(err){}
+  if(mergeStable(DB)===prev) return;
+  if(formBusy()) tabPaint=true; else { tabPaint=false; try{ renderAll(); }catch(err){} }
+}
+function tabHydrate(d){ if(!d||typeof d!=='object') return d; let o; try{ o=JSON.parse(JSON.stringify(d)); }catch(e){ return d; }
+  if(!o.objectifs) return o;
+  for(const [n,v] of Object.entries(o.objectifs)){ if(!v||typeof v!=='object'||!v.gpxRef||v.gpx) continue; const g=STORE.gpx(n); if(g&&g.h===v.gpxRef.h){ v.gpx=g.gpx; delete v.gpxRef; } }
+  return o; }
+function tabFold(){ if(!tabBase||tabBusy) return; let raw=null; try{ raw=localStorage.getItem(KEY); }catch(e){ return; }
+  if(!raw||raw===tabWrote) return;
+  let disk; try{ disk=JSON.parse(raw); }catch(e){ return; }
+  if(typeof validImport==='function'&&!validImport(disk)) return;
+  tabBusy=true;
+  try{ DB=normalizeDB(merge3(tabBase,DB,tabHydrate(disk),{tieRemote:false})); tabBase=JSON.parse(JSON.stringify(DB)); }
+  catch(e){} finally{ tabBusy=false; } }
+function save(){ tabFold(); const j=STORE.lsString(DB); if(typeof sbSoon==='function') sbSoon();
   if(typeof scheduleSync==='function'){ if(syncing){ if(!syncSaving) syncPending=true; } else scheduleSync(); }
-  try{ localStorage.setItem(KEY, j); }
-  catch(e){ if(STORE.mode==='idb'){ try{ localStorage.setItem(KEY,STORE.lsString(DB,true)); return; }catch(e4){} } // v29 : copies dans IndexedDB ; on retire toutes les traces GPX de localStorage
+  try{ localStorage.setItem(KEY, j); tabWrote=j; }
+  catch(e){ if(STORE.mode==='idb'){ try{ const j2=STORE.lsString(DB,true); localStorage.setItem(KEY,j2); tabWrote=j2; return; }catch(e4){} } // v29 : copies dans IndexedDB ; on retire toutes les traces GPX de localStorage
     // v22 : stockage plein → on libère les copies de sécurité les plus anciennes une par une, en gardant la plus récente
     const a=(()=>{ try{ const x=JSON.parse(localStorage.getItem(SNAP_KEY)||'[]'); return Array.isArray(x)?x:[]; }catch(_){ return []; } })(); // v29 : seulement les copies écrites dans localStorage
-    for(let k=a.length-1;k>=1;k--){ try{ localStorage.setItem(SNAP_KEY,JSON.stringify(a.slice(0,k))); localStorage.setItem(KEY,j); toast('Stockage presque plein : '+pl(a.length-k,'copie de sécurité ancienne supprimée','copies de sécurité anciennes supprimées')+', la plus récente est gardée. Pense à exporter tes données.'); return; }catch(e2){} }
+    for(let k=a.length-1;k>=1;k--){ try{ localStorage.setItem(SNAP_KEY,JSON.stringify(a.slice(0,k))); localStorage.setItem(KEY,j); tabWrote=j; toast('Stockage presque plein : '+pl(a.length-k,'copie de sécurité ancienne supprimée','copies de sécurité anciennes supprimées')+', la plus récente est gardée. Pense à exporter tes données.'); return; }catch(e2){} }
     if(a.length&&confirm('Stockage du navigateur plein. Pour enregistrer, il faut supprimer la dernière copie de sécurité locale (du '+fmtDT(a[0].t)+'). La supprimer ? (sinon, exporte tes données : Données → Exporter JSON)')){
-      try{ localStorage.removeItem(SNAP_KEY); localStorage.setItem(KEY,j); toast('Copie de sécurité locale supprimée pour libérer de la place'); return; }catch(e3){} }
+      try{ localStorage.removeItem(SNAP_KEY); localStorage.setItem(KEY,j); tabWrote=j; toast('Copie de sécurité locale supprimée pour libérer de la place'); return; }catch(e3){} }
     alert('Stockage du navigateur plein : cette modification n’est pas enregistrée sur l’appareil. Exporte tes données (Données → Exporter JSON).'); throw e; } }
 function objState(n){ return Object.assign({datePrevue:'',statut:'À préparer',dateRealisee:''}, DB.objectifs[n]||{}); }
 
@@ -2310,7 +2472,7 @@ function equipClick(e){
 
 /* ---------- Synchronisation GitHub Gist ---------- */
 // Le jeton reste dans ce navigateur (localStorage) et n'est envoyé qu'à https://api.github.com.
-const SYNC_KEY = KEY+'.sync'; const GIST_FILE='suivi-montagne-data.json'; const GH_API='https://api.github.com';
+const SYNC_KEY = KEY+'.sync'; const GIST_FILE='suivi-montagne-data.json'; const GIST_BAK='suivi-montagne-data.avant-v44.3.json'; const GIST_BAK_FLAG=KEY+'.gistBak443'; const GH_API='https://api.github.com';
 function syncCfg(){ const d={token:'',gistId:'',lastSync:0,auto:true}; try{ return Object.assign(d,JSON.parse(localStorage.getItem(SYNC_KEY)||'{}')); }catch(e){ return d; } }
 function saveSyncCfg(c){ localStorage.setItem(SYNC_KEY,JSON.stringify(c)); if(typeof sbSoon==='function') sbSoon(); }
 class SyncError extends Error{ constructor(m,status){ super(m); this.status=status; } }
@@ -2385,23 +2547,32 @@ async function syncNow(opts={}){
         if(!validImport(remote)) throw new SyncError('Le fichier du gist n’a pas le format attendu.'); migrate(remote); } }
     if(remote&&adoptSeedIds(DB,remote)) ssave();
     const snapshot=JSON.parse(JSON.stringify(DB)), local0=snapshot;
-    const merged=remote? mergeDB(snapshot,remote) : snapshot; normalizeDB(merged); dedupeBivouac(merged); dedupeRef(merged);
+    let base=null; if(remote){ try{ const raw=await STORE.baseLoad(); if(raw){ const b=JSON.parse(raw); if(validImport(b)) base=b; } }catch(e){ base=null; } }
+    const fine=!!(remote&&base);
+    const merged=remote? (fine?merge3(base,snapshot,remote):mergeDB(snapshot,remote)) : snapshot; normalizeDB(merged); dedupeBivouac(merged); dedupeRef(merged);
     // v39 : jamais envoyer gpxRef au gist ; si IndexedDB est down et l'objectif local (plus récent) n'a que gpxRef, garder la trace GPX du gist
     if(merged.objectifs){ for(const [n,o] of Object.entries(merged.objectifs)){ if(!o||typeof o!=='object') continue;
       if(STORE.idbDown&&o.gpxRef&&!o.gpx&&remote&&remote.objectifs&&remote.objectifs[n]&&remote.objectifs[n].gpx) o.gpx=JSON.parse(JSON.stringify(remote.objectifs[n].gpx));
       delete o.gpxRef; } }
     const content=JSON.stringify(merged), body={files:{[GIST_FILE]:{content}}};
-    const sent=(!gist||content!==gistTxt)? syncDiff(remote||{},merged) : null;
-    if(gist){ if(content!==gistTxt) await gh(c.token,'/gists/'+encodeURIComponent(gist.id),{method:'PATCH',body}); c.gistId=gist.id; } // rien de nouveau : pas d'écriture (pas de révision inutile)
+    let write=!gist||content!==gistTxt;
+    if(write&&gistTxt){ try{ write=mergeStable(merged)!==mergeStable(JSON.parse(gistTxt)); }catch(e){} }
+    const sent=write? syncDiff(remote||{},merged) : null;
+    if(gist){ if(write){
+      if(fine){ let flagged=false; try{ flagged=localStorage.getItem(GIST_BAK_FLAG)==='1'; }catch(e){}
+        const hasBak=!!(gist.files&&gist.files[GIST_BAK]);
+        if(!flagged){ if(!hasBak){ if(gistTxt==null) throw new SyncError('Copie de sauvegarde du gist impossible : fichier principal vide.'); await gh(c.token,'/gists/'+encodeURIComponent(gist.id),{method:'PATCH',body:{files:{[GIST_BAK]:{content:gistTxt}}}}); }
+          try{ localStorage.setItem(GIST_BAK_FLAG,'1'); }catch(e){} } }
+      await gh(c.token,'/gists/'+encodeURIComponent(gist.id),{method:'PATCH',body}); } c.gistId=gist.id; } // rien de nouveau : pas d'écriture (pas de révision inutile). La sauvegarde, si elle échoue, empêche cette écriture.
     else { const g=await gh(c.token,'/gists',{method:'POST',body:Object.assign({description:'Suivi montagne – données (gist secret, ne pas rendre public)',public:false},body)}); c.gistId=g.id; }
     const before=JSON.stringify(DB);
-    DB=mergeDB(merged,DB); // conserve une éventuelle saisie faite pendant la synchro
+    DB=fine?merge3(snapshot,DB,merged):mergeDB(merged,DB); // conserve une éventuelle saisie faite pendant la synchro
     normalizeDB(DB); dedupeBivouac(DB);
     const changed=JSON.stringify(DB)!==before;
     const got=diffText(syncDiff(local0,DB)), put=sent?diffText(sent):'';
     const sum=(got?'Reçu de l’autre appareil : '+got+'. ':'')+(put?'Envoyé : '+put+'.':'')||'Rien de nouveau.';
-    ssave(); const c2=syncCfg(); c2.gistId=c.gistId; c2.lastSync=Date.now(); c2.lastSum=sum; saveSyncCfg(c2); syncErr=null; sbBase(DB);
-    if(changed||!opts.silent) renderAll(); // pas de re-rendu (ni perte de focus) si rien n'a changé
+    ssave(); try{ await STORE.baseSave(content); }catch(e){} const c2=syncCfg(); c2.gistId=c.gistId; c2.lastSync=Date.now(); c2.lastSum=sum; saveSyncCfg(c2); syncErr=null; sbBase(DB);
+    if(changed||!opts.silent){ if(formBusy()) tabPaint=true; else renderAll(); } // pas de re-rendu (ni perte de focus) si rien n'a changé ; formulaire ouvert : plus tard
     setSyncStatus('Synchronisé ✔ — '+sum,'green'); if(!opts.silent) toast('Synchronisation réussie'+(got?' — reçu : '+got:'')); else if(got) toast('Reçu de l’autre appareil : '+got);
     return true;
   }catch(e){
@@ -5207,7 +5378,8 @@ function openSheet(){ const was=document.body.classList.contains('sheet-open'); 
   if(!was) TRAP.on(sh,{focus:$('f_date')});
   if(!was&&!openSheet.skipPop) try{ history.pushState({sheet:1},''); }catch(e){} } // v39 : Retour Android → ferme la feuille (pas l’appli)
 function closeSheet(fromPop){ if(!document.body.classList.contains('sheet-open')) return; TRAP.off($('p-add')); document.body.classList.remove('sheet-open'); const sh=$('p-add'); sh.style.transform=''; sh.setAttribute('aria-hidden','true');
-  if(!fromPop&&!openSheet.skipPop&&history.state&&history.state.sheet){ try{ openSheet.skipPop=true; history.back(); }catch(e){ openSheet.skipPop=false; } } }
+  if(!fromPop&&!openSheet.skipPop&&history.state&&history.state.sheet){ try{ openSheet.skipPop=true; history.back(); }catch(e){ openSheet.skipPop=false; } }
+  tabFlush(); }
 function animateIn(root){
   if(!root) return; const rm=RM();
   root.querySelectorAll('.bar.pre').forEach(b=>{ if(rm) b.classList.remove('pre'); });
@@ -5279,6 +5451,8 @@ function haptic(){ try{ if(navigator.vibrate&&!RM()) navigator.vibrate(8); }catc
 /* ---------- Init ---------- */
 function init(){
   load();
+  addEventListener('storage', tabOnStorage);
+  document.addEventListener('focusout', ()=>setTimeout(tabFlush, 0));
   try{ if(localStorage.getItem(KEY+'.sun')==='1') document.body.classList.add('sunmode'); }catch(e){}
   document.addEventListener('visibilitychange',()=>{
     if(document.visibilityState==='hidden'){ try{ TERRAIN.recSave(true); }catch(e){} }
@@ -5457,7 +5631,7 @@ function init(){
       if(busy){ toast('Nouvelle version installée : elle s’appliquera à la prochaine ouverture'); return; } reloaded=true; location.reload(); });
   }
 }
-document.addEventListener('DOMContentLoaded',()=>{ STORE.boot().catch(()=>{}).finally(()=>{ init(); STORE.migrate().then(ok=>{ if(ok) renderSnaps&&renderSnaps(); }).catch(()=>{}); }); }); // v29 : IndexedDB ouvert (3 s max) avant le chargement
+document.addEventListener('DOMContentLoaded',()=>{ STORE.boot().catch(()=>{}).finally(()=>{ init(); STORE.migrate().then(ok=>{ if(ok){ try{ tabRemember(); }catch(e){} renderSnaps&&renderSnaps(); } }).catch(()=>{}); }); }); // v29 : IndexedDB ouvert (3 s max) avant le chargement
 </script>
 </body>
 </html>
