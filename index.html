@@ -59,6 +59,7 @@ h2{font-size:18px;font-weight:650;margin:2px 0 12px}h3{font-size:16px;font-weigh
 .mut{color:var(--mut)}.small{font-size:13px}
 label{display:block;font-size:12.5px;color:var(--mut);margin-bottom:4px;font-weight:500}
 input,select,textarea{width:100%;background:rgba(8,20,18,.6);color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:16px;font-family:inherit;transition:border-color .2s,box-shadow .2s}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),select,textarea{min-height:44px;box-sizing:border-box}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--glacier);box-shadow:0 0 0 3px rgba(124,200,234,.22)}
 /* v36 : focus clavier visible (accessibilité), sans effet au toucher */
 button:focus-visible,a:focus-visible,summary:focus-visible,[role="button"]:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--glacier);outline-offset:2px}
@@ -66,7 +67,7 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .grid .full{grid-column:1/-1}
 @media(min-width:620px){.grid{grid-template-columns:repeat(3,1fr)}}
-.btn{background:linear-gradient(135deg,#fdba74,var(--sun) 45%,var(--sun2));color:#2a1204;border:0;border-radius:14px;padding:12px 16px;font:650 15px var(--font);box-shadow:0 6px 18px rgba(249,115,22,.28);transition:transform .15s,filter .2s}
+.btn{background:linear-gradient(135deg,#fdba74,var(--sun) 45%,var(--sun2));color:#2a1204;border:0;border-radius:14px;padding:12px 16px;min-height:44px;font:650 15px var(--font);box-shadow:0 6px 18px rgba(249,115,22,.28);transition:transform .15s,filter .2s}
 .btn:active{transform:scale(.97)}.btn:disabled{filter:grayscale(.6) opacity(.6)}
 .btn.sec{background:rgba(124,200,234,.10);color:var(--snow);border:1px solid rgba(124,200,234,.28);box-shadow:none}
 .btn.bad{background:rgba(248,113,113,.12);color:#fecaca;border:1px solid rgba(248,113,113,.4);box-shadow:none}
@@ -81,6 +82,7 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 .sess .b{flex:1;min-width:0}
 .sess .acts{display:flex;flex-direction:column;gap:6px}
 .chip{display:inline-block;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12.5px;margin:4px 4px 0 0}
+button.chip{min-height:44px;display:inline-flex;align-items:center;box-sizing:border-box}
 .tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;background:rgba(124,200,234,.16);color:#cdeefc;border:1px solid rgba(124,200,234,.3)}
 .dlg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px}.dlg[hidden]{display:none}.dlgbox{max-width:420px;width:100%;max-height:90vh;overflow:auto}
 .mgrp>summary{list-style:none;cursor:pointer}.mgrp>summary::-webkit-details-marker{display:none}.mgrp>summary b::before{content:'▸ ';color:var(--mut);display:inline-block;transition:transform .2s}.mgrp[open]>summary b::before{content:'▾ '}
@@ -100,7 +102,7 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 .ret-head h2{margin:0;font-size:24px;line-height:1.15}
 .seal{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;background:rgba(74,222,128,.16);color:#bbf7d0;border:1px solid rgba(74,222,128,.45);font-weight:700;font-size:13px;flex:none}
 .seal.no{background:rgba(251,146,60,.16);color:#fed7aa;border-color:rgba(251,146,60,.5)}
-.ret-fix{display:inline;margin:4px 0 8px;padding:6px 0;border:0;background:none;color:var(--glacier);font:600 14px var(--font);text-align:left}
+.ret-fix{display:inline-flex;align-items:center;box-sizing:border-box;min-height:44px;margin:4px 0 8px;padding:6px 0;border:0;background:none;color:var(--glacier);font:600 14px var(--font);text-align:left}
 .ret-fill{margin-top:8px}
 .ret-fill label{margin-top:8px}
 #askDlg{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);display:flex}
@@ -144,7 +146,7 @@ body.ask-open{overflow:hidden}
 .chart-detail b{color:var(--snow)}
 .chart-cur{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12.5px;color:var(--mut)}
 .chart-cur input[type=range]{flex:1;width:auto;padding:0;accent-color:var(--glacier);height:28px}
-.eq a.eq-link{font-size:13px;font-weight:600;text-decoration:none}
+.eq a.eq-link{font-size:13px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;box-sizing:border-box;min-height:44px}
 .train-advice .kline2{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin-top:6px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
@@ -159,9 +161,13 @@ body.ask-open{overflow:hidden}
 .eq .nm{flex:1;min-width:0}.eq.done .nm b{text-decoration:none;color:var(--snow)}.eq.done .nm b::after{content:' ✓ possédé';font-weight:650;color:#86efac;font-size:12px}
 .eq .pr{white-space:nowrap;font-size:13px;color:var(--mut)}
 .iconbtn{background:none;border:0;color:var(--mut);font-size:16px;padding:4px;border-radius:10px}
+/* v44.5 : zone de doigt ≥ 44 px. Le glyphe et la couleur restent ceux d’avant ; l’écart évite que deux cibles se touchent. */
+.eqacts{display:flex;gap:8px;flex:none;align-items:center}
+#eqList .iconbtn{box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.eqck{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none}
 .toast{pointer-events:none;max-width:92vw;text-align:center;position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(16,40,36,.95);backdrop-filter:blur(10px);border:1px solid rgba(124,200,234,.45);color:var(--txt);padding:10px 16px;border-radius:14px;z-index:9;display:none;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .seg{display:flex;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:4px;margin-bottom:14px}
-.seg button{flex:1;border:0;background:none;color:var(--mut);padding:9px;border-radius:12px;font:500 14px var(--font);transition:background .25s,color .2s}
+.seg button{flex:1;border:0;background:none;color:var(--mut);padding:9px;min-height:44px;border-radius:12px;font:500 14px var(--font);transition:background .25s,color .2s}
 .seg button.on{background:linear-gradient(135deg,var(--glacier),var(--glacier2));color:#04202d;font-weight:650}
 details summary{cursor:pointer;color:var(--glacier)}
 a{color:var(--glacier)}
@@ -250,7 +256,7 @@ body.sheet-open #p-add.page{transform:none;visibility:visible;transition:transfo
 .grab i{width:44px;height:5px;border-radius:9px;background:rgba(255,255,255,.28)}
 .sheet-head{display:flex;justify-content:space-between;align-items:center}
 .sheet-head h2{margin:0;font-size:21px}
-.xbtn{width:36px;height:36px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);font-size:18px;line-height:1}
+.xbtn{box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);font-size:18px;line-height:1}
 .sheet-actions{position:sticky;bottom:0;z-index:2;margin:14px -16px 0!important;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(15,35,32,0),#0f2320 35%)}
 .sheet-actions .btn{flex:1}
 body.sheet-open{overflow:hidden}
@@ -319,7 +325,7 @@ input[type=file]::file-selector-button{font:600 14px var(--font);color:var(--sno
 .sumlink h3 .go{color:var(--glacier);font-weight:500;font-size:13px;margin-left:6px}
 /* fiche sommet */
 .sumhero{position:relative;padding-top:52px}
-.sumhero .back{position:absolute;left:12px;top:12px;font-size:24px;line-height:30px}
+.sumhero .back{position:absolute;left:12px;top:12px;font-size:24px;line-height:1}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;font-size:14px}.kv b{color:var(--mut);font-weight:600}
 .steps{margin:0;padding-left:20px;font-size:14px}.steps li{margin:6px 0}
 .season{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}
@@ -366,7 +372,8 @@ body.imp-open nav .fab{transform:scale(.6);opacity:0;pointer-events:none}
 details.more{margin-top:12px;grid-column:1/-1}details.more>summary{font-size:14px}
 #p-imp{scroll-padding-bottom:96px;scroll-padding-top:12px}
 .tbl tr.gapr td{text-align:center;color:var(--mut);font-style:italic;font-size:12.5px}
-.refck{display:flex;align-items:flex-end}.refck label{display:flex;gap:8px;align-items:center;color:var(--txt);margin:0 0 10px}.refck input{width:20px;height:20px}
+.refck{display:flex;align-items:center;min-height:44px}
+.refck input[type=checkbox]{width:28px;height:28px;flex:none}.refck label{display:flex;gap:8px;align-items:center;color:var(--txt);margin:0 0 10px}.refck input{width:20px;height:20px}
 .tag.ref{background:rgba(251,146,60,.16);color:#fed7aa;border-color:rgba(251,146,60,.35)}
 .cmp{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:13.5px;margin-top:6px}
 .cmp .vs{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;margin-top:8px;font-size:12.5px;align-items:center}.cmp .vs .bar{height:6px}
@@ -567,7 +574,7 @@ header .brand{max-width:100%}
 header .brand>div{min-width:0;overflow:hidden}
 @media (max-width:380px){body.has-sb header .brand{padding-right:min(50vw,11.5rem)}}
 #p-sum a[href][target=_blank]{display:inline-block;padding:6px 0;min-height:24px;line-height:1.3}
-.gapb .btn,.exocnv .btn{min-height:36px}
+.gapb .btn,.exocnv .btn{min-height:44px}
 .wkopt{display:grid;gap:8px;margin-top:8px}
 .wkopt>div{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px 10px}
 .wkopt b{display:block;margin-bottom:2px}
@@ -589,6 +596,7 @@ header .brand>div{min-width:0;overflow:hidden}
 #sortieMode{position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--txt);overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));font-family:var(--font)}
 #sortieMode[hidden]{display:none}
 #sortieMode .sostop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+#sortieMode .trx{box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;flex:none}
 .sospill{min-width:48px;min-height:48px;border-radius:16px;border:0;background:#7f1d1d;color:#fff;font:800 13px var(--font)}
 .trtop .sospill{margin-left:auto}
 /* v44.4 : Plein soleil change toute la palette (ivoire / encre), pas seulement le fond. */
@@ -788,14 +796,14 @@ body.sunmode #sunDay{display:block}
     <div id="evoTrain"></div>
     <div class="card"><h3>D+ (colonnes) et distance (ligne) par semaine</h3><div class="chart" id="chW1"></div></div>
     <div class="card"><h3>Durée (h) et BPM moyen par semaine</h3><div class="chart" id="chW2"></div></div>
-    <div class="card"><h3>Totaux hebdomadaires</h3><div class="scroll" id="tblW" tabindex="0" aria-label="Totaux hebdomadaires, défilement horizontal"></div></div>
+    <div class="card"><h3>Totaux hebdomadaires</h3><div class="scroll" id="tblW" tabindex="0" role="region" aria-label="Totaux hebdomadaires, défilement horizontal"></div></div>
     <div id="refTbl"></div>
   </div>
   <div id="evoM" style="display:none">
     <div class="card"><h3>Volume mensuel : distance (colonnes) et D+ (ligne)</h3><div class="chart" id="chM1"></div></div>
     <div class="card"><h3>Tendance BPM moyen et vitesse moyenne</h3><div class="chart" id="chM2"></div></div>
     <div class="card"><h3>Sauts de corde par mois</h3><div class="chart" id="chM3"></div></div>
-    <div class="card"><h3 id="tblMTitle">Totaux mensuels</h3><div class="scroll" id="tblM" tabindex="0" aria-label="Totaux mensuels, défilement horizontal"></div>
+    <div class="card"><h3 id="tblMTitle">Totaux mensuels</h3><div class="scroll" id="tblM" tabindex="0" role="region" aria-label="Totaux mensuels, défilement horizontal"></div>
 </div>
   </div>
   <div id="evoD" style="display:none"></div>
@@ -924,7 +932,7 @@ body.sunmode #sunDay{display:block}
 </main>
 
 <div id="jjMode" class="jjmode" hidden role="dialog" aria-modal="true" aria-label="Mode Jour J" tabindex="-1"></div>
-<div id="sortieMode" hidden role="dialog" aria-modal="true" aria-label="Mode Sortie"></div>
+<div id="sortieMode" hidden role="dialog" aria-modal="true" aria-label="Mode Sortie" tabindex="0"></div>
 <div id="msLeave" hidden role="dialog" aria-modal="true" aria-labelledby="msLeaveT"><div class="card"><h2 id="msLeaveT">Enregistrement en cours</h2><p class="small">La trace n’est pas encore enregistrée dans une séance.</p><div class="row" style="flex-wrap:wrap"><button type="button" class="btn" id="msEnd">Terminer</button><button type="button" class="btn sec" id="msKeep">Continuer</button><button type="button" class="btn bad" id="msDrop">Abandonner</button></div></div></div>
 <div id="recAsk" hidden role="dialog" aria-modal="true" aria-labelledby="recAskT"><div class="card"><h2 id="recAskT">Enregistrement interrompu</h2><p class="small" id="recAskP"></p><div class="row" style="flex-wrap:wrap"><button type="button" class="btn sec" id="recResume">Reprendre l’enregistrement</button><button type="button" class="btn" id="recFinish">Terminer et créer la séance</button><button type="button" class="btn bad" id="recDrop">Abandonner</button></div></div></div>
 <div id="terrainMode" class="trmode" hidden role="dialog" aria-modal="true" aria-label="Mode Terrain" tabindex="-1">
@@ -936,8 +944,8 @@ body.sunmode #sunDay{display:block}
     <button type="button" data-trtab="soleil" role="tab">Soleil</button>
     <button type="button" data-trtab="sos" role="tab">SOS</button>
   </div>
-  <section class="trpane" data-trpane="sortie"><div class="trcard" id="trSortie"></div></section>
-  <section class="trpane on" data-trpane="ar">
+  <section class="trpane" data-trpane="sortie" tabindex="0" role="region" aria-label="Sortie, défilement"><div class="trcard" id="trSortie"></div></section>
+  <section class="trpane on" data-trpane="ar" tabindex="0" role="region" aria-label="Réalité augmentée, défilement">
     <div class="trstage" id="trStage">
       <video id="trVideo" playsinline muted autoplay></video>
       <canvas id="trCanvas"></canvas>
@@ -949,7 +957,7 @@ body.sunmode #sunDay{display:block}
       <div class="trhud" id="trHud">NO ---° · alt. — · GPS —</div>
     </div>
   </section>
-  <section class="trpane" data-trpane="trace">
+  <section class="trpane" data-trpane="trace" tabindex="0" role="region" aria-label="Trace, défilement">
     <div class="trcard">
       <h3>Trace GPX</h3>
       <p class="small" id="trTrackName">Aucune trace importée.</p>
@@ -967,7 +975,7 @@ body.sunmode #sunDay{display:block}
     <canvas id="trProfile" height="170" hidden style="width:100%;background:#120404;border-radius:12px"></canvas>
     <canvas id="trMap" height="165" hidden style="width:100%;background:#120404;border-radius:12px"></canvas>
   </section>
-  <section class="trpane" data-trpane="soleil">
+  <section class="trpane" data-trpane="soleil" tabindex="0" role="region" aria-label="Soleil, défilement">
     <div class="trcard">
       <h3>Éphémérides NOAA</h3>
       <p class="small" id="trSunWhere"></p>
@@ -995,7 +1003,7 @@ body.sunmode #sunDay{display:block}
       </div>
     </div>
   </section>
-  <section class="trpane" data-trpane="sos">
+  <section class="trpane" data-trpane="sos" tabindex="0" role="region" aria-label="SOS, défilement">
     <div class="trcard">
       <h3>Ma position</h3>
       <div class="trpos" id="trPos">—</div>
@@ -1008,7 +1016,7 @@ body.sunmode #sunDay{display:block}
   </section>
 </div>
 <div id="trStrobe" aria-hidden="true"><div id="trStrobeSym" style="font-size:64px;font-weight:900">SOS</div><button type="button" class="trstrobe" id="trStrobeStop">Arrêter le stroboscope</button></div>
-<div id="retSheet" class="retsheet" hidden role="dialog" aria-modal="true" aria-labelledby="retTitle">
+<div id="retSheet" class="retsheet" hidden role="dialog" aria-modal="true" aria-labelledby="retTitle" tabindex="0">
   <div class="grab" aria-hidden="true"><i></i></div>
   <div class="eyebrow2">Sortie terminée</div>
   <div class="ret-head"><h2 id="retTitle">Sortie</h2><span id="retBadge" class="seal no">Sommet non atteint</span></div>
@@ -1055,7 +1063,7 @@ body.sunmode #sunDay{display:block}
     <div class="ask-acts" id="askActs"></div>
   </div>
 </div>
-<div id="dateSheet" class="retsheet" hidden role="dialog" aria-modal="true" aria-labelledby="dateTitle">
+<div id="dateSheet" class="retsheet" hidden role="dialog" aria-modal="true" aria-labelledby="dateTitle" tabindex="0">
   <div class="sheet-head"><h2 id="dateTitle">Date prévue</h2><button type="button" class="xbtn" id="dateX" aria-label="Fermer">✕</button></div>
   <p class="small mut" id="dateLead" style="margin:0 0 10px"></p>
   <label for="dateIn">Jour de la sortie</label>
@@ -1814,14 +1822,6 @@ function sessionEmpty(s){
   return dur<=0 && dist<=0 && dp<=0;
 }
 function pl(n,sing,plur){ n=Math.max(0,Math.round(+n||0)); return n+' '+(n>1?plur:sing); }
-function sessionEmpty(s){
-  if(!s) return true;
-  const t=s.type||'', dur=+s.dur||0, dist=+s.dist||0, dp=+s.dplus||0, sauts=+s.sauts||0, ex=String(s.exos||'').trim();
-  if(t==='Musculation') return dur<=0 && !ex;
-  if(t==='Corde à sauter') return dur<=0 && sauts<=0;
-  if(/tapis/i.test(t)) return dur<=0 && dist<=0;
-  return dur<=0 && dist<=0 && dp<=0;
-}
 function dFR(iso){ if(!iso) return ''; const [y,m,d]=iso.split('-'); return d+'/'+m+'/'+y; }
 function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 const ISO_D=/^\d{4}-\d{2}-\d{2}$/;
@@ -2526,11 +2526,11 @@ function renderEquip(){ try{ renderSac(); }catch(e){ console.warn('sac',e); }
     +`<div class="bw" style="grid-column:1/-1">🎒 <b>Poids de base : ${fmtW(BW.w)}</b> <span class="small mut">(articles cochés, hors eau/nourriture/consommables)</span>${BW.miss?`<div class="small miss">⚠ ${BW.miss} article${BW.miss>1?'s':''} coché${BW.miss>1?'s':''} sans poids renseigné : total sous-estimé. Ajoute leur poids via ✏️.</div>`:`<div class="small mut">Tous les articles cochés ont un poids renseigné.</div>`}</div>`;
   $('eqList').innerHTML=DB.equip.map(c=>{ const st=c.items.reduce((t,i)=>t+(i.price||0),0); const done=c.items.filter(i=>i.bought).length; const cw=catWeight(c);
     return `<div class="card" data-cat="${esc(c.id)}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(c.name)} <span class="small mut">${done}/${c.items.length}${st?' · '+f(st,2)+' €':''}${cw.w?' · 🎒 '+fmtW(cw.w):''}${cw.miss?' · ⚠ '+cw.miss+' sans poids':''}</span></h3>
-      <div><button class="iconbtn" data-act="rencat" aria-label="Renommer la catégorie">✏️</button><button class="iconbtn" data-act="delcat" aria-label="Supprimer la catégorie">🗑️</button></div></div>
-      ${c.items.map(i=>{ const u=i.url?safeUrl(i.url):null; return `<div class="eq${i.bought?' done':''}" data-item="${esc(i.id)}"><input type="checkbox" data-act="tog" ${i.bought?'checked':''} aria-label="${esc('Acheté : '+i.name)}">
+      <div class="eqacts"><button class="iconbtn" data-act="rencat" aria-label="Renommer la catégorie">✏️</button><button class="iconbtn" data-act="delcat" aria-label="Supprimer la catégorie">🗑️</button></div></div>
+      ${c.items.map(i=>{ const u=i.url?safeUrl(i.url):null; return `<div class="eq${i.bought?' done':''}" data-item="${esc(i.id)}"><label class="eqck"><input type="checkbox" data-act="tog" ${i.bought?'checked':''} aria-label="${esc('Acheté : '+i.name)}"></label>
         <div class="nm"><b>${esc(i.name)}</b>${i.note?`<div class="small mut">${esc(i.note)}</div>`:''}${u?`<div><a class="eq-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">🔗 Voir / acheter</a></div>`:''}</div>
         ${i.wg?`<span class="pr">⚖️ ${fmtW(i.wg)}</span>`:''}<span class="pr">${i.price!=null?f(i.price,2)+' €':''}</span>
-        <button class="iconbtn" data-act="edit" aria-label="${esc('Modifier : '+i.name)}">✏️</button><button class="iconbtn" data-act="del" aria-label="${esc('Supprimer : '+i.name)}">🗑️</button></div>`; }).join('')}
+        <div class="eqacts"><button class="iconbtn" data-act="edit" aria-label="${esc('Modifier : '+i.name)}">✏️</button><button class="iconbtn" data-act="del" aria-label="${esc('Supprimer : '+i.name)}">🗑️</button></div></div>`; }).join('')}
       <div class="row" style="margin-top:8px"><input data-new="name" placeholder="Nouvel article" style="flex:2;min-width:140px"><input data-new="price" placeholder="Prix €" inputmode="decimal" style="flex:1;min-width:80px"><input data-new="wg" placeholder="Poids g" inputmode="numeric" style="flex:1;min-width:80px"><input data-new="url" placeholder="Lien https://… (optionnel)" inputmode="url" style="flex:2;min-width:160px"><button class="btn sm" data-act="add">Ajouter</button></div></div>`; }).join('') || '<div class="card mut">Aucune catégorie.</div>';
 }
 async function equipClick(e){
@@ -3367,7 +3367,7 @@ function renderPoids(){
   h+=`<div class="card"><h3>Évolution du poids (kg) — ${userChartWeeks()} dernières semaines</h3><div class="chart" id="chWt"></div>${L.length<2?'<p class="small mut">Le graphique se remplira avec les prochaines pesées.</p>':''}<p class="small mut">Touche le graphique ou déplace le curseur pour le détail d’une pesée. Période réglable dans Données → Préférences.</p></div>
    <div class="card"><h3>Graisse et muscle (%)</h3><div class="chart" id="chWc"></div></div>`;
   // Tableau des écarts
-  h+=`<div class="card"><h3>Toutes les mesures</h3><div class="scroll" tabindex="0" aria-label="Mesures de composition, défilement horizontal"><table class="tbl"><tr><th>Mesure</th><th>Actuel</th>${p?'<th>Δ préc.</th><th>Δ 30 j</th><th>Δ début</th>':''}</tr>${WF.filter(([k])=>c[k]!=null).map(([k,l,u,d])=>`<tr><td>${l}</td><td>${SIGNED_W.has(k)&&c[k]>0?'+':''}${f(c[k],d)}${u?' '+u:''}</td>${p?`<td>${deltaHTML(wDelta(c,p,k),k)}</td><td>${p30&&p30!==c?deltaHTML(wDelta(c,p30,k),k):'–'}</td><td>${first!==c?deltaHTML(wDelta(c,first,k),k):'–'}</td>`:''}</tr>`).join('')}</table></div>
+  h+=`<div class="card"><h3>Toutes les mesures</h3><div class="scroll" tabindex="0" role="region" aria-label="Mesures de composition, défilement horizontal"><table class="tbl"><tr><th>Mesure</th><th>Actuel</th>${p?'<th>Δ préc.</th><th>Δ 30 j</th><th>Δ début</th>':''}</tr>${WF.filter(([k])=>c[k]!=null).map(([k,l,u,d])=>`<tr><td>${l}</td><td>${SIGNED_W.has(k)&&c[k]>0?'+':''}${f(c[k],d)}${u?' '+u:''}</td>${p?`<td>${deltaHTML(wDelta(c,p,k),k)}</td><td>${p30&&p30!==c?deltaHTML(wDelta(c,p30,k),k):'–'}</td><td>${first!==c?deltaHTML(wDelta(c,first,k),k):'–'}</td>`:''}</tr>`).join('')}</table></div>
    <p class="small mut" style="margin:8px 0 0">Valeurs estimées par la balance (impédancemétrie) : indicatives, à comparer dans les mêmes conditions (matin, à jeun). Vert = évolution favorable.</p></div>`;
   // Historique
   h+=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:4px"><h3 style="margin:0">Historique (${L.length})</h3><div class="row"><button class="btn sm sec" data-w-new>＋ Saisir</button><button class="btn sm" data-imp-open>📷 Importer</button></div></div>
@@ -3412,7 +3412,7 @@ function dedupeRef(db){ let ch=false; const now=Date.now();
     if(!o.lieu&&r.lieu) o.lieu=r.lieu; o.ref=true; if(r.objs&&!o.objs) o.objs=r.objs; for(const k of Object.keys(r)) if(o[k]==null&&r[k]!=null) o[k]=r[k]; o.updatedAt=now; ch=true; }
   return ch; }
 function refTableHTML(){ const L=DB.sessions.filter(isOutdoorHike).sort(byDateDesc); if(!L.length) return '';
-  return `<div class="card"><h3>⛰️ Sorties en montagne (référence)</h3><div class="scroll" tabindex="0" aria-label="Sorties de référence, défilement horizontal"><table class="tbl"><tr><th>Date</th><th style="text-align:left">Lieu</th><th>km</th><th>D+ m</th><th>Durée</th><th>FC moy/max</th><th>km/h</th><th>m/h</th><th>Alt. max</th></tr>${L.map(s=>`<tr><td>${dFR(s.date)}</td><td style="text-align:left;white-space:normal;min-width:96px" title="${esc(s.lieu||'')}">${esc((s.lieu||s.type).split(' – ')[0])}</td><td>${f(s.dist,2)}</td><td>${f(s.dplus,0)}</td><td>${fmtDur(s.dur)}</td><td>${s.bpm?esc(s.bpm+(s.bpmMax?' / '+s.bpmMax:'')):'–'}</td><td>${f(speed(s),1)}</td><td>${s.dplus>0?f(vasc(s),0):'–'}</td><td>${f(s.altMax,0)}</td></tr>`).join('')}</table></div>
+  return `<div class="card"><h3>⛰️ Sorties en montagne (référence)</h3><div class="scroll" tabindex="0" role="region" aria-label="Sorties de référence, défilement horizontal"><table class="tbl"><tr><th>Date</th><th style="text-align:left">Lieu</th><th>km</th><th>D+ m</th><th>Durée</th><th>FC moy/max</th><th>km/h</th><th>m/h</th><th>Alt. max</th></tr>${L.map(s=>`<tr><td>${dFR(s.date)}</td><td style="text-align:left;white-space:normal;min-width:96px" title="${esc(s.lieu||'')}">${esc((s.lieu||s.type).split(' – ')[0])}</td><td>${f(s.dist,2)}</td><td>${f(s.dplus,0)}</td><td>${fmtDur(s.dur)}</td><td>${s.bpm?esc(s.bpm+(s.bpmMax?' / '+s.bpmMax:'')):'–'}</td><td>${f(speed(s),1)}</td><td>${s.dplus>0?f(vasc(s),0):'–'}</td><td>${f(s.altMax,0)}</td></tr>`).join('')}</table></div>
   <div class="small mut" style="margin-top:6px">Repères pour comparer tes séances d’entraînement à de vraies sorties en terrain montagneux (vitesse et m/h incluent les pauses).</div></div>`; }
 /* ---------- Activité quotidienne (carte « Statistiques » Mi Fitness, une entrée par jour) ---------- */
 const DAILY_F=[['pas','Pas','pas'],['kcal','Calories','kcal'],['actMin','Durée de l’activité','min'],['pausesActives','Pauses actives','coups']];
@@ -3487,7 +3487,7 @@ function renderDaily(){ const box=$('evoD'); if(!box) return; const S=dailyStats
     <div class="card"><h3>Moyennes hebdomadaires : pas/jour (colonnes) et kcal/jour (ligne)</h3><div class="chart" id="chD2"></div></div>
     <div class="card"><h3>Régularité (8 semaines)</h3><div class="cal"><span></span>${['L','M','M','J','V','S','D'].map(x=>`<span style="text-align:center">${x}</span>`).join('')}${cal.join('')}</div>
       <div class="legend"><span><i style="background:linear-gradient(135deg,#fb923c,#34b38a)"></i>séance</span><span><i style="background:#34b38a"></i>journée active</span><span><i style="background:rgba(124,200,234,.28)"></i>repos</span><span><i style="background:rgba(255,255,255,.05)"></i>pas de données</span></div></div>
-    <div class="card"><h3>Moyennes par semaine</h3><div class="scroll" tabindex="0" aria-label="Moyennes par semaine, défilement horizontal"><table class="tbl"><tr><th>Semaine</th><th>Jours</th><th>Pas/j</th><th>kcal/j</th><th>min/j</th><th>Actifs</th><th>Repos</th></tr>${wk.slice().reverse().filter(w=>w.n||w.days.some(d=>S.state(d)==='train')).map(w=>`<tr><td>S${isoWeek(parseISO(w.mon))} ${dFR(w.mon).slice(0,5)}</td><td>${w.n}</td><td>${f(w.pas,0)}</td><td>${f(w.kcal,0)}</td><td>${f(w.min,0)}</td><td>${w.days.filter(d=>/train|active/.test(S.state(d))).length}</td><td>${w.days.filter(d=>S.state(d)==='rest').length}</td></tr>`).join('')}</table></div></div>
+    <div class="card"><h3>Moyennes par semaine</h3><div class="scroll" tabindex="0" role="region" aria-label="Moyennes par semaine, défilement horizontal"><table class="tbl"><tr><th>Semaine</th><th>Jours</th><th>Pas/j</th><th>kcal/j</th><th>min/j</th><th>Actifs</th><th>Repos</th></tr>${wk.slice().reverse().filter(w=>w.n||w.days.some(d=>S.state(d)==='train')).map(w=>`<tr><td>S${isoWeek(parseISO(w.mon))} ${dFR(w.mon).slice(0,5)}</td><td>${w.n}</td><td>${f(w.pas,0)}</td><td>${f(w.kcal,0)}</td><td>${f(w.min,0)}</td><td>${w.days.filter(d=>/train|active/.test(S.state(d))).length}</td><td>${w.days.filter(d=>S.state(d)==='rest').length}</td></tr>`).join('')}</table></div></div>
     <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:4px"><h3 style="margin:0">Historique (${L.length})</h3><button class="btn sm sec" id="btnExpD2">CSV</button></div>
       ${L.slice(0,60).map((x,i)=>(i===10?'<details class="small"><summary>Journées plus anciennes ('+(Math.min(60,L.length)-10)+')</summary>':'')+`<div class="drow"><div class="nm"><b>${dayLbl(x.date)}</b> <span class="small mut">${x.date.slice(0,4)}</span><div class="small">${f(x.pas,0)} pas · ${f(x.kcal,0)} kcal · ${dayThird(x)}${S.state(x.date)==='train'?' · ⛰️ séance':''}</div></div><button class="btn sm sec" data-d-edit="${esc(x.date)}" aria-label="Modifier">✏️</button><button class="btn sm bad" data-d-del="${esc(x.date)}" aria-label="Supprimer">🗑️</button></div>`).join('')}${L.length>10?'</details>':''}
       ${L.length>60?`<div class="small mut">… ${L.length-60} journées plus anciennes (export CSV)</div>`:''}</div>`;
@@ -3542,7 +3542,7 @@ const DAYV={ P:[['7','7 j'],['28','4 sem.'],['84','12 sem.'],['182','26 sem.'],[
       <div class="card"><h3 style="margin-top:0">${MM[1]} ${R.n>45?'— moyenne par semaine':'par jour'} (${per})</h3><div class="chart" id="chDV1">${first?'<div class="sk" style="height:200px;border-radius:12px"></div>':''}</div>
         <div class="small mut">${R.n>45?'Colonnes : moyenne par jour de chaque semaine ; ligne : moyenne glissante sur 4 semaines.':'Colonnes : chaque jour ; ligne : moyenne glissante sur 7 jours.'} Glisse le doigt sur le graphique pour lire chaque valeur.</div></div>
       <div class="card"><h3 style="margin-top:0">${MM[1]} : moyenne par jour de la semaine (${per})</h3><div class="chart" id="chDV2">${first?'<div class="sk" style="height:200px;border-radius:12px"></div>':''}</div></div>
-      <div class="card"><h3 style="margin-top:0">Détail par jour</h3><div class="scroll" tabindex="0" aria-label="Détail par jour, défilement horizontal"><table class="tbl dtbl"><tr><th>Jour</th><th>Pas</th><th>kcal</th><th>min</th></tr>${rows||'<tr><td colspan="4" class="mut">Aucune donnée sur cette période</td></tr>'}</table></div>
+      <div class="card"><h3 style="margin-top:0">Détail par jour</h3><div class="scroll" tabindex="0" role="region" aria-label="Détail par jour, défilement horizontal"><table class="tbl dtbl"><tr><th>Jour</th><th>Pas</th><th>kcal</th><th>min</th></tr>${rows||'<tr><td colspan="4" class="mut">Aucune donnée sur cette période</td></tr>'}</table></div>
         <div class="small mut" style="margin-top:6px">✓ = objectif de ${f(goal,0)} pas atteint. Pour corriger une journée : Évolution › Quotidien.</div></div>`;
     this._R=R; this._P=P; this._wd=wd;
     if(!first) this.drawCharts(); },
@@ -4773,9 +4773,10 @@ const TERRAIN={
     const o=r.n&&OBJECTIFS.find(x=>x.n===+r.n);
     const p=$('recAskP'); if(p) p.textContent=(r.pts.length+' points'+(o?' · '+o.sommet:'')+' · la trace n’est pas encore une séance.');
     d.hidden=false;
+    if(typeof TRAP!=='undefined') TRAP.on(d,{focus:$('recResume')});
   },
   resumeRec(r){
-    const d=$('recAsk'); if(d) d.hidden=true;
+    const d=$('recAsk'); if(d){ if(typeof TRAP!=='undefined') TRAP.off(d); d.hidden=true; }
     this.rec={on:true,pts:(r.pts||[]).slice(),t0:r.t0||Date.now()};
     this._recN=this.rec.pts.length; this._recT=Date.now();
     if(r.n) this.pendingN=+r.n;
@@ -5190,6 +5191,7 @@ function procheText(o, back, alertH){
   const dep=I.start?I.start.nm:o.depart;
   return 'Je pars à '+o.sommet+' ('+o.altSom+' m) depuis '+dep+'. Retour prévu '+(back||'—')+'. Si tu n’as pas de nouvelles à '+(alertH||'—')+', appelle le 112.';
 }
+function procheClose(){ const d=$('procheDlg'); if(!d||d.hidden) return; if(typeof TRAP!=='undefined') TRAP.off(d); d.hidden=true; }
 function procheOpen(n){
   const o=OBJECTIFS.find(x=>x.n===+n)||nextObjective()||OBJECTIFS[0];
   const p=procheLoad();
@@ -5202,6 +5204,7 @@ function procheOpen(n){
   $('pr_name').value=p.name||''; $('pr_tel').value=p.tel||''; $('pr_back').value=back; $('pr_alert').value=al;
   $('procheDlg').dataset.n=o.n; $('procheDlg').hidden=false;
   prochePaint();
+  if(typeof TRAP!=='undefined') TRAP.on($('procheDlg'),{focus:$('pr_name')});
 }
 function prochePaint(){
   const n=+$('procheDlg').dataset.n, o=OBJECTIFS.find(x=>x.n===n)||OBJECTIFS[0];
@@ -5261,6 +5264,7 @@ const RETOUR={
     const fx=$('retFix'); if(fx) fx.setAttribute('aria-expanded','false');
     this.refresh();
     $('retSheet').hidden=false;
+    if(typeof TRAP!=='undefined') TRAP.on($('retSheet'),{focus:$('rsCancel')});
   },
   refresh(){
     const dist=num($('rs_dist').value), dur=hms($('rs_dur').value);
@@ -5282,7 +5286,7 @@ const RETOUR={
     $('retTrace').textContent=$('rs_faitHint').textContent;
     $('retFaitLine').textContent=fait?'L’objectif sera marqué Fait.':'L’objectif ne sera pas marqué Fait.';
   },
-  close(){ const e=$('retSheet'); if(e) e.hidden=true; this.track=null; },
+  close(){ const e=$('retSheet'); if(e){ if(typeof TRAP!=='undefined') TRAP.off(e); e.hidden=true; } this.track=null; },
   create(){
     if(!this.isOpen()) return false;
     const dist=num($('rs_dist').value), dplus=num($('rs_dplus').value), dur=hms($('rs_dur').value), bpm=num($('rs_bpm').value);
@@ -5308,8 +5312,9 @@ const MS={
   n:null, pending:null,
   isOpen(){ const e=$('sortieMode'); return !!(e&&!e.hidden); },
   open(n){ this.n=+n; sacEnsureBag(this.n); const el=$('sortieMode'); if(!el) return; el.hidden=false; this.paint();
-    try{ if(!(history.state&&history.state.ms)) history.pushState({ms:1},''); }catch(e){} },
-  close(fromPop){ const el=$('sortieMode'); if(el) el.hidden=true; if(!fromPop&&history.state&&history.state.ms){ try{ history.back(); }catch(e){} } },
+    try{ if(!(history.state&&history.state.ms)) history.pushState({ms:1},''); }catch(e){}
+    if(typeof TRAP!=='undefined') TRAP.on(el,{focus:el.querySelector('[data-msx]')}); },
+  close(fromPop){ const el=$('sortieMode'); if(el){ if(typeof TRAP!=='undefined') TRAP.off(el); el.hidden=true; } if(!fromPop&&history.state&&history.state.ms){ try{ history.back(); }catch(e){} } },
   paint(){ const el=$('sortieMode'); if(!el||el.hidden){ this.paintMarche(); return; }
     const o=OBJECTIFS.find(x=>x.n===this.n); if(!o) return;
     const st=objState(o.n), day=(st.datePrevue&&st.datePrevue>=todayISO())?st.datePrevue:todayISO();
@@ -5324,6 +5329,7 @@ const MS={
       ${late?'<button type="button" class="btn" data-msdate style="min-height:48px">Choisir une autre date</button>':'<button type="button" class="btn" data-mspartir style="min-height:52px">Partir</button>'}
       <p class="small mut" style="margin-top:12px">${esc('La trace de l’appli est une trace d’appoint : garde l’écran allumé si tu veux qu’elle soit complète, et utilise ta montre ou Mi Fitness comme référence.')}</p>
       <button type="button" class="btn sec" data-mssun style="min-height:44px;margin-top:8px">Plein soleil</button>`;
+    if(typeof TRAP!=='undefined'&&TRAP.s.some(x=>x.root===el)&&!el.contains(document.activeElement)){ const x=el.querySelector('[data-msx]'); if(x) x.focus(); }
   },
   paintMarche(now){ const box=$('trSortie'); if(!box||!TERRAIN.isOpen()) return;
     const n=this.n||TERRAIN.pendingN||(jjState()&&jjState().n); const o=n&&OBJECTIFS.find(x=>x.n===+n);
@@ -5339,9 +5345,9 @@ const MS={
   armMarche(){ clearInterval(this._t); if(!this.sortieOn()) return; this._t=setInterval(()=>{ if(document.visibilityState==='hidden'||!this.sortieOn()) return; this.paintMarche(); },15000); },
   stopMarche(){ clearInterval(this._t); this._t=0; },
   partir(){ const n=this.n; if(!n) return; let s=jjState(); if(!s||+s.n!==+n) s={n:+n,start:null,sum:null,adj:0,bag:{}}; s.start=Date.now(); jjSave(s);
-    const el=$('sortieMode'); if(el) el.hidden=true; TERRAIN.pendingN=n; show('terrain'); try{ TERRAIN.recStart(); }catch(e){} try{ TERRAIN.tab('sortie'); }catch(e){} this.paintMarche(); this.armMarche(); },
-  askLeave(next){ this.pending=next||this.pending||'obj'; const d=$('msLeave'); if(d) d.hidden=false; },
-  finishLeave(kind){ const d=$('msLeave'); if(d) d.hidden=true; const next=this.pending||'obj';
+    const el=$('sortieMode'); if(el){ if(typeof TRAP!=='undefined') TRAP.off(el); el.hidden=true; } TERRAIN.pendingN=n; show('terrain'); try{ TERRAIN.recStart(); }catch(e){} try{ TERRAIN.tab('sortie'); }catch(e){} this.paintMarche(); this.armMarche(); },
+  askLeave(next){ this.pending=next||this.pending||'obj'; const d=$('msLeave'); if(d){ d.hidden=false; if(typeof TRAP!=='undefined') TRAP.on(d,{focus:$('msKeep')}); } },
+  finishLeave(kind){ const d=$('msLeave'); if(d){ if(typeof TRAP!=='undefined') TRAP.off(d); d.hidden=true; } const next=this.pending||'obj';
     if(kind==='keep'){ try{ if(!(history.state&&history.state.ms)) history.pushState({ms:1},''); }catch(e){} return; }
     show._force=true; this.stopMarche();
     if(kind==='end'){ try{ TERRAIN.recStop(); }catch(e){} }
@@ -5407,13 +5413,13 @@ function openDateSheet(n){ const o=OBJECTIFS.find(x=>x.n===+n); if(!o) return; c
   $('dateSheet').dataset.n=String(o.n); $('dateLead').textContent=o.sommet+' · '+o.iti+'. Tu restes sur l’accueil.';
   $('dateIn').value=isoOrEmpty(st.datePrevue)||todayISO(); datePreview();
   $('dateSheet').hidden=false; try{ history.pushState({date:1},''); }catch(e){}
-  setTimeout(()=>{ try{ $('dateIn').focus(); }catch(e){} },30);
+  if(typeof TRAP!=='undefined') TRAP.on($('dateSheet'),{focus:$('dateIn')});
 }
 function datePreview(){ const n=+$('dateSheet').dataset.n, o=OBJECTIFS.find(x=>x.n===n), iso=$('dateIn').value;
   if(!o||!iso){ $('dateTimes').textContent=''; return; }
   const P=planHoraire(o, iso); $('dateTimes').textContent=homeDateLabel(iso)+' · '+planPhrase(P);
 }
-function closeDateSheet(fromPop){ const el=$('dateSheet'); if(!el||el.hidden) return; el.hidden=true;
+function closeDateSheet(fromPop){ const el=$('dateSheet'); if(!el||el.hidden) return; if(typeof TRAP!=='undefined') TRAP.off(el); el.hidden=true;
   if(!fromPop&&history.state&&history.state.date){ try{ history.back(); }catch(e){} } }
 function saveDateSheet(){ const n=+$('dateSheet').dataset.n, iso=$('dateIn').value; if(!n) return;
   if(iso&&!/^\d{4}-\d{2}-\d{2}$/.test(iso)){ toast('Date invalide.'); return; }
@@ -5570,7 +5576,7 @@ function initUI(){
   $('sheetBg').addEventListener('click',()=>{ if(IMP.isOpen()){ IMP.close(); return; } fillForm(null); show(curPage); });
   $('btnSheetX').addEventListener('click',()=>{ fillForm(null); show(curPage); });
   addEventListener('keydown',e=>{ if(e.key==='Escape'&&ask.isOpen()){ e.preventDefault(); e.stopPropagation(); ask._end(false); } }, true);
-  addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ const c=e.target.closest&&e.target.closest('[data-day-open]'); if(c&&e.target===c){ e.preventDefault(); DAYV.open(); } return; } if(e.key!=='Escape') return; if(ask.isOpen()) return; if(RETOUR.isOpen()){ e.preventDefault(); RETOUR.close(); return; } if($('procheDlg')&&!$('procheDlg').hidden){ e.preventDefault(); $('procheDlg').hidden=true; return; } if(TERRAIN.isOpen()){ e.preventDefault(); const back=TERRAIN.back||'obj'; TERRAIN.stop(); show(back); return; } if(ANA.isOpen()){ ANA.close(); return; } if(DAYV.isOpen()){ DAYV.close(); return; } if(IMP.isOpen()){ IMP.close(); return; } if($('jjMode')&&!$('jjMode').hidden){ e.preventDefault(); jjClose(); return; } /* v39.1 UX-2 */ if($('ascDlg')&&$('ascDlg').classList.contains('on')){ e.preventDefault(); ASC.closeDlg(); return; } /* v39.1 UX-2 */ if(document.body.classList.contains('sheet-open')){ fillForm(null); show(curPage); } else if(curPage==='sum') closeSummit(); });
+  addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ const c=e.target.closest&&e.target.closest('[data-day-open]'); if(c&&e.target===c){ e.preventDefault(); DAYV.open(); } return; } if(e.key!=='Escape') return; if(ask.isOpen()) return; if($('msLeave')&&!$('msLeave').hidden){ e.preventDefault(); MS.finishLeave('keep'); return; } if($('recAsk')&&!$('recAsk').hidden){ e.preventDefault(); const d=$('recAsk'); if(typeof TRAP!=='undefined') TRAP.off(d); d.hidden=true; return; } if($('dateSheet')&&!$('dateSheet').hidden){ e.preventDefault(); closeDateSheet(); return; } if(RETOUR.isOpen()){ e.preventDefault(); RETOUR.close(); return; } if($('procheDlg')&&!$('procheDlg').hidden){ e.preventDefault(); procheClose(); return; } if(typeof MS!=='undefined'&&MS.isOpen()){ e.preventDefault(); MS.close(); return; } if(TERRAIN.isOpen()){ e.preventDefault(); const back=TERRAIN.back||'obj'; TERRAIN.stop(); show(back); return; } if(ANA.isOpen()){ ANA.close(); return; } if(DAYV.isOpen()){ DAYV.close(); return; } if(IMP.isOpen()){ IMP.close(); return; } if($('jjMode')&&!$('jjMode').hidden){ e.preventDefault(); jjClose(); return; } /* v39.1 UX-2 */ if($('ascDlg')&&$('ascDlg').classList.contains('on')){ e.preventDefault(); ASC.closeDlg(); return; } /* v39.1 UX-2 */ if(document.body.classList.contains('sheet-open')){ fillForm(null); show(curPage); } else if(curPage==='sum') closeSummit(); });
   addEventListener('popstate',()=>{ if(ask._skip){ ask._skip=false; return; } if(ask.isOpen()){ ask._end(false, true); return; } const hs=history.state;
     if(ANA.skipPop){ ANA.skipPop=false; if(ANA.isOpen()&&!(hs&&hs.ana)) try{ history.pushState({ana:1},''); }catch(e){} return; } /* v38 / v38.1 */
     if(IMP.skipPop){ IMP.skipPop=false; if(IMP.isOpen()&&!(hs&&hs.imp)) try{ history.pushState({imp:1},''); }catch(e){} return; } // v39
@@ -5666,7 +5672,7 @@ function init(){
   ['rs_obj','rs_type'].forEach(id=>{ const el=$(id); if(el) el.addEventListener('change',()=>RETOUR.refresh()); });
   if($('rs_fait')) $('rs_fait').addEventListener('change',()=>RETOUR.refresh());
   if($('retFix')) $('retFix').addEventListener('click',()=>{ const ed=$('retEdit'); if(!ed) return; const on=ed.hidden; ed.hidden=!on; $('retFix').setAttribute('aria-expanded', on?'true':'false'); if(on){ const f=$('rs_dist'); if(f) f.focus(); } });
-  if(prX) prX.addEventListener('click',()=>{ $('procheDlg').hidden=true; });
+  if(prX) prX.addEventListener('click',()=>{ procheClose(); });
   $('fltType').addEventListener('change',renderJList); $('fltPer').addEventListener('change',renderJList);
   { let t; $('jSearch').addEventListener('input',()=>{ clearTimeout(t); t=setTimeout(renderJList,150); }); }
   $('sessList').addEventListener('toggle',jToggle,true);
@@ -5698,8 +5704,8 @@ function init(){
   });
   document.addEventListener('click',e=>{
     if(e.target.id==='recResume'){ const r=TERRAIN.recLoad(); if(r) TERRAIN.resumeRec(r); }
-    else if(e.target.id==='recFinish'){ const r=TERRAIN.recLoad(); const d=$('recAsk'); if(d) d.hidden=true; if(r){ TERRAIN.rec={on:true,pts:r.pts||[],t0:r.t0||Date.now()}; if(r.n) TERRAIN.pendingN=+r.n; TERRAIN.recStop(); } }
-    else if(e.target.id==='recDrop'){ const d=$('recAsk'); if(d) d.hidden=true; TERRAIN.rec={on:false,pts:[],t0:0}; TERRAIN.recClear(); TERRAIN.wakeRelease(); try{ jjSave(null); }catch(err){} }
+    else if(e.target.id==='recFinish'){ const r=TERRAIN.recLoad(); const d=$('recAsk'); if(d){ if(typeof TRAP!=='undefined') TRAP.off(d); d.hidden=true; } if(r){ TERRAIN.rec={on:true,pts:r.pts||[],t0:r.t0||Date.now()}; if(r.n) TERRAIN.pendingN=+r.n; TERRAIN.recStop(); } }
+    else if(e.target.id==='recDrop'){ const d=$('recAsk'); if(d){ if(typeof TRAP!=='undefined') TRAP.off(d); d.hidden=true; } TERRAIN.rec={on:false,pts:[],t0:0}; TERRAIN.recClear(); TERRAIN.wakeRelease(); try{ jjSave(null); }catch(err){} }
   });
   addEventListener('popstate',function(ev){ if(ask.isOpen()) return; if(!(TERRAIN.rec&&TERRAIN.rec.on)&&!(MS.isOpen()&&!(history.state&&history.state.ms))) return;
     if(TERRAIN.rec&&TERRAIN.rec.on){ ev.stopImmediatePropagation(); MS.askLeave(); try{ history.pushState({ms:1},''); }catch(e){} }
