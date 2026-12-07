@@ -2171,7 +2171,7 @@ function FIXTURE() {
     await p.evaluate(() => { localStorage.setItem(KEY+'.jourj', JSON.stringify({n:4,start:Date.now()-3600e3,sum:null,adj:0,bag:{}})); });
     await p.reload({waitUntil:'networkidle0'}); await W(500);
     const r = await p.evaluate(() => ({open:!$('jjMode').hidden, n:(jjState()||{}).n, body:document.body.classList.contains('jj-on')}));
-    ok(r.open && r.n === 4 && r.body, 'v39.1 TER-2 : Jour J rouvert au démarrage si sortie < 18 h', r);
+    ok(!r.open && r.n === 4 && !r.body, 'v44.2 : Jour J n’est pas rouvert sans enregistrement (l’état reste en local)', r);
     ok(p.errs.length === 0, 'v39.1 TER-2 : aucune erreur JS', p.errs); await ctx.close(); }
 
   // UX-2 Escape
@@ -3226,8 +3226,8 @@ function FIXTURE() {
     ok(p.errs.length===0, 'v44.1 : aucune erreur JS', p.errs);
     await ctx.close(); }
 
-  // ---------- 50. v44.1.1 : veille du 07/12/2026 (fiches seulement) ----------
-  out.push('50. v44.1.1 : veille du 07/12/2026');
+  // ---------- 51. v44.2.1 : veille du 07/12/2026 (fiches seulement) ----------
+  out.push('51. v44.2.1 : veille du 07/12/2026');
   { const [ctx, p] = await fresh(BASE + '/index.html');
     const R = await p.evaluate(() => {
       const by = (n, sommet) => { const o = OBJECTIFS.find(x => x.n === n); return o && o.sommet === sommet ? o : null; };
@@ -3279,13 +3279,75 @@ function FIXTURE() {
     ok(/Route du Saut/.test(R.san) && /route des Ruines fermée pour tout l’hiver depuis le 16\/11\/2026/i.test(R.san) && /02 et 03\/12\/2026/.test(R.san) && /Brévières/.test(R.san) && R.saut && R.ruines && R.pida && R.sau.includes(ruU) && R.sau.includes(pidaU), 'Grande Sassière : route du Saut gardée, Ruines et PIDA ajoutés', R.san);
     ok(/délicat \(verglas, neige\)/.test(R.winter) && /11 au 18\/11\/2026/.test(R.infos1) && /Hivernales/.test(R.infos1) && /rouvert depuis le 05\/12\/2026/i.test(R.infos6), 'onglet Infos : Muletiers (éboulement, hiver) et Pic du Midi (réouverture)', {infos1: R.infos1.slice(0, 180), infos6: R.infos6.slice(0, 180)});
     ok(R.data === 4 && /19\/03\/2027/.test(R.gear) && SWV >= 44.1, 'DATA_VERSION reste 4 ; le libellé matériel Turtmannhütte n’est pas une fiche ; cache ' + SWC, R.data);
-    ok(p.errs.length === 0, 'v44.1.1 : aucune erreur JS', p.errs);
+    ok(p.errs.length === 0, 'v44.2.1 : aucune erreur JS', p.errs);
+    await ctx.close(); }
+
+  // ---------- 50. v44.2 : lot GPS ----------
+  out.push('50. v44.2 : trace, dénivelé, sous-échantillonnage, gravi');
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    const R = await p.evaluate(() => {
+      localStorage.setItem(REC_KEY, 'rec-hors-export-xyz');
+      const exp = JSON.stringify(DB).includes('rec-hors-export-xyz') || snapData(DB).includes('rec-hors-export-xyz');
+      const pts=[];
+      for(let i=0;i<200;i++){ const base=1000+i*(700/199); const spike=i%5===2?80:0; pts.push({lat:43.3+i*0.00008, lon:-1.55, alt:base+spike, t:1000+i*1000, acc:8, dist:i*15}); }
+      let raw=0; for(let i=1;i<pts.length;i++) raw+=Math.max(0, pts[i].alt-pts[i-1].alt);
+      const live=terrainMetricsLive(pts);
+      const gpx=terrainMetrics({points:[{lat:1,lon:1,alt:1000,dist:0},{lat:1,lon:1.01,alt:1100,dist:100},{lat:1,lon:1.02,alt:1050,dist:150}]});
+      const line=[]; for(let i=0;i<5000;i++) line.push({lat:45+i*0.00001, lon:3, alt:1000+i*0.01, dist:i});
+      line[2500].alt=3200; line[2500].lat+=0.02;
+      const thin=terrainThin(line,800);
+      const hi=thin.reduce((a,p)=>p.alt>a.alt?p:a, thin[0]);
+      const t0=Date.now();
+      const gapPts=[
+        {lat:43.3,lon:-1.55,alt:200,t:t0,dist:0},
+        {lat:43.301,lon:-1.55,alt:210,t:t0+1000,dist:100},
+        {lat:43.31,lon:-1.54,alt:300,t:t0+8*60000,dist:200},
+        {lat:43.311,lon:-1.54,alt:310,t:t0+8*60000+1000,dist:300},
+        {lat:43.32,lon:-1.53,alt:400,t:t0+14*60000,dist:400}
+      ];
+      const gaps=recGaps(gapPts);
+      TERRAIN.track={name:'Coupures', points:gapPts}; TERRAIN.paint();
+      const gapTxt=$('trGaps').textContent;
+      const I=OBJ_INFO[4], o=OBJECTIFS.find(x=>x.n===4);
+      const north=m=>I.sum[0]+m/111320;
+      const far={points:[{lat:north(2000),lon:I.sum[1],alt:o.altSom,t:1,dist:0},{lat:north(2100),lon:I.sum[1],alt:o.altSom,t:2,dist:100}]};
+      const close={points:[{lat:north(100),lon:I.sum[1],alt:o.altSom,t:1,acc:5,dist:0},{lat:north(80),lon:I.sum[1],alt:o.altSom-20,t:2,acc:5,dist:30}]};
+      const low={points:[{lat:north(100),lon:I.sum[1],alt:o.altSom-200,t:1,acc:5,dist:0},{lat:north(90),lon:I.sum[1],alt:o.altSom-180,t:2,acc:5,dist:20}]};
+      const noAlt={points:[{lat:north(100),lon:I.sum[1],alt:null,t:1,dist:0},{lat:north(50),lon:I.sum[1],alt:null,t:2,dist:60}]};
+      const wake0=wakeOn();
+      const orig=localStorage.setItem.bind(localStorage);
+      localStorage.setItem=function(k,v){ if(k===REC_KEY) throw new Error('quota'); return orig(k,v); };
+      TERRAIN.rec={on:true, pts:pts.slice(0,3), t0:1}; TERRAIN.pendingN=4; TERRAIN._recQuota=false; TERRAIN.recSave(true);
+      const kept=TERRAIN.rec.pts.length===3;
+      const toast=($('toast')||{}).textContent||'';
+      localStorage.setItem=orig;
+      return {exp, raw, dPlus:live.dPlus, dMinus:live.dMinus, gpx, thin:thin.length, ends:thin[0].lat===line[0].lat&&thin[thin.length-1].lat===line[line.length-1].lat, hi:hi.alt===3200, gaps, gapTxt, far:summitVisit(far), close:summitVisit(close), low:summitVisit(low), noAlt:summitVisit(noAlt), wake0, kept, toast};
+    });
+    ok(!R.exp, 'v44.2 : suiviMontagne.v1.rec hors export et hors copie', R.exp);
+    ok(R.raw>2000 && R.dPlus>700*0.85 && R.dPlus<700*1.15 && R.dMinus<R.dPlus*0.5, 'v44.2 F3 : le bruit GPS ne gonfle plus le D+', R);
+    ok(Math.abs(R.gpx.dPlus-100)<0.1 && Math.abs(R.gpx.dMinus-50)<0.1, 'v44.2 : une trace importée garde le D+ et le D− bruts', R.gpx);
+    ok(R.thin<=800 && R.thin>=3 && R.ends && R.hi, 'v44.2 F4 : 5 000 points → ≤ 800, extrémités et sommet gardés', R);
+    ok(R.gaps.n===2 && Math.round(R.gaps.ms/60000)===14 && /2 coupures, 14 min sans GPS/.test(R.gapTxt), 'v44.2 : deux coupures signalées', R);
+    ok(!R.far && R.close && R.close.o.n===4 && !R.low && R.noAlt && R.noAlt.o.n===4, 'v44.2 F5 : 2 km ne coche pas, 100 m coche, altitude trop basse non', R);
+    ok(R.wake0===false && R.kept && /pleine/.test(R.toast), 'v44.2 : écran allumé désactivé, quota sans perte des points', R);
+    await p.evaluate(() => {
+      jjSave({n:4, start:Date.now(), sum:null, adj:0, bag:{}});
+      localStorage.setItem(REC_KEY, JSON.stringify({on:true, t0:Date.now()-60000, n:4, pts:[{lat:43.3,lon:-1.55,alt:180,t:1,acc:5,dist:0},{lat:43.301,lon:-1.55,alt:200,t:2,acc:5,dist:80}]}));
+    });
+    await p.reload({waitUntil:'networkidle0'}); await W(400);
+    const dlg = await p.evaluate(() => ({open:!$('recAsk').hidden, txt:$('recAsk').textContent, jj:$('jjMode').hidden}));
+    ok(dlg.open && /Reprendre l’enregistrement/.test(dlg.txt) && /Terminer et créer la séance/.test(dlg.txt) && /Abandonner/.test(dlg.txt) && dlg.jj, 'v44.2 : dialogue de reprise, Jour J non rouvert', dlg.txt.slice(0,180));
+    await p.click('#recDrop'); await W(100);
+    const gone = await p.evaluate(() => ({key:localStorage.getItem(REC_KEY), open:$('recAsk').hidden, jj:$('jjMode').hidden}));
+    ok(gone.key==null && gone.open && gone.jj, 'v44.2 : Abandonner efface la trace et ne rouvre pas Jour J', gone);
+    ok(p.errs.length===0, 'v44.2 : aucune erreur JS', p.errs);
     await ctx.close(); }
 
   ok(pass >= 717, 'v43 : plancher de tests (≥ 717)', pass);
   ok(pass >= 725, 'v44 : plancher de tests (≥ 725)', pass);
   ok(pass >= 733, 'v44.1 : plancher de tests (≥ 733)', pass);
-  ok(pass >= 750, 'v44.1.1 : plancher de tests (≥ 750)', pass);
+  ok(pass >= 750, 'v44.2 : plancher de tests (≥ 750)', pass);
+  ok(pass >= 768, 'v44.2.1 : plancher de tests (≥ 768)', pass);
 
   await b.close();
   console.log(out.join('\n')); console.log(`\n${pass} réussis, ${fail} échoués`); process.exit(fail ? 1 : 0);
