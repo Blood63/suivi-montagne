@@ -1,5 +1,29 @@
 # Journal des versions
 
+## v44.6 — 7 décembre 2026
+
+Style, sans changer le carnet : `DATA_VERSION` reste 4, le jeton reste dans `suiviMontagne.v1.sync`, et les fonctions de la zone rouge sont identiques octet pour octet (seul le numéro de cache du service worker passe de v44.5 à v44.6). Les couleurs de rôle passent par les variables déjà là ; les quatre tailles passent par `--fs-sec`, `--fs-txt`, `--fs-title` et `--fs-key`.
+
+### Échelle (maquette A5)
+
+- Quatre tailles dans toute l’appli : **13 px** pour le secondaire, **16 px** pour le texte et les boutons, **20 px** pour les titres, **28 px** pour le chiffre clé (horaires Départ / Demi-tour / Retour, et les autres grands chiffres). Les libellés de la barre restent en 13 px pour tenir à 320 px.
+
+### Couleurs et icônes (maquette A6)
+
+- Trois rôles : **glacier** pour l’info et les surtitres, **soleil** pour l’action, **rouge** pour le danger seulement. Le vert de réussite et les pastilles météo ne changent pas de sens.
+- Le glacier `#7cc8ea` reste au-dessus de 4,5:1 sur le fond sombre et en Soleil nuit. En **Plein soleil**, l’info redevient l’encre sur l’ivoire : la palette ivoire / noir de la v44.4 reste en place.
+- Les emoji des boutons (crayon, corbeille, Partir, sac d’équipement, calendrier, appareil photo, etc.) deviennent des icônes au trait, en SVG dans la page, le même geste que la barre. L’icône a `aria-hidden` ; le libellé du bouton reste.
+
+### À vérifier sur le Xiaomi
+
+- Accueil : les trois horaires se lisent en grand, le surtitre est bleu clair, Partir est orange avec une icône au trait. La date prévue a un calendrier, pas un emoji.
+- Équipement : le crayon et la corbeille sont des traits, chacun ≥ 44 px, sans se prendre l’un l’autre.
+- Fiche d’un sommet au nom long, en largeur étroite : le titre passe à la ligne, il n’est pas coupé.
+- Terrain, Soleil nuit puis Plein soleil : les heures restent lisibles. Plein soleil est ivoire et noir, pas bleu clair sur blanc.
+- Un dialogue (supprimer une séance) : le texte est en 16 px, le titre en 20 px, Annuler et Supprimer se touchent chacun.
+- La barre : Accueil, Journal, Objectifs, Progrès, Plus entiers.
+- Le jeton de synchro est toujours là après Données. Une séance ajoutée survit à un rechargement.
+
 ## v44.5 — 7 décembre 2026
 
 Accessibilité, sans changer le carnet : `DATA_VERSION` reste 4, le jeton reste dans `suiviMontagne.v1.sync`, et les fonctions de la zone rouge sont identiques octet pour octet (seul le numéro de cache du service worker passe de v44.4 à v44.5).
