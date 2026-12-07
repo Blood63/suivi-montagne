@@ -2325,7 +2325,7 @@ function FIXTURE() {
     const purposes = (man.icons||[]).map(i => i.purpose);
     ok(man.id === man.start_url && man.start_url === './index.html', 'v40.1 PWA-3 : id aligné sur start_url (./index.html)', man);
     ok(purposes.length >= 4 && purposes.every(p => p === 'any' || p === 'maskable') && !purposes.some(p => /\bany\b.+\bmaskable\b|\bmaskable\b.+\bany\b/.test(p||'')), 'v40.1 PWA-3 : any et maskable en entrées distinctes', purposes);
-    ok(/PREFIX \+ 'v44\.4'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v44.4 : cache SW v44.4, img-v1 et cache reload conservés'); }
+    ok(/PREFIX \+ 'v44\.5'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v44.5 : cache SW v44.5, img-v1 et cache reload conservés'); }
 
   // UX-3 : 0 chevauchement titre / badge
   { const [ctx, p] = await fresh(BASE + '/index.html');
@@ -3634,6 +3634,153 @@ function FIXTURE() {
     ok(p.errs.length === 0, 'v44.4 : aucune erreur JS', p.errs);
     await ctx.close(); }
 
+  // ---------- 54. v44.5 : doublon, cibles, focus, axe ----------
+  out.push('54. v44.5 : doublon, cibles ≥ 44 px, focus, lecteurs d’écran');
+  { const src445 = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+    ok((src445.match(/function sessionEmpty\(/g) || []).length === 1, 'v44.5 C3 : une seule définition de sessionEmpty');
+    const [ctx, p] = await fresh(BASE + '/index.html');
+    await p.addStyleTag({content:'*,*::before,*::after{animation:none!important}'});
+    await p.setViewport({width:407, height:900});
+    const beh = await p.evaluate(() => ({
+      nul: sessionEmpty(null),
+      vide: sessionEmpty({type:'Randonnée'}),
+      dist: sessionEmpty({type:'Randonnée', dist:2}),
+      dp: sessionEmpty({type:'Marche', dplus:12}),
+      mu0: sessionEmpty({type:'Musculation', dur:0, exos:''}),
+      mu1: sessionEmpty({type:'Musculation', exos:'squat'}),
+      co0: sessionEmpty({type:'Corde à sauter'}),
+      co1: sessionEmpty({type:'Corde à sauter', sauts:4}),
+      ta0: sessionEmpty({type:'Tapis 12%'}),
+      ta1: sessionEmpty({type:'Tapis 12%', dur:90})
+    }));
+    ok(beh.nul && beh.vide && !beh.dist && !beh.dp && beh.mu0 && !beh.mu1 && beh.co0 && !beh.co1 && beh.ta0 && !beh.ta1, 'v44.5 C3 : sessionEmpty inchangée (vide, distance, D+, musculation, corde, tapis)', beh);
+    const smallOf = () => {
+      const ctrl = 'button,input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea,[role="button"]';
+      const link = 'a[href],summary';
+      function vis(el){ if(!el||el.closest('[hidden]')) return false; const cs=getComputedStyle(el); if(cs.display==='none'||cs.visibility==='hidden') return false; const r=el.getBoundingClientRect(); return r.width>=1&&r.height>=1; }
+      function hit(el){ const lab=el.closest('label'); const use=lab&&vis(lab)?lab:el; return use.getBoundingClientRect(); }
+      function count(sel){ const root=document.querySelector('#sortieMode:not([hidden]),#terrainMode:not([hidden]),#retSheet:not([hidden]),#dateSheet:not([hidden]),#procheDlg:not([hidden]),#msLeave:not([hidden]),#recAsk:not([hidden]),#askDlg:not([hidden])')||document.querySelector('.page.on'); let n=0, bad=[]; if(!root) return {n,bad}; root.querySelectorAll(sel).forEach(el=>{ if(!vis(el)) return; n++; const r=hit(el); if(r.width<44||r.height<44) bad.push((el.getAttribute('aria-label')||el.textContent||el.tagName).toString().replace(/\s+/g,' ').trim().slice(0,36)+' '+Math.round(r.width)+'×'+Math.round(r.height)); }); return {n,bad}; }
+      return {c:count(ctrl), l:count(link)};
+    };
+    const rows = [];
+    async function see(name, fn){ if(fn) await p.evaluate(fn); const m = await p.evaluate(smallOf); rows.push(name+':'+(m.c.bad.length)+'/'+m.c.n+(m.l.bad.length?(' liens '+m.l.bad.length):'')); return m; }
+    let m = await see('accueil', () => show('home'));
+    m = await see('séances', () => show('journal'));
+    m = await see('objectifs', () => show('obj'));
+    m = await see('équipement', () => show('equip'));
+    const eq = await p.evaluate(() => {
+      let n=0, small=0, tight=0;
+      document.querySelectorAll('#eqList .eqacts').forEach(box => {
+        const bs=[...box.querySelectorAll('button')];
+        bs.forEach(b => { const r=b.getBoundingClientRect(); n++; if(r.width<44||r.height<44) small++; });
+        if(bs.length>=2){ const a=bs[0].getBoundingClientRect(), c=bs[1].getBoundingClientRect(); if(c.left-a.right<8) tight++; }
+      });
+      const ck=[...document.querySelectorAll('#eqList .eqck')];
+      const ckBad=ck.filter(el=>{ const r=el.getBoundingClientRect(); return r.width<44||r.height<44; }).length;
+      return {n, small, tight, ck:ck.length, ckBad};
+    });
+    ok(eq.n>=4 && eq.small===0 && eq.tight===0, 'v44.5 : boutons ✏️/🗑️ d’équipement ≥ 44 px, écart ≥ 8 px', eq);
+    ok(eq.ck>=1 && eq.ckBad===0, 'v44.5 : case d’équipement, zone cliquable du label ≥ 44 px', eq);
+    m = await see('fiche', () => openSummit(4));
+    const back = await p.evaluate(() => { const r=document.querySelector('.sumhero .back').getBoundingClientRect(); return {w:r.width,h:r.height}; });
+    ok(back.w>=44 && back.h>=44, 'v44.5 : retour de la fiche ≥ 44 px', back);
+    m = await see('sortie', () => { const b=document.querySelector('.sumgo'); b.id='goSortie'; b.focus(); MS.open(4); });
+    await W(80);
+    const x = await p.evaluate(() => {
+      const xr=document.querySelector('[data-msx]').getBoundingClientRect();
+      const h=document.querySelector('#sortieMode h2').getBoundingClientRect();
+      const s=document.querySelector('#sortieMode .sospill').getBoundingClientRect();
+      const hit=(a,b)=>!(a.right<=b.left+0.5||b.right<=a.left+0.5||a.bottom<=b.top+0.5||b.bottom<=a.top+0.5);
+      return {w:xr.width,h:xr.height,gap:Math.round(h.left-xr.right), hitH:hit(xr,h), hitS:hit(xr,s), focus:document.activeElement&&document.activeElement.getAttribute('data-msx')!=null};
+    });
+    ok(x.w>=44 && x.h>=44 && x.gap>=8 && !x.hitH && !x.hitS, 'v44.5 : ✕ du mode Sortie ≥ 44 px, sans toucher le titre ni SOS', x);
+    const backId = await p.evaluate(() => document.activeElement && document.activeElement.id);
+    await p.keyboard.down('Shift'); await p.keyboard.press('Tab'); await p.keyboard.up('Shift');
+    const inside = await p.evaluate(() => !!document.getElementById('sortieMode') && document.getElementById('sortieMode').contains(document.activeElement));
+    ok(x.focus && inside, 'v44.5 : le mode Sortie piège le focus (Tab reste dedans)', {x:x.focus, inside});
+    await p.keyboard.press('Escape'); await W(120);
+    const closed = await p.evaluate(() => ({open:!document.getElementById('sortieMode').hidden, id:document.activeElement&&document.activeElement.id}));
+    ok(!closed.open && closed.id==='goSortie', 'v44.5 : Échap ferme le mode Sortie et rend le focus au bouton Partir', closed);
+    await p.evaluate(() => { show('terrain'); TERRAIN.tab('trace'); });
+    m = await see('terrain-trace');
+    const tr = await p.evaluate(() => { const r=document.getElementById('trRec').getBoundingClientRect(); const w=document.querySelector('label[for=trWake]').getBoundingClientRect(); return {rec:r.height, wake:w.height}; });
+    ok(tr.rec>=44 && tr.wake>=44, 'v44.5 : Enregistrer et « écran allumé » du mode Terrain ≥ 44 px', tr);
+    await p.evaluate(() => { TERRAIN.tab('sortie'); TERRAIN.pendingN=4; MS.n=4; MS.paintMarche(); });
+    m = await see('terrain-sortie');
+    await p.evaluate(() => { TERRAIN.tab('soleil'); });
+    m = await see('terrain-soleil');
+    await p.evaluate(() => { TERRAIN.tab('sos'); });
+    m = await see('terrain-sos');
+    await p.evaluate(() => TERRAIN.stop());
+    await see('retour', () => { const b=document.querySelector('nav [data-p=journal]'); b.id='goRet'; b.focus(); RETOUR.open({name:'T', startedAt:Date.now()-1000, endedAt:Date.now(), points:[{lat:43.3,lon:-1.6,alt:100,dist:0},{lat:43.31,lon:-1.61,alt:200,dist:400}]}); });
+    await W(80);
+    const retF = await p.evaluate(() => document.activeElement && document.activeElement.id);
+    await p.keyboard.press('Escape'); await W(80);
+    const retB = await p.evaluate(() => ({hidden:document.getElementById('retSheet').hidden, id:document.activeElement && document.activeElement.id}));
+    ok(retF==='rsCancel' && retB.hidden && retB.id==='goRet', 'v44.5 : fiche RETOUR, focus sur Annuler, Échap le rend', {retF, retB});
+    await p.evaluate(() => { try{ history.replaceState({},''); }catch(e){} show('home'); const b=document.querySelector('[data-home-date]'); b.id='goDate'; b.focus(); openDateSheet(+b.dataset.homeDate); });
+    await W(80);
+    const dateF = await p.evaluate(() => document.activeElement && document.activeElement.id);
+    await p.keyboard.press('Escape'); await W(80);
+    const dateB = await p.evaluate(() => ({hidden:document.getElementById('dateSheet').hidden, id:document.activeElement && document.activeElement.id}));
+    ok(dateF==='dateIn' && dateB.hidden && dateB.id==='goDate', 'v44.5 : date prévue, focus dans la feuille, Échap le rend', {dateF, dateB});
+    await p.evaluate(() => { const b=document.querySelector('nav [data-p=home]'); b.id='goProche'; b.focus(); procheOpen(4); });
+    await W(80);
+    const prF = await p.evaluate(() => document.activeElement && document.activeElement.id);
+    await p.keyboard.press('Escape'); await W(40);
+    const prB = await p.evaluate(() => ({hidden:document.getElementById('procheDlg').hidden, id:document.activeElement && document.activeElement.id}));
+    ok(prF==='pr_name' && prB.hidden && prB.id==='goProche', 'v44.5 : Prévenir un proche piège le focus et le rend', {prF, prB});
+    await p.evaluate(() => { const b=document.querySelector('nav [data-p=obj]'); b.id='goLeave'; b.focus(); MS.askLeave('obj'); });
+    await W(80);
+    const lvF = await p.evaluate(() => document.activeElement && document.activeElement.id);
+    await p.keyboard.press('Escape'); await W(40);
+    const lvB = await p.evaluate(() => ({hidden:document.getElementById('msLeave').hidden, id:document.activeElement && document.activeElement.id}));
+    ok(lvF==='msKeep' && lvB.hidden && lvB.id==='goLeave', 'v44.5 : dialogue d’enregistrement, Échap = Continuer et rend le focus', {lvF, lvB});
+    await p.evaluate(() => { localStorage.setItem(KEY+'.rec', JSON.stringify({on:true, pts:[{lat:1,lon:2}], n:4, t0:1})); const b=document.querySelector('nav [data-p=plus]'); b.id='goRec'; b.focus(); TERRAIN.askRec({on:true, pts:[{},{}], n:4, t0:1}); });
+    await W(80);
+    const rcF = await p.evaluate(() => document.activeElement && document.activeElement.id);
+    await p.keyboard.press('Escape'); await W(40);
+    const rcB = await p.evaluate(() => ({hidden:document.getElementById('recAsk').hidden, id:document.activeElement && document.activeElement.id, kept:localStorage.getItem(KEY+'.rec')}));
+    ok(rcF==='recResume' && rcB.hidden && rcB.id==='goRec' && rcB.kept && rcB.kept.indexOf('"on":true')>=0, 'v44.5 : enregistrement interrompu, Échap n’efface pas la trace et rend le focus', rcB);
+    const live = await p.evaluate(() => { const t=document.getElementById('toast'); const role=t.getAttribute('role'), live=t.getAttribute('aria-live'), atomic=t.getAttribute('aria-atomic'); toast('Annonce v44.5'); return {role, live, atomic, after:t.getAttribute('aria-live'), text:t.textContent}; });
+    ok(live.role==='status' && live.live==='polite' && live.atomic==='true' && live.after==='polite' && live.text==='Annonce v44.5', 'v44.5 : le toast est une région aria-live, toast() ne retire pas les attributs', live);
+    const tbl = await p.evaluate(() => { show('journal'); const w=document.getElementById('tblW'), s=document.getElementById('sortieMode'); return {ti:w.tabIndex, role:w.getAttribute('role'), al:w.getAttribute('aria-label'), so:s.tabIndex, panes:[...document.querySelectorAll('[data-trpane]')].map(el=>el.tabIndex>=0 && el.getAttribute('role')==='region').every(Boolean)}; });
+    ok(tbl.ti===0 && tbl.role==='region' && /Totaux hebdomadaires/.test(tbl.al||'') && tbl.so===0 && tbl.panes, 'v44.5 : tableaux et volets qui défilent sont focusables et nommés', tbl);
+    const ctrlBad = rows.filter(s => !/:0\//.test(s));
+    ok(ctrlBad.length===0, 'v44.5 : aucun contrôle < 44 px à 407 px ('+rows.join(', ')+')', rows);
+    if (AXE_SRC) {
+      await p.addScriptTag({content: AXE_SRC});
+      const axe = await p.evaluate(async () => {
+        const bad = [];
+        const run = async (name, sel) => {
+          const res = await axe.run({include:[sel], exclude:['.jeu']}, {resultTypes:['violations'], runOnly:{type:'tag', values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});
+          res.violations.filter(v => v.impact==='serious' || v.impact==='critical').forEach(v => bad.push(name+' '+v.id));
+        };
+        show('home'); await run('accueil', '#p-home');
+        show('journal'); await run('séances', '#p-journal');
+        show('obj'); await run('objectifs', '#p-obj');
+        show('equip'); await run('équipement', '#p-equip');
+        openSummit(4); await run('fiche', '#p-sum');
+        show('terrain'); TERRAIN.tab('soleil'); await run('terrain', '#terrainMode');
+        TERRAIN.stop(); MS.open(4); await run('sortie', '#sortieMode');
+        MS.close(true);
+        RETOUR.open({name:'T', startedAt:Date.now()-1000, endedAt:Date.now(), points:[{lat:43.3,lon:-1.6,alt:100,dist:0},{lat:43.31,lon:-1.61,alt:200,dist:400}]});
+        await run('retour', '#retSheet'); RETOUR.close();
+        openDateSheet(4); await run('date', '#dateSheet'); closeDateSheet(true);
+        procheOpen(4); await run('proche', '#procheDlg'); procheClose();
+        ask({mode:'modal', history:false, danger:true, title:'Supprimer ?', ok:'Supprimer', cancel:'Annuler'});
+        await run('ask', '#askDlg'); ask._end(false);
+        MS.askLeave('obj'); await run('leave', '#msLeave'); MS.finishLeave('keep');
+        TERRAIN.askRec({on:true, pts:[{}], n:4, t0:1}); await run('rec', '#recAsk');
+        const d=document.getElementById('recAsk'); if(typeof TRAP!=='undefined') TRAP.off(d); d.hidden=true;
+        return bad;
+      });
+      ok(axe.length===0, 'v44.5 axe : rien de serious/critical à 407 px (accueil, séances, objectifs, équipement, fiche, terrain, sortie, dialogues)', axe);
+    } else ok(!process.env.REQUIRE_AXE, 'v44.5 axe : axe-core chargé');
+    ok(await p.evaluate(() => DATA_VERSION)===4, 'v44.5 : DATA_VERSION reste 4');
+    ok(p.errs.length===0, 'v44.5 : aucune erreur JS', p.errs);
+    await ctx.close(); }
+
   ok(pass >= 717, 'v43 : plancher de tests (≥ 717)', pass);
   ok(pass >= 725, 'v44 : plancher de tests (≥ 725)', pass);
   ok(pass >= 733, 'v44.1 : plancher de tests (≥ 733)', pass);
@@ -3641,6 +3788,7 @@ function FIXTURE() {
   ok(pass >= 768, 'v44.2.1 : plancher de tests (≥ 768)', pass);
   ok(pass + 1 >= 811, 'v44.3 : plancher de tests (≥ 811)', pass);
   ok(pass >= 826, 'v44.4 : plancher de tests (≥ 826)', pass);
+  ok(pass >= 847, 'v44.5 : plancher de tests (≥ 847)', pass);
 
   await b.close();
   console.log(out.join('\n')); console.log(`\n${pass} réussis, ${fail} échoués`); process.exit(fail ? 1 : 0);
