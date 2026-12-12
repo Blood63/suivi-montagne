@@ -692,6 +692,16 @@ body.sunmode #terrainMode .ico,body.sunmode #sortieMode .ico{color:#1a1208}
 .sunpick button[aria-pressed="true"]{background:linear-gradient(135deg,var(--glacier),var(--glacier2));color:#04202d;border-color:transparent}
 body.sunmode #sortieMode .sunpick button{background:#fffdf8;color:#1a1208;border:2px solid #1a1208}
 body.sunmode #sortieMode .sunpick button[aria-pressed="true"]{background:#1a1208;color:#fffdf8;border-color:#1a1208}
+/* v44.10 : feuille « Renommer la catégorie », même geste que la date prévue. Champ en 16 px (pas de zoom iOS), cibles ≥ 48 px, rien ne dépasse. */
+#catSheet{box-sizing:border-box;width:100%;max-width:100%}
+#catSheet .sheet-head{gap:8px;align-items:flex-start}
+#catSheet .sheet-head h2{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.2}
+#catSheet .xbtn{width:48px;height:48px;min-width:48px;min-height:48px}
+#catSheet #catLead{overflow-wrap:anywhere}
+#catSheet #catIn{font-size:16px;max-width:100%}
+#catSheet .sheet-actions{flex-wrap:nowrap;margin-left:0!important;margin-right:0!important}
+#catSheet .sheet-actions .btn{flex:1 1 0;min-width:0;min-height:48px}
+#srcVerif{overflow-wrap:break-word}
 .sphoto figcaption{font-size:var(--fs-sec);color:#fff;background:rgba(0,0,0,.72)}
 </style>
 </head>
@@ -1105,6 +1115,16 @@ body.sunmode #sortieMode .sunpick button[aria-pressed="true"]{background:#1a1208
   <div class="row sheet-actions">
     <button type="button" class="btn sec" id="dateCancel">Annuler</button>
     <button type="button" class="btn" id="dateSave">Enregistrer</button>
+  </div>
+</div>
+<div id="catSheet" class="retsheet" hidden role="dialog" aria-modal="true" aria-labelledby="catTitle" tabindex="0">
+  <div class="sheet-head"><h2 id="catTitle">Renommer la catégorie</h2><button type="button" class="xbtn" id="catX" aria-label="Fermer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="small mut" id="catLead" style="margin:0 0 10px">Un nom vide n’est pas enregistré. Échap annule.</p>
+  <label for="catIn">Nom</label>
+  <input type="text" id="catIn" autocomplete="off" enterkeyhint="done">
+  <div class="row sheet-actions">
+    <button type="button" class="btn sec" id="catCancel">Annuler</button>
+    <button type="button" class="btn" id="catSave">Enregistrer</button>
   </div>
 </div>
 <div id="procheDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="procheTitle">
@@ -2619,7 +2639,7 @@ async function equipClick(e){
     const wEl=card.querySelector('[data-new=wg]'); const wv=wEl?num(wEl.value.replace(/g/gi,'')):null; if(wv!=null&&(isNaN(wv)||wv<=0||wv>100000)){ askAlert('Poids invalide : nombre de grammes attendu (ex. 450).'); return; }
     const lu=card.querySelector('[data-new=url]')?card.querySelector('[data-new=url]').value:''; const u=safeUrl(lu); if(u===null){ askAlert('Lien invalide : adresse http(s) attendue, par exemple https://…'); return; }
     const ni={id:uid(),name:nm,note:'',price:pr,bought:false,updatedAt:now}; if(wv!=null) ni.wg=Math.round(wv); if(u) ni.url=u; c.items.push(ni); }
-  else if(act==='rencat'){ const n=prompt('Nom de la catégorie',c.name); if(n===null||!n.trim()) return; c.name=n.trim(); c.updatedAt=now; }
+  else if(act==='rencat'){ openCatSheet(c); return; }
   else if(act==='delcat'){ if(!await ask({mode:'modal', danger:true, title:'Supprimer la catégorie « '+c.name+' » et ses '+c.items.length+' articles ?', ok:'Supprimer', cancel:'Annuler'})) return; DB.equip=DB.equip.filter(x=>x.id!==cid); DB.tomb.c[cid]=now; c.items.forEach(i=>DB.tomb.i[i.id]=now); }
   else return;
   save(); renderEquip();
@@ -3274,6 +3294,14 @@ function safeWxUpdate(n){ const el=$('safeWx'); if(el&&curSum===+n) el.innerHTML
 function verifStale(iso,now){ if(!iso) return true; const d=new Date(iso+'T12:00:00'); d.setMonth(d.getMonth()+6); return (now||new Date())>d; }
 function verifHTML(o){ const st=verifStale(o.verifiedAt);
   return `Vérifié le ${o.verifiedAt?dFR(o.verifiedAt):'—'} <span class="small mut">(fermetures, saison, accès)</span>${st?`<div class="warnl verif-old">⚠️ Infos de plus de 6 mois, à revérifier avant le départ</div>`:''}`; }
+// v44.10 : jour calendaire réel, ou chaîne vide. Une date absente ou impossible n’est pas affichée.
+function verifiedDay(iso){ if(typeof iso!=='string'||!ISO_D.test(iso)) return ''; const y=+iso.slice(0,4), m=+iso.slice(5,7), d=+iso.slice(8,10); const dt=new Date(y,m-1,d); if(dt.getFullYear()!==y||dt.getMonth()!==m-1||dt.getDate()!==d) return ''; return iso; }
+function sourcesFootHTML(o){ const iso=verifiedDay(o&&o.verifiedAt);
+  const tail=' Conditions, horaires et accès changent : vérifie toujours avant de partir.';
+  const lead=iso?('Données issues de topos et sites officiels, vérifiées le '+dFR(iso)+' pour ce sommet.'):'Données issues de topos et sites officiels, non vérifiées pour ce sommet.';
+  let html='<p class="mut" id="srcVerif" style="margin:8px 0 0">'+esc(lead+tail)+'</p>';
+  if(iso&&verifStale(iso)) html+='<div class="warnl verif-old">'+esc('⚠️ Infos de plus de 6 mois, à revérifier avant le départ')+'</div>';
+  return html; }
 function safetyHTML(o,I){ const mon=new Date().getMonth(), v=(SEASON[o.n]||[])[mon], today=todayISO();
   const grade=((o.diff+' '+(I.tech||'')).match(/\bT[1-6]\b/)||[])[0], cl=(CLOSURES[o.n]||[]).filter(c=>c.from<=today&&c.to>=today);
   const now=v==null?'':` <span class="tag s${v}">ce mois-ci : ${['déconseillé','selon conditions','idéal'][v]}</span>`;
@@ -3337,7 +3365,7 @@ function renderSummit(n){
   <div class="card"><h3>🎒 Matériel conseillé <span class="small mut">${g.filter(x=>x.st==='ok').length}/${g.length} prêts</span></h3>
     ${g.map(x=>`<div class="gear ${x.st}"><span class="gi">${x.st==='ok'?'✔':x.st==='buy'?'○':'＋'}</span><div class="nm"><b>${esc(x.l)}</b><div class="small mut">${x.st==='ok'?'coché dans « '+esc(x.cat.name)+' »':x.st==='buy'?'dans ta liste, pas encore acheté':'absent de ta liste d’équipement'}</div></div>${x.st==='missing'?`<button class="btn sm sec" data-gear-add="${x.k}">Ajouter</button>`:''}</div>`).join('')}</div>
   ${I.uncertain&&I.uncertain.length?`<div class="card"><h3>❓ À vérifier avant de partir</h3><ul class="steps">${I.uncertain.map(u=>`<li>${esc(u)}</li>`).join('')}</ul></div>`:''}
-  <div class="card small"><h3>📚 Sources</h3>${o.src.map(([t,u])=>`<div><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></div>`).join('')}<p class="mut" style="margin:8px 0 0">Données issues de topos et sites officiels (consultés en octobre 2026) ; conditions, horaires et accès changent : vérifie toujours avant de partir.</p></div>`;
+  <div class="card small" id="srcCard"><h3>📚 Sources</h3>${o.src.map(([t,u])=>`<div><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></div>`).join('')}${sourcesFootHTML(o)}</div>`;
   const _g=sanGpx(st.gpx); if(_g){ drawGpxProfile(_g); initGpxMap(o.n); terrainDrawSheet(_g); } else if(offMeta(o.n)) initGpxMap(o.n);
   dayJRender(o.n); loadSummitWeather(o.n,false); safeWxUpdate(o.n);
   layoutSummit(o);
@@ -5422,6 +5450,11 @@ function sunPickSet(on){
   try{ localStorage.setItem(KEY+'.sun', on?'1':''); }catch(e){}
   document.querySelectorAll('[data-mssun]').forEach(b=>b.setAttribute('aria-pressed', (b.dataset.mssun==='jour')===!!on ? 'true' : 'false'));
 }
+/* v44.10 : l’onglet affiché à l’ouverture du mode Terrain. Sortie ne demande pas la caméra ; AR la demande. */
+function terrainPrepTab(name){
+  document.querySelectorAll('[data-trtab]').forEach(b=>b.classList.toggle('on', b.dataset.trtab===name));
+  document.querySelectorAll('[data-trpane]').forEach(p=>p.classList.toggle('on', p.dataset.trpane===name));
+}
 /* ---------- v44 : Mode Sortie (Avant / Retour). En marche = #terrainMode inchangé. ---------- */
 const MS={
   n:null, pending:null,
@@ -5460,7 +5493,7 @@ const MS={
   armMarche(){ clearInterval(this._t); if(!this.sortieOn()) return; this._t=setInterval(()=>{ if(document.visibilityState==='hidden'||!this.sortieOn()) return; this.paintMarche(); },15000); },
   stopMarche(){ clearInterval(this._t); this._t=0; },
   partir(){ const n=this.n; if(!n) return; let s=jjState(); if(!s||+s.n!==+n) s={n:+n,start:null,sum:null,adj:0,bag:{}}; s.start=Date.now(); jjSave(s);
-    const el=$('sortieMode'); if(el){ if(typeof TRAP!=='undefined') TRAP.off(el); el.hidden=true; } TERRAIN.pendingN=n; show('terrain'); try{ TERRAIN.recStart(); }catch(e){} try{ TERRAIN.tab('sortie'); }catch(e){} this.paintMarche(); this.armMarche(); },
+    const el=$('sortieMode'); if(el){ if(typeof TRAP!=='undefined') TRAP.off(el); el.hidden=true; } terrainPrepTab('sortie'); TERRAIN.pendingN=n; show('terrain'); try{ TERRAIN.recStart(); }catch(e){} try{ TERRAIN.tab('sortie'); }catch(e){} this.paintMarche(); this.armMarche(); },
   askLeave(next){ this.pending=next||this.pending||'obj'; const d=$('msLeave'); if(d){ d.hidden=false; if(typeof TRAP!=='undefined') TRAP.on(d,{focus:$('msKeep')}); } },
   finishLeave(kind){ const d=$('msLeave'); if(d){ if(typeof TRAP!=='undefined') TRAP.off(d); d.hidden=true; } const next=this.pending||'obj';
     if(kind==='keep'){ try{ if(!(history.state&&history.state.ms)) history.pushState({ms:1},''); }catch(e){} return; }
@@ -5544,6 +5577,16 @@ function datePreview(){ const n=+$('dateSheet').dataset.n, o=OBJECTIFS.find(x=>x
 }
 function closeDateSheet(fromPop){ const el=$('dateSheet'); if(!el||el.hidden) return; if(typeof TRAP!=='undefined') TRAP.off(el); el.hidden=true;
   if(!fromPop&&history.state&&history.state.date){ try{ history.back(); }catch(e){} } }
+function openCatSheet(c){ if(!c) return; const el=$('catSheet'); if(!el) return;
+  el.dataset.cid=c.id; $('catIn').value=c.name||'';
+  el.hidden=false; try{ if(!(history.state&&history.state.cat)) history.pushState({cat:1},''); }catch(e){}
+  if(typeof TRAP!=='undefined') TRAP.on(el,{focus:$('catIn')}); }
+function closeCatSheet(fromPop){ const el=$('catSheet'); if(!el||el.hidden) return; if(typeof TRAP!=='undefined') TRAP.off(el); el.hidden=true;
+  if(!fromPop&&history.state&&history.state.cat){ try{ history.back(); }catch(e){} } }
+function saveCatSheet(){ const el=$('catSheet'); if(!el||el.hidden) return; const cid=el.dataset.cid;
+  const n=String(($('catIn')&&$('catIn').value)||'').trim(); const c=DB.equip.find(x=>x.id===cid);
+  closeCatSheet(); if(!c||!n||n===c.name) return;
+  c.name=n; c.updatedAt=Date.now(); save(); renderEquip(); }
 function saveDateSheet(){ const n=+$('dateSheet').dataset.n, iso=$('dateIn').value; if(!n) return;
   if(iso&&!/^\d{4}-\d{2}-\d{2}$/.test(iso)){ toast('Date invalide.'); return; }
   const o=Object.assign(objState(n), {datePrevue:iso||'', updatedAt:Date.now()});
@@ -5556,7 +5599,7 @@ function homeClick(e){ const b=e.target.closest('[data-home],[data-home-date]');
   else if(k==='import'){ IMP.target=null; IMP.open(); }
   else if(k==='redo'){ const id=homeLastHTML().redo; const s=id&&DB.sessions.find(x=>x.id===id); if(!s) return;
     fillForm(Object.assign({}, s, {id:'', date:todayISO()})); show('add'); }
-  else if(k==='go'){ if(o) TERRAIN.pendingN=o.n; show('terrain'); }
+  else if(k==='go'){ if(o) MS.open(o.n); } // v44.10 : la feuille Avant, pas le viseur (la caméra reste au bouton AR)
 }
 
 /* ---------- Nav ---------- */
@@ -5699,7 +5742,7 @@ function initUI(){
   $('sheetBg').addEventListener('click',()=>{ if(IMP.isOpen()){ IMP.close(); return; } fillForm(null); show(curPage); });
   $('btnSheetX').addEventListener('click',()=>{ fillForm(null); show(curPage); });
   addEventListener('keydown',e=>{ if(e.key==='Escape'&&ask.isOpen()){ e.preventDefault(); e.stopPropagation(); ask._end(false); } }, true);
-  addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ const c=e.target.closest&&e.target.closest('[data-day-open]'); if(c&&e.target===c){ e.preventDefault(); DAYV.open(); } return; } if(e.key!=='Escape') return; if(ask.isOpen()) return; if($('msLeave')&&!$('msLeave').hidden){ e.preventDefault(); MS.finishLeave('keep'); return; } if($('recAsk')&&!$('recAsk').hidden){ e.preventDefault(); const d=$('recAsk'); if(typeof TRAP!=='undefined') TRAP.off(d); d.hidden=true; return; } if($('dateSheet')&&!$('dateSheet').hidden){ e.preventDefault(); closeDateSheet(); return; } if(RETOUR.isOpen()){ e.preventDefault(); RETOUR.close(); return; } if($('procheDlg')&&!$('procheDlg').hidden){ e.preventDefault(); procheClose(); return; } if(typeof MS!=='undefined'&&MS.isOpen()){ e.preventDefault(); MS.close(); return; } if(TERRAIN.isOpen()){ e.preventDefault(); const back=TERRAIN.back||'obj'; TERRAIN.stop(); show(back); return; } if(ANA.isOpen()){ ANA.close(); return; } if(DAYV.isOpen()){ DAYV.close(); return; } if(IMP.isOpen()){ IMP.close(); return; } if($('jjMode')&&!$('jjMode').hidden){ e.preventDefault(); jjClose(); return; } /* v39.1 UX-2 */ if($('ascDlg')&&$('ascDlg').classList.contains('on')){ e.preventDefault(); ASC.closeDlg(); return; } /* v39.1 UX-2 */ if(document.body.classList.contains('sheet-open')){ fillForm(null); show(curPage); } else if(curPage==='sum') closeSummit(); });
+  addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ const c=e.target.closest&&e.target.closest('[data-day-open]'); if(c&&e.target===c){ e.preventDefault(); DAYV.open(); } return; } if(e.key!=='Escape') return; if(ask.isOpen()) return; if($('msLeave')&&!$('msLeave').hidden){ e.preventDefault(); MS.finishLeave('keep'); return; } if($('recAsk')&&!$('recAsk').hidden){ e.preventDefault(); const d=$('recAsk'); if(typeof TRAP!=='undefined') TRAP.off(d); d.hidden=true; return; } if($('catSheet')&&!$('catSheet').hidden){ e.preventDefault(); closeCatSheet(); return; } if($('dateSheet')&&!$('dateSheet').hidden){ e.preventDefault(); closeDateSheet(); return; } if(RETOUR.isOpen()){ e.preventDefault(); RETOUR.close(); return; } if($('procheDlg')&&!$('procheDlg').hidden){ e.preventDefault(); procheClose(); return; } if(typeof MS!=='undefined'&&MS.isOpen()){ e.preventDefault(); MS.close(); return; } if(TERRAIN.isOpen()){ e.preventDefault(); const back=TERRAIN.back||'obj'; TERRAIN.stop(); show(back); return; } if(ANA.isOpen()){ ANA.close(); return; } if(DAYV.isOpen()){ DAYV.close(); return; } if(IMP.isOpen()){ IMP.close(); return; } if($('jjMode')&&!$('jjMode').hidden){ e.preventDefault(); jjClose(); return; } /* v39.1 UX-2 */ if($('ascDlg')&&$('ascDlg').classList.contains('on')){ e.preventDefault(); ASC.closeDlg(); return; } /* v39.1 UX-2 */ if(document.body.classList.contains('sheet-open')){ fillForm(null); show(curPage); } else if(curPage==='sum') closeSummit(); });
   addEventListener('popstate',()=>{ if(ask._skip){ ask._skip=false; return; } if(ask.isOpen()){ ask._end(false, true); return; } const hs=history.state;
     if(ANA.skipPop){ ANA.skipPop=false; if(ANA.isOpen()&&!(hs&&hs.ana)) try{ history.pushState({ana:1},''); }catch(e){} return; } /* v38 / v38.1 */
     if(IMP.skipPop){ IMP.skipPop=false; if(IMP.isOpen()&&!(hs&&hs.imp)) try{ history.pushState({imp:1},''); }catch(e){} return; } // v39
@@ -5715,6 +5758,7 @@ function initUI(){
     if(hs&&hs.sheet) return;
     // v39 : mode Jour J (état chrono conservé dans localStorage)
     if($('jjMode')&&!$('jjMode').hidden&&!(hs&&hs.jj)){ jjClose(true); return; } if(hs&&hs.jj) return;
+    if($('catSheet')&&!$('catSheet').hidden&&!(hs&&hs.cat)){ closeCatSheet(true); return; } if(hs&&hs.cat) return;
     if($('dateSheet')&&!$('dateSheet').hidden&&!(hs&&hs.date)){ closeDateSheet(true); return; } if(hs&&hs.date) return;
     if(curPage==='sum'&&!(hs&&hs.sum)) show(sumFrom||'obj'); else if(hs&&hs.sum&&curPage!=='sum') openSummitNoPush(hs.sum); });
   const sh=$('p-add'), grab=sh.querySelector('.grab'); let y0=null,dy=0;
@@ -5778,7 +5822,7 @@ function init(){
     const fi=$('trGpxFile'); if(fi) fi.addEventListener('change',()=>{ const f=fi.files&&fi.files[0]; fi.value=''; if(f) TERRAIN.importFile(f).catch(err=>toast(err.message||'GPX refusé')); });
     const st=$('trStrobeStop'); if(st) st.addEventListener('click',()=>TERRAIN.stopStrobe());
   }
-  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-terrain-open]'); if(!b) return; TERRAIN.pendingN=+b.dataset.terrainOpen; show('terrain'); });
+  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-terrain-open]'); if(!b) return; terrainPrepTab('ar'); TERRAIN.pendingN=+b.dataset.terrainOpen; show('terrain'); });
   document.addEventListener('click',e=>{
     const sm=e.target.closest&&e.target.closest('[data-sacmodel]'); if(sm){ const box=$('sacBox'); if(box){ box.dataset.model=sm.dataset.sacmodel; renderSac(); } return; }
     const pr=e.target.closest&&e.target.closest('[data-proche]'); if(pr){ procheOpen(+pr.dataset.proche||curSum); return; }
@@ -5909,7 +5953,7 @@ function init(){
     const k=b.dataset.plus;
     if(k==='import'){ IMP.target=null; IMP.open(); return; }
     if(k==='prefs'){ show._prefs=true; show('data'); return; }
-    if(k==='terrain'){ const o=nextObjective(); if(o) TERRAIN.pendingN=o.n; show('terrain'); return; }
+    if(k==='terrain'){ terrainPrepTab('ar'); const o=nextObjective(); if(o) TERRAIN.pendingN=o.n; show('terrain'); return; }
     show(k);
   });
   const hb=$('homeBody'); if(hb) hb.addEventListener('click',homeClick);
@@ -5917,6 +5961,10 @@ function init(){
   $('dateSave').addEventListener('click',saveDateSheet);
   $('dateCancel').addEventListener('click',()=>closeDateSheet());
   $('dateX').addEventListener('click',()=>closeDateSheet());
+  $('catIn').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); saveCatSheet(); } });
+  $('catSave').addEventListener('click',saveCatSheet);
+  $('catCancel').addEventListener('click',()=>closeCatSheet());
+  $('catX').addEventListener('click',()=>closeCatSheet());
   // v44.2 : un enregistrement interrompu se reprend ici. Jour J ne se rouvre plus tout seul.
   try{ const rec=TERRAIN.recLoad(); if(rec) TERRAIN.askRec(rec); }catch(e){}
   initSync(); initSyncBadge(); appReady=true;
@@ -5931,7 +5979,7 @@ function init(){
     // nouvelle version active : rechargement automatique seulement si rien n'est en cours de saisie
     navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!hadCtl||reloaded) return;
       const ae=document.activeElement, typing=!!(ae&&ae.matches&&ae.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select'));
-      const busy=typing||document.body.classList.contains('sheet-open')||IMP.isOpen()||IMP.running||syncing||(!$('jjMode').hidden)||TERRAIN.isOpen()||RETOUR.isOpen()||($('procheDlg')&&!$('procheDlg').hidden)||ANA.isOpen()||DAYV.isOpen()||!$('impDlg').hidden||($('ascDlg')&&$('ascDlg').classList.contains('on'))||MS.isOpen(); // v39.1 / v40.2 / v41 / v44
+      const busy=typing||document.body.classList.contains('sheet-open')||IMP.isOpen()||IMP.running||syncing||(!$('jjMode').hidden)||TERRAIN.isOpen()||RETOUR.isOpen()||($('procheDlg')&&!$('procheDlg').hidden)||ANA.isOpen()||DAYV.isOpen()||!$('impDlg').hidden||($('ascDlg')&&$('ascDlg').classList.contains('on'))||($('catSheet')&&!$('catSheet').hidden)||MS.isOpen(); // v39.1 / v40.2 / v41 / v44 / v44.10
       if(busy){ toast('Nouvelle version installée : elle s’appliquera à la prochaine ouverture'); return; } reloaded=true; location.reload(); });
   }
 }

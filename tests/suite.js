@@ -10,7 +10,9 @@ try { const path = require('path'), fs = require('fs'); AXE_SRC = fs.readFileSyn
 const BASE = process.env.BASE || 'http://localhost:8767';
 const SWC = 'suivi-montagne-' + (require('fs').readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8').match(/PREFIX \+ '(v\d+(?:\.\d+){0,2})'/) || [])[1]; // cache de l'appli attendu (lu dans sw.js) ; v44.2.1 : un troisième numéro est accepté
 const IMGC = 'suivi-montagne-' + (require('fs').readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8').match(/PREFIX \+ '(img-v\d+)'/) || [])[1]; // v38 : cache des images (stable d'une version à l'autre)
-const SWV = +((SWC.match(/-v(\d+(?:\.\d+)?)/) || [])[1]) || 0; // comparaison sur les deux premiers numéros (v44.2.1 → 44.2)
+// majeur×100 + mineur : v44.2 → 4402, v44.10 → 4410. Un nombre JS « 44.10 » vaut 44.1 et passerait sous 44.2.
+const _swParts = SWC.match(/-v(\d+)(?:\.(\d+))?/) || [];
+const SWV = (+(_swParts[1] || 0)) * 100 + (+(_swParts[2] || 0));
 const W = ms => new Promise(r => setTimeout(r, ms));
 async function askAct(p, yes){
   await p.waitForSelector('#askDlg:not([hidden])', {timeout: 5000});
@@ -2325,7 +2327,7 @@ function FIXTURE() {
     const purposes = (man.icons||[]).map(i => i.purpose);
     ok(man.id === man.start_url && man.start_url === './index.html', 'v40.1 PWA-3 : id aligné sur start_url (./index.html)', man);
     ok(purposes.length >= 4 && purposes.every(p => p === 'any' || p === 'maskable') && !purposes.some(p => /\bany\b.+\bmaskable\b|\bmaskable\b.+\bany\b/.test(p||'')), 'v40.1 PWA-3 : any et maskable en entrées distinctes', purposes);
-    ok(/PREFIX \+ 'v44\.9'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v44.9 : cache SW v44.9, img-v1 et cache reload conservés'); }
+    ok(/PREFIX \+ 'v44\.10'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v44.10 : cache SW v44.10, img-v1 et cache reload conservés'); }
 
   // UX-3 : 0 chevauchement titre / badge
   { const [ctx, p] = await fresh(BASE + '/index.html');
@@ -3038,11 +3040,15 @@ function FIXTURE() {
     const go = await p.evaluate(() => {
       navigator.mediaDevices = navigator.mediaDevices || {};
       const fake = {stop(){}};
-      navigator.mediaDevices.getUserMedia = () => Promise.resolve({getTracks(){ return [fake]; }, getVideoTracks(){ return [fake]; }});
       try { navigator.geolocation.watchPosition = ok => { ok({coords:{latitude:45.5,longitude:2.9,accuracy:5,altitude:1000}}); return 1; }; navigator.geolocation.clearWatch = () => {}; } catch (e) {}
-      show('home'); document.querySelector('[data-home="go"]').click(); const open = TERRAIN.isOpen(); TERRAIN.stop(); return {open, closed:!TERRAIN.isOpen()};
+      let cams = 0;
+      navigator.mediaDevices.getUserMedia = () => { cams++; return Promise.resolve({getTracks(){ return [fake]; }, getVideoTracks(){ return [fake]; }}); };
+      show('home'); document.querySelector('[data-home="go"]').click();
+      const avant = MS.isOpen(), terrain = TERRAIN.isOpen(), txt = $('sortieMode').textContent;
+      if (MS.isOpen()) MS.close(true);
+      return {avant, terrain, cams, horaire:/Départ|Demi-tour|Retour|Trop tard/.test(txt), meteo:/Météo au sommet/.test(txt), sac:/Check-list de sac/.test(txt)};
     });
-    ok(go.open && go.closed, 'v43 : Partir ouvre le mode Terrain, qui s’arrête', go);
+    ok(go.avant && !go.terrain && go.cams===0 && go.horaire && go.meteo && go.sac, 'v44.10 C10 : Partir de l’accueil ouvre la feuille Avant, sans mode Terrain ni caméra', go);
     let cut = false, short = false;
     for (const w of [320, 407, 1280]) {
       await p.setViewport({width:w, height:874});
@@ -4237,6 +4243,210 @@ function FIXTURE() {
     await ctx.close(); }
 
   ok(pass >= 880, 'v44.9 : plancher de tests (≥ 880)', pass);
+
+  // ---------- 58. v44.10 : pied de fiche, renommer, Partir ----------
+  out.push('58. v44.10 : date du sommet, feuille catégorie, Partir ouvre Avant');
+  { const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+    ok(!/prompt\('Nom de la catégorie'/.test(src) && !/consultés en octobre 2026/.test(src), 'v44.10 : prompt de catégorie et mention « octobre 2026 » retirés de index.html');
+    const [ctx, p] = await fresh(BASE + '/index.html');
+    await p.emulateMediaFeatures([{name:'prefers-reduced-motion', value:'reduce'}]);
+    const realNet = [];
+    p.on('request', req => { if (/api\.github\.com|api\.open-meteo\.com/.test(req.url())) realNet.push(req.url()); });
+    await p.evaluate(() => {
+      const of = window.fetch;
+      window.fetch = function(u){ const s=String(u&&u.url||u); if(/api\.github\.com|api\.open-meteo\.com/.test(s)) return Promise.reject(new Error('bloqué')); return of.apply(this, arguments); };
+      window.__prompts = 0; window.prompt = () => { window.__prompts++; return null; };
+      window.__cams = 0;
+      navigator.mediaDevices = navigator.mediaDevices || {};
+      const fake = {stop(){}};
+      navigator.mediaDevices.getUserMedia = () => { window.__cams++; return Promise.resolve({getTracks(){ return [fake]; }, getVideoTracks(){ return [fake]; }}); };
+      try { navigator.geolocation.watchPosition = () => 1; navigator.geolocation.clearWatch = () => {}; } catch (e) {}
+    });
+    const c8 = await p.evaluate(() => {
+      const o = OBJECTIFS.find(x => x.n === 1), keep = o.verifiedAt;
+      const read = () => { sumTab = 'infos'; renderSummit(1); const line = $('srcVerif'), card = $('srcCard'), warn = card.querySelector('.verif-old'), safe = document.querySelector('#safeBlock .verif-old');
+        return {txt: line.textContent, html: card.innerHTML, old: !!warn, warn: warn ? warn.textContent : '', safe: safe ? safe.textContent : '', col: warn ? getComputedStyle(warn).color : '', scol: safe ? getComputedStyle(safe).color : '', imgs: card.querySelectorAll('img').length}; };
+      const recent = read();
+      o.verifiedAt = ''; const absent = read();
+      o.verifiedAt = null; const nul = read();
+      o.verifiedAt = '2026-02-31'; const bad = read();
+      o.verifiedAt = '2026-13-01'; const month = read();
+      o.verifiedAt = '<img src=x onerror=window.__xssC8=1>'; const xss = read();
+      o.verifiedAt = '2025-01-15'; const stale = read();
+      o.verifiedAt = keep; renderSummit(1);
+      return {recent, absent, nul, bad, month, xss, stale, flag: window.__xssC8 || 0, prompts: window.__prompts};
+    });
+    const foot = 'Conditions, horaires et accès changent : vérifie toujours avant de partir.';
+    ok(/vérifiées le 07\/12\/2026 pour ce sommet/.test(c8.recent.txt) && c8.recent.txt.indexOf(foot) > 0 && !c8.recent.old && !/octobre 2026|consultés en|non vérifiées/.test(c8.recent.txt), 'v44.10 C8 : verifiedAt affiché au pied de fiche, sans alerte si récent', c8.recent.txt);
+    ok(c8.absent.txt === c8.nul.txt && c8.absent.txt === c8.bad.txt && c8.bad.txt === c8.month.txt && /non vérifiées pour ce sommet/.test(c8.absent.txt) && c8.absent.txt.indexOf(foot) > 0 && !c8.absent.old && !c8.bad.old && !/\d{2}\/\d{2}\/\d{4}/.test(c8.absent.txt) && c8.xss.imgs === 0 && !c8.flag && !/<img/.test(c8.xss.html) && /non vérifiées/.test(c8.xss.txt), 'v44.10 C8 : date absente ou invalide, « non vérifiées », rien d’inventé', c8.bad.txt);
+    ok(/vérifiées le 15\/01\/2025 pour ce sommet/.test(c8.stale.txt) && c8.stale.old && c8.stale.warn === c8.stale.safe && /Infos de plus de 6 mois, à revérifier avant le départ/.test(c8.stale.warn) && c8.stale.col === c8.stale.scol && /253,\s*186,\s*116/.test(c8.stale.col), 'v44.10 C8 : plus de 6 mois, même alerte que l’onglet Sécurité', c8.stale);
+    const c8geo = [];
+    for (const w of [320, 390, 1280]) {
+      await p.setViewport({width: w, height: w >= 1000 ? 800 : 874});
+      c8geo.push(await p.evaluate(w => {
+        const o = OBJECTIFS.find(x => x.n === 1);
+        const hit = (a, b) => !!(a && b && a.width && b.width && !(a.right <= b.left + 0.5 || a.left >= b.right - 0.5 || a.bottom <= b.top + 0.5 || a.top >= b.bottom - 0.5));
+        const measure = iso => {
+          o.verifiedAt = iso; sumTab = 'infos'; renderSummit(1); show('sum');
+          const line = $('srcVerif'), card = $('srcCard'), warn = card.querySelector('.verif-old');
+          line.scrollIntoView({block: 'center'});
+          const lr = line.getBoundingClientRect(), cr = card.getBoundingClientRect(), wr = warn ? warn.getBoundingClientRect() : null;
+          const nav = document.querySelector('nav').getBoundingClientRect();
+          const go = document.querySelector('.sumgo'), gr = go ? go.getBoundingClientRect() : null;
+          return {cut: line.scrollWidth > line.clientWidth + 2, in: lr.left >= cr.left - 1 && lr.right <= cr.right + 1 && lr.width > 20, page: document.documentElement.scrollWidth > w + 1, nav: hit(lr, nav), go: hit(lr, gr), warn: !wr || (wr.top >= lr.bottom - 1 && wr.left >= cr.left - 1 && wr.right <= cr.right + 1 && !hit(lr, wr) && !(warn.scrollWidth > warn.clientWidth + 2))};
+        };
+        const recent = measure('2026-12-07'), stale = measure('2025-01-15');
+        o.verifiedAt = '2026-12-07';
+        return {w, recent, stale};
+      }, w));
+    }
+    const c8bad = c8geo.filter(r => r.recent.cut || !r.recent.in || r.recent.page || r.recent.nav || r.recent.go || r.stale.cut || !r.stale.in || r.stale.page || r.stale.nav || r.stale.go || !r.stale.warn);
+    ok(c8geo.length === 3 && c8bad.length === 0, 'v44.10 C8 : à 320, 390 et 1280 px, le pied de fiche ne coupe ni ne chevauche', c8bad.slice(0, 2));
+
+    await p.setViewport({width: 390, height: 874});
+    const cid = await p.evaluate(() => { show('equip'); const c = DB.equip.find(x => x.name.indexOf('Vêtements') === 0); return c.id; });
+    await p.click('#eqList [data-cat="' + cid + '"] [data-act=rencat]');
+    await p.waitForFunction(() => { const s = document.getElementById('catSheet'); return s && !s.hidden && document.activeElement && document.activeElement.id === 'catIn'; }, {timeout: 3000});
+    const c9a = await p.evaluate(id => {
+      const d = $('catSheet'), c = DB.equip.find(x => x.id === id);
+      const cancel = $('catCancel').getBoundingClientRect(), save = $('catSave').getBoundingClientRect();
+      return {role: d.getAttribute('role'), modal: d.getAttribute('aria-modal'), lab: d.getAttribute('aria-labelledby'), title: $('catTitle').textContent, lead: $('catLead').textContent, val: $('catIn').value, name: c.name, fs: parseFloat(getComputedStyle($('catIn')).fontSize), hC: cancel.height, hS: save.height, at: c.updatedAt, prompts: window.__prompts, focus: document.activeElement.id};
+    }, cid);
+    ok(c9a.role === 'dialog' && c9a.modal === 'true' && c9a.lab === 'catTitle' && c9a.title === 'Renommer la catégorie' && /Échap annule/.test(c9a.lead) && /vide/.test(c9a.lead) && c9a.val === c9a.name && c9a.name.indexOf('Vêtements') === 0 && c9a.fs >= 16 && c9a.hC >= 48 && c9a.hS >= 48 && c9a.at === 0 && c9a.prompts === 0 && c9a.focus === 'catIn', 'v44.10 C9 : feuille accessible, nom prérempli, focus dans le champ, sans prompt()', c9a);
+    const c9geo = [];
+    for (const w of [320, 390, 1280]) {
+      await p.setViewport({width: w, height: w >= 1000 ? 800 : 874});
+      c9geo.push(await p.evaluate(w => {
+        const d = $('catSheet'), title = $('catTitle'), x = $('catX'), lead = $('catLead'), inp = $('catIn'), cancel = $('catCancel'), save = $('catSave');
+        const R = el => el.getBoundingClientRect();
+        const hit = (a, b) => !(a.right <= b.left + 0.5 || a.left >= b.right - 0.5 || a.bottom <= b.top + 0.5 || a.top >= b.bottom - 0.5);
+        const dr = R(d), tr = R(title), xr = R(x), lr = R(lead), ir = R(inp), cr = R(cancel), sr = R(save);
+        const inside = r => r.left >= dr.left - 1 && r.right <= dr.right + 1 && r.top >= dr.top - 1 && r.bottom <= Math.min(dr.bottom, window.innerHeight) + 1;
+        return {w, page: document.documentElement.scrollWidth > w + 1, sheet: dr.left >= -1 && dr.right <= w + 1 && dr.bottom <= window.innerHeight + 1,
+          in: [tr, xr, lr, ir, cr, sr].every(inside), titleX: hit(tr, xr), leadIn: lr.bottom <= ir.top + 1, fieldBtns: ir.bottom <= cr.top + 1 && ir.bottom <= sr.top + 1,
+          side: Math.abs(cr.top - sr.top) < 2 && cr.right <= sr.left + 1 && !hit(cr, sr),
+          h: cr.height >= 48 && sr.height >= 48 && xr.height >= 48 && xr.width >= 48, fs: parseFloat(getComputedStyle(inp).fontSize) >= 16,
+          cut: [title, lead, cancel, save].some(el => el.scrollWidth > el.clientWidth + 2), gap: sr.left - cr.right};
+      }, w));
+    }
+    const c9bad = c9geo.filter(r => r.page || !r.sheet || !r.in || r.titleX || !r.leadIn || !r.fieldBtns || !r.side || !r.h || !r.fs || r.cut || r.gap < 6);
+    ok(c9geo.length === 3 && c9bad.length === 0, 'v44.10 C9 : à 320, 390 et 1280 px, rien ne se coupe ni ne se chevauche', c9bad.slice(0, 2));
+    await p.setViewport({width: 390, height: 874});
+    await p.focus('#catSave');
+    await p.keyboard.press('Tab');
+    const trap1 = await p.evaluate(() => document.activeElement && document.activeElement.closest('#catSheet') && document.activeElement.id);
+    await p.focus('#catX');
+    await p.keyboard.down('Shift');
+    await p.keyboard.press('Tab');
+    await p.keyboard.up('Shift');
+    const trap2 = await p.evaluate(() => document.activeElement && document.activeElement.closest('#catSheet') && document.activeElement.id);
+    ok(trap1 === 'catX' && trap2 === 'catSave', 'v44.10 C9 : le focus reste dans la feuille', {trap1, trap2});
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => { const s = document.getElementById('catSheet'); return s && s.hidden && !(history.state && history.state.cat); }, {timeout: 3000});
+    const c9esc = await p.evaluate(id => { const c = DB.equip.find(x => x.id === id); return {name: c.name, at: c.updatedAt, focus: document.activeElement && document.activeElement.getAttribute('data-act'), prompts: window.__prompts}; }, cid);
+    ok(c9esc.name.indexOf('Vêtements') === 0 && c9esc.at === 0 && c9esc.focus === 'rencat' && c9esc.prompts === 0, 'v44.10 C9 : Échap annule et rend le focus', c9esc);
+    await p.click('#eqList [data-cat="' + cid + '"] [data-act=rencat]');
+    await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'catIn', {timeout: 3000});
+    await p.click('#catCancel');
+    await p.waitForFunction(() => document.getElementById('catSheet').hidden && !(history.state && history.state.cat), {timeout: 3000});
+    const c9no = await p.evaluate(id => { const c = DB.equip.find(x => x.id === id); return {name: c.name, at: c.updatedAt, focus: document.activeElement && document.activeElement.getAttribute('data-act')}; }, cid);
+    ok(c9no.name.indexOf('Vêtements') === 0 && c9no.at === 0 && c9no.focus === 'rencat', 'v44.10 C9 : Annuler ne change pas le nom', c9no);
+    await p.click('#eqList [data-cat="' + cid + '"] [data-act=rencat]');
+    await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'catIn', {timeout: 3000});
+    await p.evaluate(() => { $('catIn').value = '   '; });
+    await p.click('#catSave');
+    await p.waitForFunction(() => document.getElementById('catSheet').hidden && !(history.state && history.state.cat), {timeout: 3000});
+    const c9empty = await p.evaluate(id => { const c = DB.equip.find(x => x.id === id); return {name: c.name, at: c.updatedAt, hidden: $('catSheet').hidden}; }, cid);
+    ok(c9empty.hidden && c9empty.name.indexOf('Vêtements') === 0 && c9empty.at === 0, 'v44.10 C9 : un nom vide est ignoré', c9empty);
+    await p.click('#eqList [data-cat="' + cid + '"] [data-act=rencat]');
+    await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'catIn', {timeout: 3000});
+    await p.click('#catSave');
+    await p.waitForFunction(() => document.getElementById('catSheet').hidden && !(history.state && history.state.cat), {timeout: 3000});
+    const c9same = await p.evaluate(id => { const c = DB.equip.find(x => x.id === id); return {name: c.name, at: c.updatedAt}; }, cid);
+    ok(c9same.name.indexOf('Vêtements') === 0 && c9same.at === 0, 'v44.10 C9 : un nom inchangé n’est pas réécrit', c9same);
+    await p.click('#eqList [data-cat="' + cid + '"] [data-act=rencat]');
+    await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'catIn', {timeout: 3000});
+    await p.evaluate(() => { $('catIn').value = 'Vêtements hiver'; });
+    await p.click('#catSave');
+    await p.waitForFunction(() => document.getElementById('catSheet').hidden, {timeout: 3000});
+    const c9ok = await p.evaluate(id => { const c = DB.equip.find(x => x.id === id); const h = document.querySelector('#eqList [data-cat="' + id + '"] h3'); return {name: c.name, at: c.updatedAt > 0, shown: h ? h.textContent : '', prompts: window.__prompts, imgs: document.querySelectorAll('#eqList img').length}; }, cid);
+    ok(c9ok.name === 'Vêtements hiver' && c9ok.at && c9ok.shown.indexOf('Vêtements hiver') === 0 && c9ok.prompts === 0, 'v44.10 C9 : Enregistrer renomme la catégorie', c9ok);
+    await p.click('#eqList [data-cat="' + cid + '"] [data-act=rencat]');
+    await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'catIn', {timeout: 3000});
+    await p.evaluate(() => { $('catIn').value = '<img src=x onerror=window.__xssC9=1>'; });
+    await p.click('#catSave');
+    await p.waitForFunction(() => document.getElementById('catSheet').hidden, {timeout: 3000});
+    const c9x = await p.evaluate(id => { const c = DB.equip.find(x => x.id === id); const h = document.querySelector('#eqList [data-cat="' + id + '"] h3'); return {name: c.name, html: h ? h.innerHTML : '', flag: window.__xssC9 || 0, imgs: document.querySelectorAll('#eqList img[onerror]').length}; }, cid);
+    ok(c9x.name === '<img src=x onerror=window.__xssC9=1>' && c9x.flag === 0 && c9x.imgs === 0 && /&lt;img/.test(c9x.html), 'v44.10 C9 : le nouveau nom passe par esc()', c9x);
+
+    await p.evaluate(() => {
+      const iso = toISO(new Date(Date.now() + 5 * 864e5));
+      DB.objectifs[1] = Object.assign(objState(1), {statut: 'À préparer', datePrevue: iso, dateRealisee: '', updatedAt: Date.now()});
+      save(); show('home'); window.__cams = 0;
+    });
+    await p.click('[data-home="go"]');
+    await p.waitForSelector('#sortieMode:not([hidden])');
+    const c10a = await p.evaluate(() => { const t = $('sortieMode').textContent; return {avant: MS.isOpen(), terrain: TERRAIN.isOpen(), cams: window.__cams, horaire: /Départ|Demi-tour|Retour/.test(t), meteo: /Météo au sommet/.test(t), sac: /Check-list de sac/.test(t), btn: !!document.querySelector('[data-mspartir]'), title: ($('sortieMode').querySelector('h2') || {}).textContent || ''}; });
+    ok(c10a.avant && !c10a.terrain && c10a.cams === 0 && c10a.horaire && c10a.meteo && c10a.sac && c10a.btn && /Puy de Dôme/.test(c10a.title), 'v44.10 C10 : Partir de l’accueil ouvre Avant, sans Terrain ni caméra', c10a);
+    const c10geo = [];
+    for (const w of [320, 390, 1280]) {
+      await p.setViewport({width: w, height: w >= 1000 ? 800 : 874});
+      c10geo.push(await p.evaluate(w => {
+        const sheet = $('sortieMode'); sheet.scrollTop = 0;
+        const sr = sheet.getBoundingClientRect();
+        const hit = (a, b) => !!(a && b && a.width && b.width && !(a.right <= b.left + 0.5 || a.left >= b.right - 0.5 || a.bottom <= b.top + 0.5 || a.top >= b.bottom - 0.5));
+        const seen = r => r.width > 0 && r.top >= -1 && r.bottom <= window.innerHeight + 1 && r.left >= sr.left - 1 && r.right <= sr.right + 1;
+        const title = sheet.querySelector('h2'), x = sheet.querySelector('[data-msx]'), sos = sheet.querySelector('[data-mssos]'), go = sheet.querySelector('[data-mspartir]');
+        const tr = title.getBoundingClientRect(), xr = x.getBoundingClientRect(), so = sos.getBoundingClientRect();
+        go.scrollIntoView({block: 'center'});
+        const gr = go.getBoundingClientRect();
+        const times = [...sheet.querySelectorAll('.times3 .kpi')];
+        if (times[0]) times[0].scrollIntoView({block: 'center'});
+        const trs = times.map(el => el.getBoundingClientRect());
+        let timeHit = false;
+        for (let i = 0; i < trs.length; i++) for (let j = i + 1; j < trs.length; j++) if (hit(trs[i], trs[j])) timeHit = true;
+        const box = sheet.getBoundingClientRect();
+        return {w, page: document.documentElement.scrollWidth > w + 1, head: seen(tr) && seen(xr) && seen(so), titleX: hit(tr, xr) || hit(tr, so), sosX: hit(so, xr), times: trs.length === 3 && !timeHit && trs.every(r => r.left >= box.left - 1 && r.right <= box.right + 1 && r.width > 8), go: gr.height >= 48 && gr.left >= -1 && gr.right <= w + 1 && gr.top >= -1 && gr.bottom <= window.innerHeight + 1, cut: title.scrollWidth > title.clientWidth + 2 || go.scrollWidth > go.clientWidth + 2};
+      }, w));
+    }
+    const c10bad = c10geo.filter(r => r.page || !r.head || r.titleX || r.sosX || !r.times || !r.go || r.cut);
+    ok(c10geo.length === 3 && c10bad.length === 0, 'v44.10 C10 : à 320, 390 et 1280 px, la feuille Avant ne coupe ni ne chevauche', c10bad.slice(0, 2));
+    await p.setViewport({width: 390, height: 874});
+    await p.click('[data-mspartir]');
+    const c10b = await p.evaluate(() => ({cams: window.__cams, terrain: TERRAIN.isOpen(), avant: MS.isOpen(), sortie: !!document.querySelector('[data-trpane="sortie"].on'), ar: !!document.querySelector('[data-trpane="ar"].on'), rec: !!(TERRAIN.rec && TERRAIN.rec.on)}));
+    ok(c10b.terrain && !c10b.avant && c10b.sortie && !c10b.ar && c10b.rec && c10b.cams === 0, 'v44.10 C10 : le second Partir ouvre Sortie et enregistre, sans caméra', c10b);
+    await p.click('[data-trtab="ar"]');
+    const c10ar = await p.evaluate(() => ({cams: window.__cams, ar: !!document.querySelector('[data-trpane="ar"].on'), sortie: !!document.querySelector('[data-trpane="sortie"].on')}));
+    ok(c10ar.cams === 1 && c10ar.ar && !c10ar.sortie, 'v44.10 C10 : l’onglet AR demande la caméra', c10ar);
+    await p.evaluate(() => { TERRAIN.stop(); window.__cams = 0; show('plus'); });
+    await p.click('[data-plus="terrain"]');
+    const c10plus = await p.evaluate(() => ({cams: window.__cams, open: TERRAIN.isOpen(), ar: !!document.querySelector('[data-trpane="ar"].on')}));
+    await p.evaluate(() => { TERRAIN.stop(); window.__cams = 0; openSummitNoPush(1); document.querySelector('[data-terrain-open]').click(); });
+    const c10vis = await p.evaluate(() => ({cams: window.__cams, open: TERRAIN.isOpen(), ar: !!document.querySelector('[data-trpane="ar"].on'), label: (document.querySelector('[data-terrain-open]') || {}).textContent || ''}));
+    await p.evaluate(() => { if (TERRAIN.isOpen()) TERRAIN.stop(); });
+    ok(c10plus.cams === 1 && c10plus.open && c10plus.ar && c10vis.cams === 1 && c10vis.open && c10vis.ar && /viseur AR/.test(c10vis.label), 'v44.10 C10 : le viseur reste le bouton dédié et le mode Terrain', {c10plus, c10vis});
+    if (AXE_SRC) {
+      await p.addScriptTag({content: AXE_SRC});
+      const axe = await p.evaluate(async () => {
+        const bad = [];
+        show('equip');
+        document.querySelector('#eqList [data-act=rencat]').click();
+        let res = await axe.run({include: ['#catSheet']}, {resultTypes: ['violations'], runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']}});
+        res.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').forEach(v => bad.push('cat ' + v.id));
+        closeCatSheet(true);
+        show('home'); document.querySelector('[data-home="go"]').click();
+        res = await axe.run({include: ['#sortieMode']}, {resultTypes: ['violations'], runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']}});
+        res.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').forEach(v => bad.push('avant ' + v.id));
+        if (MS.isOpen()) MS.close(true);
+        return bad;
+      });
+      ok(axe.length === 0, 'v44.10 axe : rien de serious/critical sur la feuille catégorie et Avant', axe);
+    } else ok(!process.env.REQUIRE_AXE, 'v44.10 axe : axe-core chargé');
+    ok(await p.evaluate(() => DATA_VERSION) === 4 && realNet.length === 0, 'v44.10 : DATA_VERSION 4, aucun appel réel GitHub ni Open-Meteo', realNet.slice(0, 2));
+    ok(p.errs.length === 0, 'v44.10 : aucune erreur JS', p.errs);
+    await ctx.close(); }
+
+  ok(pass >= 900, 'v44.10 : plancher de tests (≥ 900)', pass);
 
   await b.close();
   console.log(out.join('\n')); console.log(`\n${pass} réussis, ${fail} échoués`); process.exit(fail ? 1 : 0);

@@ -1,5 +1,15 @@
 # Journal des versions
 
+## v44.10 — 12 décembre 2026
+
+Correctifs visibles, sans changer le carnet : `DATA_VERSION` reste 4, le jeton reste dans `suiviMontagne.v1.sync`, et les fonctions de la zone rouge sont identiques (seul le numéro de cache du service worker passe de v44.9 à v44.10).
+
+### Corrigé
+
+- **C8, pied de fiche Infos.** La mention figée « consultés en octobre 2026 » devient la date `verifiedAt` du sommet : « vérifiées le JJ/MM/AAAA pour ce sommet ». Sans date, ou avec une date impossible : « non vérifiées », sans date inventée. Au-delà de 6 mois, la même alerte orange que l’onglet Sécurité.
+- **C9, renommer une catégorie.** La feuille du bas remplace `prompt()`. Le nom est prérempli, le champ est en 16 px, Annuler et Enregistrer font au moins 48 px. Le focus entre dans le champ, Échap annule, un nom vide ou inchangé n’est pas enregistré.
+- **C10, Partir de l’accueil.** Le bouton ouvre la feuille Avant (horaires, météo, sac). Le second Partir enregistre et ouvre l’onglet Sortie, sans demander la caméra. Le viseur reste le bouton « Ouvrir le viseur AR » et l’onglet AR du mode Terrain.
+
 ## v44.9 — 12 décembre 2026
 
 Correctifs visibles, sans changer le carnet : `DATA_VERSION` reste 4, le jeton reste dans `suiviMontagne.v1.sync`, et les fonctions de la zone rouge sont identiques (seul le numéro de cache du service worker passe de v44.8 à v44.9).
