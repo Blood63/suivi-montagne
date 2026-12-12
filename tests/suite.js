@@ -2325,7 +2325,7 @@ function FIXTURE() {
     const purposes = (man.icons||[]).map(i => i.purpose);
     ok(man.id === man.start_url && man.start_url === './index.html', 'v40.1 PWA-3 : id aligné sur start_url (./index.html)', man);
     ok(purposes.length >= 4 && purposes.every(p => p === 'any' || p === 'maskable') && !purposes.some(p => /\bany\b.+\bmaskable\b|\bmaskable\b.+\bany\b/.test(p||'')), 'v40.1 PWA-3 : any et maskable en entrées distinctes', purposes);
-    ok(/PREFIX \+ 'v44\.6'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v44.6 : cache SW v44.6, img-v1 et cache reload conservés'); }
+    ok(/PREFIX \+ 'v44\.8'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v44.8 : cache SW v44.8, img-v1 et cache reload conservés'); }
 
   // UX-3 : 0 chevauchement titre / badge
   { const [ctx, p] = await fresh(BASE + '/index.html');
@@ -3942,6 +3942,139 @@ function FIXTURE() {
     await ctx.close(); }
 
   ok(pass >= 858, 'v44.6 : plancher de tests (≥ 858, soit 848 plus les tests de style)', pass);
+
+  // ---------- 56. v44.8 : soleil à la date prévue, viseur, titre, onglets ----------
+  out.push('56. v44.8 : date prévue, viseur, titre, onglets');
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    await p.emulateMediaFeatures([{name:'prefers-reduced-motion', value:'reduce'}]);
+    await p.addStyleTag({content:'*,*::before,*::after{animation:none!important}'});
+    const realNet = [];
+    p.on('request', req => { if (/api\.github\.com|api\.open-meteo\.com/.test(req.url())) realNet.push(req.url()); });
+    await p.evaluate(() => {
+      const of = window.fetch; window.__net448 = [];
+      window.fetch = function(u){ const s=String(u&&u.url||u); if(/api\.github\.com|api\.open-meteo\.com/.test(s)){ window.__net448.push(s); return Promise.reject(new Error('bloqué')); } return of.apply(this, arguments); };
+    });
+    const pin = () => p.evaluate(() => {
+      const Real = Date; const fixed = new Real(2026, 11, 7, 20, 0, 0);
+      function F(...a){ return a.length ? new Real(...a) : new Real(fixed.getTime()); }
+      F.now = () => fixed.getTime(); F.parse = Real.parse; F.UTC = Real.UTC; F.prototype = Real.prototype;
+      window.Date = F;
+    });
+    await pin();
+    const c1 = await p.evaluate(() => {
+      const o = OBJECTIFS.find(x => x.n === 1);
+      DB.objectifs[1] = Object.assign(objState(1), {statut:'À préparer', datePrevue:'2026-12-10', dateRealisee:'', updatedAt:3});
+      save(); show('home');
+      const Pf = planHoraire(o, '2026-12-10'), Pt = planHoraire(o, todayISO());
+      const home = $('homeNext').textContent;
+      TERRAIN.focus = o; TERRAIN.paint();
+      const turn = $('trTurn').textContent, sos = $('trSosSun').textContent, late = $('sunLate').textContent;
+      const lbl = terrainDayLbl('2026-12-10');
+      document.body.classList.add('sunmode'); TERRAIN.paint();
+      const day = {hidden:$('sunWhenDay').hidden, text:$('sunWhenDay').textContent, dep:$('trDepB').textContent, half:$('trHalfB').textContent, back:$('trBackB').textContent, times:$('sunTimes').hidden, exp:{dep:fmtMinH(Pf.depart), half:fmtMinH(Pf.turn), back:fmtMinH(Pf.back)}};
+      document.body.classList.remove('sunmode');
+      DB.objectifs[1] = Object.assign(objState(1), {datePrevue:'', updatedAt:4}); TERRAIN.paint();
+      const none = {turn:$('trTurn').textContent, phrase:planPhrase(planHoraire(o, todayISO())), hidden:$('sunWhenDay').hidden};
+      DB.objectifs[1] = Object.assign(objState(1), {datePrevue:'2020-01-01', updatedAt:5}); TERRAIN.paint();
+      const past = {turn:$('trTurn').textContent, phrase:planPhrase(planHoraire(o, todayISO())), hidden:$('sunWhenDay').hidden};
+      const safe = !/</.test(turn) && $('sunWhenDay').textContent === $('sunWhenDay').innerHTML.replace(/&amp;/g,'&');
+      return {lbl, homeHas:home.includes(fmtMinH(Pf.depart)) && home.includes(fmtMinH(Pf.turn)) && home.includes(fmtMinH(Pf.back)) && !/Trop tard pour partir aujourd/.test(home),
+        todayLate:/Trop tard pour partir aujourd/.test(planPhrase(Pt)), turn, sos, late, phrase:planPhrase(Pf), day, none, past, safe, iso:todayISO()};
+    });
+    ok(c1.lbl==='jeu. 10/12' && c1.todayLate && c1.homeHas && c1.turn===c1.lbl+' · '+c1.phrase && c1.sos===c1.turn && !/Trop tard pour partir aujourd/.test(c1.turn), 'v44.8 C1 : date du 10/12 passée au soleil, horloge du 7/12 à 20 h, plus de « trop tard »', c1);
+    ok(!c1.day.hidden && c1.day.text==='jeu. 10/12' && !c1.day.times && c1.day.dep===c1.day.exp.dep && c1.day.half===c1.day.exp.half && c1.day.back===c1.day.exp.back, 'v44.8 C1 : Plein soleil affiche la date à côté des heures', c1.day);
+    ok(c1.none.turn===c1.none.phrase && c1.none.hidden && c1.past.turn===c1.past.phrase && c1.past.hidden && c1.safe, 'v44.8 C1 : sans date ou date passée, la phrase d’aujourd’hui, sans balise', {none:c1.none.turn.slice(0,40), past:c1.past.hidden});
+
+    await p.setViewport({width:407, height:900});
+    const c2 = await p.evaluate(() => {
+      const peaks = TERRAIN.peaks();
+      const puy = arCluster(peaks, 1).filter(x => Math.abs(x.lat-45.7725)<1e-6 && Math.abs(x.lon-2.9644)<1e-6);
+      const puy10 = arCluster(peaks, 10).filter(x => Math.abs(x.lat-45.7725)<1e-6);
+      const puy0 = arCluster(peaks, null).filter(x => Math.abs(x.lat-45.7725)<1e-6);
+      const sancy = arCluster(peaks, null).filter(x => Math.abs(x.lat-45.5282)<1e-6);
+      const raw = peaks.filter(x => Math.abs(x.lat-45.7725)<1e-6).map(x => x.id).join();
+      const coords = [1,2,10].map(n => OBJ_INFO[n].sum.join(','));
+      const lat=45.5, lon=3, m=1/111320;
+      const A={n:'Court', a:1, lat, lon, id:1}, B={n:'Nom beaucoup plus long', a:1, lat:lat+40*m, lon, id:2}, C={n:'Ailleurs', a:1, lat:lat+400*m, lon, id:3};
+      const dAB=terrainHaversine(A.lat,A.lon,B.lat,B.lon), dAC=terrainHaversine(A.lat,A.lon,C.lat,C.lon), dBC=terrainHaversine(B.lat,B.lon,C.lat,C.lon);
+      const near=arCluster([A,B,C], null).map(x=>x.id).sort().join();
+      const aimed=arCluster([A,B], 2).map(x=>x.n).join('|');
+      show('terrain'); TERRAIN.tab('ar');
+      TERRAIN.focus=OBJECTIFS.find(o=>o.n===1);
+      TERRAIN.obs={lat:45.7639, lon:2.9559, alt:1078, accuracy:8, source:'sim', fix:0};
+      TERRAIN.az=terrainBearing(45.7639, 2.9559, 45.7725, 2.9644); TERRAIN.fov=74;
+      const names=[]; const c=$('trCanvas'); const ctx=c.getContext('2d'); const orig=ctx.fillText;
+      ctx.fillText=function(t){ names.push(String(t)); return orig.apply(this, arguments); };
+      TERRAIN.drawAR(); ctx.fillText=orig;
+      TERRAIN.stop();
+      return {puy:puy.map(x=>x.id+':'+x.n), puy10:puy10.map(x=>x.n), puy0:puy0.map(x=>x.n), sancy:sancy.map(x=>x.id), raw, coords, dAB, dAC, dBC, near, aimed, names:names.filter(t=>/Puy de Dôme|GR 441|Sancy/.test(t))};
+    });
+    ok(c2.raw==='1,2,10' && c2.coords.every(x=>x==='45.7725,2.9644') && c2.puy.length===1 && c2.puy[0]==='1:Puy de Dôme' && c2.puy10.length===1 && /GR 441/.test(c2.puy10[0]) && c2.puy0.length===1 && c2.puy0[0]==='Puy de Dôme' && c2.sancy.length===1, 'v44.8 C2 : un libellé par sommet, l’objectif visé ou le nom le plus court, données intactes', c2);
+    ok(c2.dAB<50 && c2.dAC>=50 && c2.dBC>=50 && c2.near==='1,3' && c2.aimed==='Nom beaucoup plus long', 'v44.8 C2 : moins de 50 m fusionne, au-delà non', c2);
+    ok(c2.names.filter(t=>t.indexOf('Puy de Dôme')===0).length===1 && !c2.names.some(t=>/GR 441/.test(t)), 'v44.8 C2 : le viseur n’écrit le Puy de Dôme qu’une fois', c2.names);
+
+    const geo=[];
+    for (const w of [320,340,360,380,390,407,420,430]){
+      await p.setViewport({width:w, height:874});
+      for (const lbl of ['Synchro off','Erreur synchro','Jamais synchro']){
+        geo.push(await p.evaluate((w,lbl) => {
+          show('home');
+          const b=$('syncBadge'), t=$('syncBadgeTxt'); t.textContent=lbl; b.style.display='flex'; document.body.classList.add('has-sb');
+          const title=$('pageTitle'), badge=b;
+          const tr=title.getBoundingClientRect(), br=badge.getBoundingClientRect();
+          const overlap=!(tr.right<=br.left+0.5||tr.left>=br.right-0.5||tr.bottom<=br.top+0.5||tr.top>=br.bottom-0.5);
+          const brand=document.querySelector('header .brand');
+          return {w, lbl, text:title.textContent, cut:title.scrollWidth>title.clientWidth+1, overlap, overflow:document.documentElement.scrollWidth>w+1, pad:getComputedStyle(brand).paddingRight, fs:getComputedStyle(title).fontSize};
+        }, w, lbl));
+      }
+    }
+    const cut=geo.filter(r=>r.cut||r.overlap||r.overflow||r.text!=='Aujourd’hui'||r.fs!=='20px');
+    const at407=geo.filter(r=>r.w===407);
+    ok(cut.length===0, 'v44.8 C3 : « Aujourd’hui » entier de 320 à 430 px, sans chevaucher le badge', cut.slice(0,4));
+    ok(at407.every(r=>r.pad==='0px'), 'v44.8 C3 : à 407 px le retrait de l’en-tête reste nul', at407.map(r=>r.pad));
+
+    const c4=[];
+    for (const w of [320,407]){
+      await p.setViewport({width:w, height:874});
+      c4.push(await p.evaluate(w => {
+        openSummit(1);
+        const bar=document.querySelector('.sumtabs');
+        const btns=[...document.querySelectorAll('[data-stabbtn]')];
+        const br=bar.getBoundingClientRect();
+        const items=btns.map(b=>{
+          const r=b.getBoundingClientRect(), cs=getComputedStyle(b);
+          return {t:b.textContent, w:r.width, h:r.height, fs:cs.fontSize, cut:b.scrollWidth>b.clientWidth+1, l:r.left, r:r.right, fully:r.left>=br.left-1 && r.right<=br.right+1};
+        });
+        let overlap=false;
+        for(let i=0;i<btns.length;i++) for(let j=i+1;j<btns.length;j++){
+          const a=btns[i].getBoundingClientRect(), c=btns[j].getBoundingClientRect();
+          if(Math.min(a.right,c.right)-Math.max(a.left,c.left)>0.5) overlap=true;
+        }
+        const infos=btns.find(b=>b.textContent==='Infos'); infos.focus();
+        const ir=infos.getBoundingClientRect(), br2=bar.getBoundingClientRect();
+        const seen=ir.left>=br2.left-1 && ir.right<=br2.right+1;
+        btns.forEach(b=>b.click());
+        const on=document.querySelector('.sumpane.on').dataset.stab;
+        const trapBefore=TRAP.s.length;
+        show('terrain');
+        const list=TRAP.list($('terrainMode'));
+        const last=list[list.length-1]; last.focus();
+        let prevented=false;
+        TRAP.key({key:'Tab', shiftKey:false, preventDefault(){ prevented=true; }});
+        const wrapped=prevented && document.activeElement===list[0];
+        TERRAIN.stop();
+        return {w, items, overlap, scroll:bar.scrollWidth>bar.clientWidth+1, seen, on, trapBefore, wrapped, n:list.length, page:document.documentElement.scrollWidth>w+1};
+      }, w));
+    }
+    const narrow=c4.find(x=>x.w===320), wide=c4.find(x=>x.w===407);
+    const wordsOk=narrow.items.every(it=>!it.cut && it.h>=44 && it.w>=44 && (it.fs==='16px'||it.fs==='13px'));
+    ok(wordsOk && !narrow.overlap && narrow.seen && narrow.on==='infos' && narrow.wrapped && !narrow.page, 'v44.8 C4 : à 320 px chaque onglet est entier, ≥ 44 px, focus et piège intacts', narrow);
+    ok(wide.items.length===5 && wide.items.every(it=>it.fully && !it.cut && it.h>=44 && it.fs==='16px') && !wide.scroll && !wide.page, 'v44.8 C4 : à 407 px les cinq onglets restent visibles', wide);
+    ok(await p.evaluate(() => DATA_VERSION)===4 && realNet.length===0, 'v44.8 : DATA_VERSION 4, aucun appel réel GitHub ni Open-Meteo', realNet.slice(0,2));
+    ok(p.errs.length===0, 'v44.8 : aucune erreur JS', p.errs);
+    await ctx.close(); }
+
+  ok(pass >= 870, 'v44.8 : plancher de tests (≥ 870)', pass);
 
   await b.close();
   console.log(out.join('\n')); console.log(`\n${pass} réussis, ${fail} échoués`); process.exit(fail ? 1 : 0);

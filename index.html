@@ -573,7 +573,9 @@ body.terrain-on nav,body.terrain-on .fab{display:none!important}
 body.pg-sum #pageTitle{overflow:visible;text-overflow:clip;white-space:normal;line-height:1.15;font-size:var(--fs-title)}
 header .brand{max-width:100%}
 header .brand>div{min-width:0;overflow:hidden}
-@media (max-width:380px){body.has-sb header .brand{padding-right:min(50vw,11.5rem)}}
+/* v44.8 : à 320 px le titre « Aujourd’hui » (≈ 101 px) tenait dans 72 px à cause d’un retrait plus large que le badge. Le retrait ne dépasse plus la place vraiment libre, et le badge se resserre seulement sous 360 px. À 380 px et au-dessus le retrait reste celui de la v44.6 (11,5 rem), donc 407 px ne change pas. */
+@media (max-width:380px){body.has-sb header .brand{padding-right:min(11.5rem,50vw,calc(100vw - 196px))}}
+@media (max-width:360px){body.has-sb .sbadge{padding-left:10px;padding-right:10px}}
 #p-sum a[href][target=_blank]{display:inline-block;padding:6px 0;min-height:24px;line-height:1.3}
 .gapb .btn,.exocnv .btn{min-height:44px}
 .wkopt{display:grid;gap:8px;margin-top:8px}
@@ -582,8 +584,12 @@ header .brand>div{min-width:0;overflow:hidden}
 .exocnv{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 #tapisEq{margin:4px 0 0}
 /* v44 : fiche en onglets, mode Sortie. Jetons repris du thème existant (rayons 12/16/22, glacier, pin, soleil). */
-.sumtabs{display:flex;gap:4px;overflow:auto;margin:0 0 10px;position:sticky;top:0;z-index:3;background:rgba(14,33,30,.92);border-radius:16px;padding:4px}
+.sumtabs{display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;margin:0 0 10px;position:sticky;top:0;z-index:3;background:rgba(14,33,30,.92);border-radius:16px;padding:4px;-webkit-overflow-scrolling:touch}
 .sumtabs button{flex:1;min-height:44px;min-width:0;border:0;border-radius:12px;background:transparent;color:var(--mut);font:650 var(--fs-txt) var(--font);padding:0 2px}
+/* v44.8 : sous 407 px, « Itinéraire » ne se comprime plus sur « Prépa ». Chaque mot reste entier (≥ 13 px, ici 16), la cible reste ≥ 44 px, le bandeau défile. À 407 px la règle ne s’applique pas : les cinq onglets restent répartis comme avant. */
+@media (max-width:406px){
+  .sumtabs button{flex:0 0 auto;min-width:max(44px,max-content);white-space:nowrap;padding:0 6px}
+}
 .sumtabs button.on{background:linear-gradient(135deg,var(--glacier),var(--glacier2));color:#04202d}
 .sumpane{display:none}
 .sumpane.on{display:block;padding-bottom:96px}
@@ -626,6 +632,7 @@ body.sunmode #sunDay{display:block}
 .sun-dec span{font-size:var(--fs-txt);font-weight:650;color:#1a1208}
 .sun-dec b{font-size:var(--fs-key);font-weight:800;letter-spacing:-.4px;font-variant-numeric:tabular-nums;color:#1a1208}
 .sun-foot,.sun-late{margin:10px 2px 0;font-size:var(--fs-txt);font-weight:650;color:#1a1208}
+.sun-when{margin:8px 2px 0;font-size:var(--fs-sec);font-weight:650;color:var(--glacier)}
 .sunwarn{color:#fb923c}
 #msLeave,#recAsk{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
 #msLeave[hidden],#recAsk[hidden]{display:none}
@@ -1005,6 +1012,7 @@ body.sunmode #terrainMode .ico,body.sunmode #sortieMode .ico{color:#1a1208}
           <div class="sun-cell"><b id="trLenB">--</b><span>Durée du jour</span></div>
           <div class="sun-cell"><b id="trDuskB">--:--</b><span>Crépuscule civil</span></div>
         </div>
+        <p id="sunWhenDay" class="sun-when" hidden></p>
         <div id="sunTimes" class="sun-dec">
           <div><span>Départ au plus tard</span><b id="trDepB">–</b></div>
           <div><span>Demi-tour</span><b id="trHalfB">–</b></div>
@@ -4660,6 +4668,31 @@ function planPhrase(P){
   if(P.late) return 'Trop tard pour partir aujourd’hui (coucher '+set+').';
   return 'Départ au plus tard '+fmtMinH(P.depart)+' · demi-tour '+fmtMinH(P.turn)+' · retour '+fmtMinH(P.back)+' ('+P.margin+' min avant le coucher).';
 }
+// v44.8 : libellé court d’une date prévue, ex. « jeu. 10/12 ». Vide si la date n’est pas un jour ISO.
+function terrainDayLbl(iso){
+  if(!isoOrEmpty(iso)) return '';
+  const d=parseISO(iso); if(isNaN(d.getTime())) return '';
+  const J=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
+  return J[d.getDay()]+' '+Number(iso.slice(8,10))+'/'+iso.slice(5,7);
+}
+// v44.8 : un seul sommet affiché quand plusieurs objectifs partagent la même coordonnée (moins de 50 m).
+// L’objectif visé reste s’il est dans le groupe ; sinon le nom le plus court (à égalité, le plus petit numéro).
+function arCluster(peaks, focusId){
+  const list=peaks||[], n=list.length, parent=list.map((_,i)=>i);
+  const find=i=>{ while(parent[i]!==i){ parent[i]=parent[parent[i]]; i=parent[i]; } return i; };
+  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+    if(terrainHaversine(list[i].lat,list[i].lon,list[j].lat,list[j].lon)<50){ const a=find(i), b=find(j); if(a!==b) parent[b]=a; }
+  }
+  const groups=new Map();
+  list.forEach((p,i)=>{ const r=find(i); if(!groups.has(r)) groups.set(r,[]); groups.get(r).push(p); });
+  const out=[];
+  groups.forEach(g=>{
+    const hit=g.find(p=>p.id===focusId);
+    if(hit){ out.push(hit); return; }
+    out.push(g.slice().sort((a,b)=>a.n.length-b.n.length||a.id-b.id)[0]);
+  });
+  return out;
+}
 function terrainPlan(o){
   const iso=isoOrEmpty(objState(o.n).datePrevue);
   const P=planHoraire(o, iso||todayISO());
@@ -4931,7 +4964,9 @@ const TERRAIN={
   paint(){
     const o=this.obs, az=Math.round(((this.az%360)+360)%360);
     const hud=$('trHud'); if(hud) hud.textContent=`${terrainCardinal(az)} ${String(az).padStart(3,'0')}° · alt. ${Math.round(o.alt)} m · GPS ${o.accuracy!=null?'±'+Math.round(o.accuracy)+' m':(o.source==='gps'?'ok':'en attente')}`;
-    const P=this.focus?planHoraire(this.focus, todayISO()):planHoraire({h:4}, todayISO(), [o.lat,o.lon]);
+    let planned='';
+    if(this.focus){ const iso=isoOrEmpty(objState(this.focus.n).datePrevue); if(iso&&iso>=todayISO()) planned=iso; }
+    const P=this.focus?planHoraire(this.focus, planned||todayISO()):planHoraire({h:4}, todayISO(), [o.lat,o.lon]);
     const solar=P.solar||{};
     const len=solar.sunrise!=null&&solar.sunset!=null?((solar.sunset-solar.sunrise+1440)%1440):null;
     const setTxt=(id,t)=>{ const e=$(id); if(e) e.textContent=t; };
@@ -4940,10 +4975,13 @@ const TERRAIN={
     setTxt('trRise',riseT); setTxt('trSet',setT); setTxt('trDusk',duskT); setTxt('trLen',lenT);
     setTxt('trRiseB',riseT); setTxt('trSetB',setT); setTxt('trDuskB',duskT); setTxt('trLenB',lenT);
     setTxt('trSunWhere',(this.focus?'départ de '+this.focus.sommet+' · ':'')+P.ll[0].toFixed(3)+'°, '+P.ll[1].toFixed(3)+'°');
-    const phrase=planPhrase(P); setTxt('trTurn',phrase);
+    const phrase=planPhrase(P), whenLbl=planned?terrainDayLbl(planned):'';
+    const line=whenLbl?whenLbl+' · '+phrase:phrase;
+    setTxt('trTurn',line);
+    const whenEl=$('sunWhenDay'); if(whenEl){ whenEl.textContent=whenLbl; whenEl.hidden=!whenLbl; }
     const late=!!(P.unfit||P.late||P.turn==null||P.depart==null);
     const times=$('sunTimes'), lateEl=$('sunLate'), foot=$('sunFoot');
-    if(times) times.hidden=late; if(lateEl){ lateEl.hidden=!late; lateEl.textContent=late?phrase:''; }
+    if(times) times.hidden=late; if(lateEl){ lateEl.hidden=!late; lateEl.textContent=late?line:''; }
     if(foot) foot.hidden=late;
     if(!late){ setTxt('trDepB',fmtMinH(P.depart)); setTxt('trHalfB',fmtMinH(P.turn)); setTxt('trBackB',fmtMinH(P.back)); }
     const posEl=$('trPos'), meta=$('trPosMeta');
@@ -4963,7 +5001,7 @@ const TERRAIN={
       const age=Math.max(0,Math.round(ageMs/1000));
       if(meta){ meta.className='small'; meta.textContent='alt. '+Math.round(o.alt)+' m'+(o.accuracy!=null?' · ±'+Math.round(o.accuracy)+' m':'')+' · il y a '+age+' s'; }
     }
-    setTxt('trSosSun',planPhrase(P));
+    setTxt('trSosSun',line);
     const sms=$('trSms');
     if(sms) sms.href='sms:114?body='+encodeURIComponent(this.smsBody());
     const prof=$('trProfile'), mp=$('trMap'), empty=$('trNoTrack');
@@ -4990,7 +5028,7 @@ const TERRAIN={
       for(let x=0;x<=w;x+=8){ const world=this.az-this.fov/2+(x/w)*this.fov; const y=h*0.62-Math.sin(world*0.09)*46-Math.sin(world*0.17)*18; if(x===0) ctx.moveTo(0,h); ctx.lineTo(x,y); }
       ctx.lineTo(w,h); ctx.stroke();
     }
-    const peaks=this.peaks();
+    const peaks=arCluster(this.peaks(), this.focus&&this.focus.n);
     ctx.fillStyle='#ffb4b4'; ctx.font='700 13px sans-serif'; ctx.textAlign='center';
     for(const pk of peaks){
       const dist=terrainHaversine(this.obs.lat,this.obs.lon,pk.lat,pk.lon);
@@ -5726,6 +5764,7 @@ function init(){
   const sumClick=e=>{ if(e.target.closest('select,input,textarea,a,summary,label,.omore')) return; const t=e.target.closest('[data-sum]'); if(t){ openSummit(t.dataset.sum); } };
   $('jStep').addEventListener('click',stepClick,true); $('jjMode').addEventListener('click',jjClick); $('jjMode').addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); jjClose(); } });
   $('sumBody').addEventListener('click',e=>{ sumTabClick(e); const m=e.target.closest('[data-ms]'); if(m){ MS.open(+m.dataset.ms); return; } const j=e.target.closest('[data-jjopen]'); if(j){ jjOpen(+j.dataset.jjopen); return; } planClick(e); });
+  $('sumBody').addEventListener('focusin', e=>{ const b=e.target.closest&&e.target.closest('[data-stabbtn]'); if(b) b.scrollIntoView({block:'nearest', inline:'nearest'}); });
   document.addEventListener('click',e=>{
     const root=e.target.closest('#sortieMode,#trSortie,#msLeave'); if(!root) return;
     if(e.target.closest('[data-msx]')){ MS.close(); return; }
