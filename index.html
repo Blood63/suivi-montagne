@@ -639,6 +639,9 @@ body.sunmode #sunDay{display:block}
 #msLeave .card,#recAsk .card{width:min(420px,100%);margin:0;border-radius:22px 22px 0 0}
 /* v43 : accueil, Plus, objectifs compacts, feuille de date */
 .home-day{margin:0 2px 8px;font-size:var(--fs-sec);color:var(--mut)}
+/* v44.9 : une fermeture du jour, sous les horaires. Glacier si elle laisse passer ; #fecaca si elle bloque. */
+.home-clos{margin:8px 0 0;padding:6px 10px;border-radius:12px;font-size:var(--fs-sec);font-weight:650;line-height:1.35;color:var(--glacier);background:rgba(124,200,234,.10);border:1px solid rgba(124,200,234,.35);overflow-wrap:break-word}
+.home-clos.block{color:#fecaca;background:rgba(254,202,202,.10);border-color:rgba(254,202,202,.45)}
 .home-hero .thumb{width:64px;height:64px;object-fit:cover;border-radius:14px;flex:none}
 .times3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .times3 .kpi{background:rgba(8,20,18,.45);border-radius:12px;padding:8px 4px;text-align:center}
@@ -683,6 +686,12 @@ button.chip{gap:6px}
 .xbtn .ico,.iconbtn .ico,.trx .ico,.anab .ico{vertical-align:middle}
 body.sunmode #terrainMode,body.sunmode #sortieMode{--glacier:#1a1208;--glacier2:#1a1208;--mut:#1a1208;--txt:#1a1208;--snow:#1a1208;--acc:#1a1208}
 body.sunmode #terrainMode .ico,body.sunmode #sortieMode .ico{color:#1a1208}
+/* v44.9 : Soleil nuit / Plein soleil, côte à côte, même geste que les onglets au trait glacier. */
+.sunpick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;align-items:stretch}
+.sunpick button{min-height:44px;min-width:0;border-radius:12px;border:1px solid rgba(124,200,234,.55);background:transparent;color:var(--glacier);font:650 var(--fs-txt) var(--font);padding:8px 4px;line-height:1.15;text-align:center}
+.sunpick button[aria-pressed="true"]{background:linear-gradient(135deg,var(--glacier),var(--glacier2));color:#04202d;border-color:transparent}
+body.sunmode #sortieMode .sunpick button{background:#fffdf8;color:#1a1208;border:2px solid #1a1208}
+body.sunmode #sortieMode .sunpick button[aria-pressed="true"]{background:#1a1208;color:#fffdf8;border-color:#1a1208}
 .sphoto figcaption{font-size:var(--fs-sec);color:#fff;background:rgba(0,0,0,.72)}
 </style>
 </head>
@@ -1048,15 +1057,19 @@ body.sunmode #terrainMode .ico,body.sunmode #sortieMode .ico{color:#1a1208}
     <div class="kpi"><b id="retDur">–</b><small>durée</small></div>
   </div>
   <p class="small" id="retTrace"></p>
+  <div id="retAltBox" hidden>
+    <p class="small" id="retNoAlt"></p>
+    <div class="grid" id="retAltGrid"></div>
+  </div>
   <button type="button" class="ret-fix" id="retFix" aria-expanded="false" aria-controls="retEdit">Corriger les chiffres</button>
   <div id="retEdit" hidden>
-    <div class="grid">
+    <div class="grid" id="retGrid">
       <div><label for="rs_date">Date</label><input type="date" id="rs_date"></div>
       <div><label for="rs_type">Type</label><select id="rs_type"><option>Randonnée</option><option>Marche</option><option>Trail</option></select></div>
       <div class="full"><label for="rs_obj">Sommet</label><select id="rs_obj"></select></div>
       <div><label for="rs_dist">Distance (km)</label><input id="rs_dist" inputmode="decimal"></div>
-      <div><label for="rs_dplus">D+ (m)</label><input id="rs_dplus" inputmode="decimal"></div>
-      <div><label for="rs_dminus">D− (m)</label><input id="rs_dminus" inputmode="decimal"></div>
+      <div id="rsDplusWrap"><label for="rs_dplus">D+ (m)</label><input id="rs_dplus" inputmode="decimal"></div>
+      <div id="rsDminusWrap"><label for="rs_dminus">D− (m)</label><input id="rs_dminus" inputmode="decimal"></div>
       <div><label for="rs_dur">Durée (h:mm:ss)</label><input id="rs_dur" inputmode="numeric"></div>
       <div><label>Vitesse</label><div class="small" id="rs_speed"></div></div>
     </div>
@@ -4727,9 +4740,10 @@ function terrainParseGPX(xmlText,fileName){
   const points=[]; let cum=0;
   trkpts.forEach((pt,idx)=>{
     const lat=parseFloat(pt.getAttribute('lat')), lon=parseFloat(pt.getAttribute('lon'));
-    const ele=parseFloat((pt.querySelector('ele')||{}).textContent||'0');
+    const elNode=pt.querySelector('ele');
+    const ele=elNode?parseFloat(String(elNode.textContent).trim()):NaN;
     if(idx>0) cum+=terrainHaversine(points[idx-1].lat,points[idx-1].lon,lat,lon);
-    points.push({lat,lon,alt:isFinite(ele)?ele:0,dist:cum,label:idx===0?'Départ':''});
+    points.push({lat,lon,alt:Number.isFinite(ele)?ele:null,dist:cum,label:idx===0?'Départ':''});
   });
   if(!points[points.length-1].label) points[points.length-1].label='Arrivée';
   let maxI=0; points.forEach((p,i)=>{ if(p.alt>points[maxI].alt) maxI=i; });
@@ -4769,6 +4783,11 @@ function terrainMetricsOf(track){
   const pts=track&&track.points||[];
   if(pts.some(p=>p&&p.t)) return terrainMetricsLive(pts);
   return terrainMetrics(track);
+}
+// v44.9 : aucune altitude utilisable (GPS muet, ou GPX sans balise ele). 0 m reste une altitude réelle.
+function gpsAltAbsent(track){
+  const pts=(track&&track.points)||[];
+  return pts.length>0&&!pts.some(p=>p&&p.alt!=null&&isFinite(+p.alt));
 }
 // v44.2 : Douglas-Peucker sur lat/lon. Le premier point, le dernier et le plus haut sont toujours gardés. Plafond 800.
 function terrainThin(points, max){
@@ -5010,7 +5029,8 @@ const TERRAIN={
     const gg=recGaps(shown&&shown.points);
     const gel=$('trGaps'); if(gel) gel.textContent=gg.n?(gg.n+' coupure'+(gg.n>1?'s':'')+', '+Math.round(gg.ms/60000)+' min sans GPS'):'';
     const wk=$('trWake'); if(wk) wk.checked=wakeOn();
-    if(shown){ setTxt('trTrackName',shown.name||'Trace'); const m=terrainMetricsOf(shown); setTxt('trTrackStat',(m.totalDist/1000).toFixed(1)+' km · D+ '+Math.round(m.dPlus)+' m · D− '+Math.round(m.dMinus)+' m');
+    if(shown){ setTxt('trTrackName',shown.name||'Trace'); const m=terrainMetricsOf(shown);
+      setTxt('trTrackStat', gpsAltAbsent(shown)?((m.totalDist/1000).toFixed(1)+' km · D+ — · Altitude GPS absente'):((m.totalDist/1000).toFixed(1)+' km · D+ '+Math.round(m.dPlus)+' m · D− '+Math.round(m.dMinus)+' m'));
       if(prof) prof.hidden=false; if(mp) mp.hidden=false; if(empty) empty.hidden=true;
       this.drawProfile(prof,shown); this.drawMap(mp,shown); }
     else { setTxt('trTrackName','Aucune trace importée.'); setTxt('trTrackStat',''); if(prof) prof.hidden=true; if(mp) mp.hidden=true; if(empty) empty.hidden=false; }
@@ -5323,7 +5343,7 @@ const RETOUR={
   track:null,
   isOpen(){ const e=$('retSheet'); return !!(e&&!e.hidden); },
   open(track){
-    this.track=track; const m=terrainMetricsOf(track); this.dm=Math.round(m.dMinus);
+    this.track=track; const m=terrainMetricsOf(track); const absent=gpsAltAbsent(track); this.noAlt=absent; this.dm=absent?null:Math.round(m.dMinus);
     const t0=track.startedAt||0, t1=track.endedAt||t0;
     const dur=t1>t0?Math.round((t1-t0)/1000):null;
     const dist=Math.round(m.totalDist/100)/10;
@@ -5333,11 +5353,16 @@ const RETOUR={
     $('rs_obj').innerHTML='<option value="">— aucun sommet proche —</option>'+OBJECTIFS.map(o=>`<option value="${o.n}">${esc(o.sommet)}</option>`).join('');
     if(near) $('rs_obj').value=String(near.o.n);
     $('rs_dist').value=String(dist).replace('.',',');
-    $('rs_dplus').value=String(Math.round(m.dPlus));
-    if($('rs_dminus')) $('rs_dminus').value=String(Math.round(m.dMinus));
+    const wrap=$('rsDplusWrap'), grid=$('retGrid'), host=$('retAltGrid'), box=$('retAltBox'), msg=$('retNoAlt');
+    if(wrap&&grid&&host){
+      if(absent){ wrap.classList.add('full'); host.appendChild(wrap); if(msg) msg.textContent='Altitude GPS absente'; if(box) box.hidden=false; }
+      else { wrap.classList.remove('full'); const minus=$('rsDminusWrap'); if(minus&&minus.parentElement) minus.parentElement.insertBefore(wrap, minus); else grid.appendChild(wrap); if(box) box.hidden=true; if(msg) msg.textContent=''; }
+    }
+    $('rs_dplus').value=absent?'':String(Math.round(m.dPlus));
+    if($('rs_dminus')) $('rs_dminus').value=absent?'':String(Math.round(m.dMinus));
     $('rs_dur').value=dur?fmtDur(dur):'';
     $('rs_bpm').value='';
-    $('rs_notes').value=(track.name?track.name+' · ':'')+Math.round(m.minAlt)+' → '+Math.round(m.maxAlt)+' m';
+    $('rs_notes').value=absent?(track.name||''):((track.name?track.name+' · ':'')+Math.round(m.minAlt)+' → '+Math.round(m.maxAlt)+' m');
     $('rs_fait').checked=!!near;
     $('rs_faitHint').textContent=near?near.o.sommet+' · passage à '+Math.round(near.d)+' m':'Aucun point à 200 m ou moins d’un sommet.';
     const ed=$('retEdit'); if(ed) ed.hidden=true;
@@ -5359,7 +5384,7 @@ const RETOUR={
     if($('rs_speed').textContent&&$('rs_speed').textContent!=='–') bits.push($('rs_speed').textContent);
     $('retMeta').textContent=bits.join(' · ');
     $('retDist').textContent=$('rs_dist').value.trim()||'–';
-    $('retDp').textContent=$('rs_dplus').value.trim()||'–';
+    $('retDp').textContent=(this.noAlt&&!$('rs_dplus').value.trim())?'—':($('rs_dplus').value.trim()||'–');
     $('retDm').textContent=($('rs_dminus')&&$('rs_dminus').value.trim())||'–';
     const dv=$('rs_dur').value.trim(); const dm=/^(\d+):(\d{2}):(\d{2})$/.exec(dv);
     $('retDur').textContent=!dv?'–':(dm&&dm[3]==='00'?dm[1]+':'+dm[2]:dv);
@@ -5387,6 +5412,16 @@ const RETOUR={
   }
 };
 
+/* ---------- v44.9 : deux boutons, Soleil nuit / Plein soleil. La classe sunmode et la clé locale ne changent pas. ---------- */
+function sunPickHTML(){
+  const on=document.body.classList.contains('sunmode');
+  return `<div class="sunpick" role="group" aria-label="Affichage du soleil"><button type="button" data-mssun="nuit" aria-pressed="${on?'false':'true'}">Soleil nuit</button><button type="button" data-mssun="jour" aria-pressed="${on?'true':'false'}">Plein soleil</button></div>`;
+}
+function sunPickSet(on){
+  document.body.classList.toggle('sunmode', !!on);
+  try{ localStorage.setItem(KEY+'.sun', on?'1':''); }catch(e){}
+  document.querySelectorAll('[data-mssun]').forEach(b=>b.setAttribute('aria-pressed', (b.dataset.mssun==='jour')===!!on ? 'true' : 'false'));
+}
 /* ---------- v44 : Mode Sortie (Avant / Retour). En marche = #terrainMode inchangé. ---------- */
 const MS={
   n:null, pending:null,
@@ -5408,7 +5443,7 @@ const MS={
       <button type="button" class="btn sec" data-msproche style="min-height:48px">Prévenir un proche</button>
       ${late?'<button type="button" class="btn" data-msdate style="min-height:48px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Choisir une autre date</button>':'<button type="button" class="btn" data-mspartir style="min-height:52px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 18l6-8 3 4 2-2 5 6"/><path d="M14 6h5v5"/></svg>Partir</button>'}
       <p class="small mut" style="margin-top:12px">${esc('La trace de l’appli est une trace d’appoint : garde l’écran allumé si tu veux qu’elle soit complète, et utilise ta montre ou Mi Fitness comme référence.')}</p>
-      <button type="button" class="btn sec" data-mssun style="min-height:44px;margin-top:8px">Plein soleil</button>`;
+      ${sunPickHTML()}`;
     if(typeof TRAP!=='undefined'&&TRAP.s.some(x=>x.root===el)&&!el.contains(document.activeElement)){ const x=el.querySelector('[data-msx]'); if(x) x.focus(); }
   },
   paintMarche(now){ const box=$('trSortie'); if(!box||!TERRAIN.isOpen()) return;
@@ -5445,6 +5480,13 @@ const MS={
 /* ---------- v43 : Accueil ---------- */
 const NAV_KEY=KEY+'.nav';
 function homeDateLabel(iso){ const d=parseISO(iso); const J=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi']; return J[d.getDay()]+' '+d.getDate()+' '+MOIS[d.getMonth()]+' '+d.getFullYear(); }
+// v44.9 : fermetures du jour de la sortie, sous les horaires. Rose seulement si la fermeture bloque.
+function homeClosureHTML(o, day){
+  return closuresFor(o, day, day).map(c=>{
+    const label=c.short||c.txt||''; if(!label) return '';
+    return `<p class="home-clos${c.block?' block':''}">${esc(label)}</p>`;
+  }).join('');
+}
 function renderHome(){ const box=$('homeBody'); if(!box) return;
   const o=nextObjective(), today=todayISO(), stW=trainStats(new Date()), wk=weekAgg(toISO(monday(new Date())));
   const dayLbl=`<div class="home-day">${esc(homeDateLabel(today))}</div>`;
@@ -5455,6 +5497,7 @@ function renderHome(){ const box=$('homeBody'); if(!box) return;
     const when=st.datePrevue&&st.datePrevue>=today?st.datePrevue:today;
     const Ph=planHoraire(o, when);
     const clocks=(Ph.unfit||Ph.late)?`<p class="small"><b>${esc(planPhrase(Ph))}</b></p>`:`<div class="times3"><div class="kpi"><b>${esc(fmtMinH(Ph.depart))}</b><span>Départ</span></div><div class="kpi"><b>${esc(fmtMinH(Ph.turn))}</b><span>Demi-tour</span></div><div class="kpi"><b>${esc(fmtMinH(Ph.back))}</b><span>Retour</span></div></div><p class="small mut">Coucher ${esc(fmtMin(Ph.solar.sunset))} · marge ${Ph.margin} min · durée A/R ${esc(fmtH(o.h))}.</p>`;
+    const clos=homeClosureHTML(o, when);
     const day=feuInWindow(st.datePrevue)?feuDay(o.n):null;
     const L=feuLevel(o, day);
     const k=PHOTOS[o.n];
@@ -5466,7 +5509,7 @@ function renderHome(){ const box=$('homeBody'); if(!box) return;
     const last=homeLastHTML();
     hero=`<div class="card hero-card home-hero" id="homeNext"><div class="row" style="align-items:flex-start;gap:10px">${thumb}<div style="flex:1;min-width:0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div class="eyebrow2">Prochain objectif</div>${chip}</div><h2 style="margin:2px 0 0;font-size:var(--fs-title)">${esc(o.sommet)}</h2><div class="small mut">${esc(o.depart)} · ${f(o.dplus,0)} m D+ · ${f(o.dist,1)} km · ${esc(o.duree)}</div><div class="small mut">Préparation ${Math.round(Math.min(1,R.r)*100)} % · plan ${Pplan.done}/${Pplan.items.length}</div></div></div>
       <div class="feu ${L.k}" style="margin-top:8px"><i></i><div><b>${esc(L.label)}${L.why?' · '+esc(L.why):''}</b>${day?`<div class="small">${day.temp!=null?Math.round(day.temp)+' °C · ':''}vent ${day.wind!=null?Math.round(day.wind):'–'} km/h</div>`:'<div class="small mut">Météo pas encore chargée.</div>'}</div></div>
-      ${clocks}</div>
+      ${clocks}${clos}</div>
       <div class="home-grid"><div class="card"><div class="eyebrow2">Séance du jour</div>${sess}</div><div class="card"><div class="eyebrow2">Forme de la semaine</div><b>${wk.n} séance${wk.n>1?'s':''} · ${f(wk.dplus,0)} m D+</b><div class="small mut">${esc(since)}</div></div></div>
       <div class="shortcuts"><button type="button" class="btn" data-home="add"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Séance</button><button type="button" class="btn sec" data-home="import">Importer</button><button type="button" class="btn sec" data-home="redo"${last.redo?'':' disabled'}>Refaire</button><button type="button" class="btn" data-home="go"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 18l6-8 3 4 2-2 5 6"/><path d="M14 6h5v5"/></svg>Partir</button></div>
       <div class="card"><h3>Dernières séances</h3>${last.html}</div>`;
@@ -5772,7 +5815,7 @@ function init(){
     if(e.target.closest('[data-msproche]')){ procheOpen(MS.n); return; }
     if(e.target.closest('[data-msdate]')){ MS.close(true); openDateSheet(MS.n); return; }
     if(e.target.closest('[data-mspartir]')){ MS.partir(); return; }
-    if(e.target.closest('[data-mssun]')){ document.body.classList.toggle('sunmode'); try{ localStorage.setItem(KEY+'.sun', document.body.classList.contains('sunmode')?'1':''); }catch(err){} return; }
+    const sunB=e.target.closest('[data-mssun]'); if(sunB){ sunPickSet(sunB.dataset.mssun==='jour'); return; }
     const adj=e.target.closest('[data-msadj]'); if(adj){ const s=jjState(); if(s){ s.adj=(s.adj||0)+(+adj.dataset.msadj); jjSave(s); MS.paintMarche(); } return; }
     if(e.target.closest('[data-msshare]')){ jjShare(); return; }
     if(e.target.closest('[data-mssum]')){ const s=jjState(); if(s){ s.sum=Date.now(); jjSave(s); toast('Sommet atteint'); MS.paintMarche(); } return; }

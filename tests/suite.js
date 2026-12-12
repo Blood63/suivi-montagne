@@ -2325,7 +2325,7 @@ function FIXTURE() {
     const purposes = (man.icons||[]).map(i => i.purpose);
     ok(man.id === man.start_url && man.start_url === './index.html', 'v40.1 PWA-3 : id aligné sur start_url (./index.html)', man);
     ok(purposes.length >= 4 && purposes.every(p => p === 'any' || p === 'maskable') && !purposes.some(p => /\bany\b.+\bmaskable\b|\bmaskable\b.+\bany\b/.test(p||'')), 'v40.1 PWA-3 : any et maskable en entrées distinctes', purposes);
-    ok(/PREFIX \+ 'v44\.8'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v44.8 : cache SW v44.8, img-v1 et cache reload conservés'); }
+    ok(/PREFIX \+ 'v44\.9'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v44.9 : cache SW v44.9, img-v1 et cache reload conservés'); }
 
   // UX-3 : 0 chevauchement titre / badge
   { const [ctx, p] = await fresh(BASE + '/index.html');
@@ -4075,6 +4075,168 @@ function FIXTURE() {
     await ctx.close(); }
 
   ok(pass >= 870, 'v44.8 : plancher de tests (≥ 870)', pass);
+
+  // ---------- 57. v44.9 : soleil, D+ sans altitude, fermeture à l’accueil ----------
+  out.push('57. v44.9 : soleil, D+ sans altitude, fermeture à l’accueil');
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    await p.emulateMediaFeatures([{name:'prefers-reduced-motion', value:'reduce'}]);
+    const realNet = [];
+    p.on('request', req => { if (/api\.github\.com|api\.open-meteo\.com/.test(req.url())) realNet.push(req.url()); });
+    await p.evaluate(() => {
+      const of = window.fetch;
+      window.fetch = function(u){ const s=String(u&&u.url||u); if(/api\.github\.com|api\.open-meteo\.com/.test(s)) return Promise.reject(new Error('bloqué')); return of.apply(this, arguments); };
+      document.body.classList.remove('sunmode');
+      try{ localStorage.removeItem(KEY+'.sun'); }catch(e){}
+      MS.open(4);
+    });
+    const c5a = await p.evaluate(() => {
+      const btns=[...document.querySelectorAll('#sortieMode [data-mssun]')];
+      return {n:btns.length, t:btns.map(b=>b.textContent.trim()), p:btns.map(b=>b.getAttribute('aria-pressed')), sun:document.body.classList.contains('sunmode'), group:!!document.querySelector('#sortieMode .sunpick')};
+    });
+    ok(c5a.n===2 && c5a.t.join('|')==='Soleil nuit|Plein soleil' && c5a.p.join()==='true,false' && !c5a.sun && c5a.group, 'v44.9 C5 : Soleil nuit pressé, Plein soleil relâché', c5a);
+    await p.click('#sortieMode [data-mssun="jour"]');
+    const c5j = await p.evaluate(() => ({
+      sun:document.body.classList.contains('sunmode'),
+      key:localStorage.getItem(KEY+'.sun'),
+      p:[...document.querySelectorAll('#sortieMode [data-mssun]')].map(b=>b.getAttribute('aria-pressed')).join()
+    }));
+    await p.click('#sortieMode [data-mssun="nuit"]');
+    const c5n = await p.evaluate(() => ({
+      sun:document.body.classList.contains('sunmode'),
+      key:localStorage.getItem(KEY+'.sun'),
+      p:[...document.querySelectorAll('#sortieMode [data-mssun]')].map(b=>b.getAttribute('aria-pressed')).join()
+    }));
+    ok(c5j.sun && c5j.key==='1' && c5j.p==='false,true' && !c5n.sun && c5n.key==='' && c5n.p==='true,false', 'v44.9 C5 : bascule Plein soleil puis Soleil nuit', {c5j, c5n});
+    const c5geo=[];
+    for (const w of [320, 390, 1280]){
+      await p.setViewport({width:w, height:w>=1000?800:874});
+      for (const mode of ['nuit','jour']){
+        c5geo.push(await p.evaluate((w, mode) => {
+          sunPickSet(mode==='jour');
+          const box=document.querySelector('#sortieMode .sunpick');
+          const modeEl=document.getElementById('sortieMode');
+          const btns=[...box.querySelectorAll('button')];
+          const mr=modeEl.getBoundingClientRect();
+          const items=btns.map(b=>{
+            const r=b.getBoundingClientRect(), cs=getComputedStyle(b);
+            return {t:b.textContent.trim(), p:b.getAttribute('aria-pressed'), w:r.width, h:r.height, top:r.top, left:r.left, right:r.right, cut:b.scrollWidth>b.clientWidth+1, fs:cs.fontSize, in:r.left>=mr.left-1 && r.right<=mr.right+1};
+          });
+          const a=items[0], c=items[1];
+          const overlap=!(a.right<=c.left+0.5 || a.left>=c.right-0.5 || a.top+a.h<=c.top+0.5);
+          const side=Math.abs(a.top-c.top)<2 && a.right<=c.left+1;
+          return {w, mode, items, overlap, side, gap:c.left-a.right, page:document.documentElement.scrollWidth>w+1};
+        }, w, mode));
+      }
+    }
+    const c5bad=c5geo.filter(r=>r.overlap || !r.side || r.gap<6 || r.page || r.items.some(it=>it.cut || !it.in || it.h<44 || it.w<44 || it.fs!=='16px' || (it.t==='Soleil nuit'?it.p!==(r.mode==='nuit'?'true':'false'):it.p!==(r.mode==='jour'?'true':'false'))));
+    ok(c5geo.length===6 && c5bad.length===0, 'v44.9 C5 : à 320, 390 et 1280 px, boutons entiers, côte à côte, ≥ 44 px', c5bad.slice(0,2));
+    await p.evaluate(() => { sunPickSet(false); MS.close(true); });
+
+    const c6 = await p.evaluate(() => {
+      const up={name:'Avec altitude', startedAt:Date.now()-3600e3, endedAt:Date.now(), points:[{lat:45,lon:3,alt:1000,dist:0},{lat:45.01,lon:3,alt:1100,dist:1000}]};
+      const flat=terrainParseGPX('<gpx><trk><name>Mer</name><trkseg><trkpt lat="45" lon="3"><ele>0</ele></trkpt><trkpt lat="45.01" lon="3"><ele>0</ele></trkpt></trkseg></trk></gpx>','mer.gpx');
+      const bare=terrainParseGPX('<gpx><trk><name>Nu</name><trkseg><trkpt lat="45" lon="3"></trkpt><trkpt lat="45.01" lon="3"></trkpt></trkseg></trk></gpx>','nu.gpx');
+      const known=terrainParseGPX('<gpx><trk><name>Exemple</name><trkseg><trkpt lat="45" lon="3"><ele>1000</ele></trkpt><trkpt lat="45.01" lon="3"><ele>1100</ele></trkpt><trkpt lat="45.02" lon="3"><ele>1050</ele></trkpt></trkseg></trk></gpx>','ex.gpx');
+      const met=terrainMetrics(known);
+      TERRAIN.track=up; TERRAIN.paint();
+      const statUp=$('trTrackStat').textContent;
+      TERRAIN.track=flat; TERRAIN.paint();
+      const statFlat=$('trTrackStat').textContent;
+      TERRAIN.track=bare; TERRAIN.paint();
+      const statBare=$('trTrackStat').textContent;
+      RETOUR.open(up);
+      const present={dp:$('retDp').textContent, val:$('rs_dplus').value, msg:$('retNoAlt').textContent, box:$('retAltBox').hidden, full:$('rsDplusWrap').classList.contains('full'), parent:$('rsDplusWrap').parentElement.id};
+      RETOUR.close();
+      const none={name:'Sans', startedAt:Date.now()-3600e3, endedAt:Date.now(), points:[{lat:45,lon:3,alt:null,t:1,acc:8,dist:0},{lat:45.01,lon:3,alt:null,t:2,acc:8,dist:800}]};
+      RETOUR.open(none);
+      const absent={dp:$('retDp').textContent, val:$('rs_dplus').value, msg:$('retNoAlt').textContent, box:$('retAltBox').hidden, full:$('rsDplusWrap').classList.contains('full'), parent:$('rsDplusWrap').parentElement.id, shown:!$('rs_dplus').closest('[hidden]')};
+      $('rs_dplus').value='420'; $('rs_dplus').dispatchEvent(new Event('input',{bubbles:true}));
+      const typed=$('retDp').textContent;
+      return {statUp, statFlat, statBare, present, absent, typed, bareAlt:bare.points.map(p=>p.alt), flatAlt:flat.points.map(p=>p.alt), dPlus:met.dPlus, dMinus:met.dMinus, num:terrainMetrics(bare).dPlus};
+    });
+    ok(/D\+ 100 m/.test(c6.statUp) && !/Altitude GPS absente/.test(c6.statUp) && c6.present.val==='100' && c6.present.dp==='100' && c6.present.box && !c6.present.full && c6.present.parent==='retGrid' && c6.present.msg==='', 'v44.9 C6 : altitude présente, D+ 100 inchangé', c6.present);
+    ok(c6.flatAlt.join()==='0,0' && /D\+ 0 m/.test(c6.statFlat) && !/Altitude GPS absente/.test(c6.statFlat) && Math.abs(c6.dPlus-100)<0.1 && Math.abs(c6.dMinus-50)<0.1, 'v44.9 C6 : altitude 0 m et trace avec ele restent chiffrées', {flat:c6.statFlat, dPlus:c6.dPlus});
+    ok(c6.bareAlt.every(a=>a==null) && c6.num===0 && /D\+ —/.test(c6.statBare) && /Altitude GPS absente/.test(c6.statBare) && !/D\+ 0/.test(c6.statBare), 'v44.9 C6 : GPX sans ele, tiret et mention, pas un 0', c6.statBare);
+    const c6w=[];
+    for (const w of [320, 390, 1280]){
+      await p.setViewport({width:w, height:w>=1000?800:874});
+      c6w.push(await p.evaluate(w => {
+        const sheet=$('retSheet'), inp=$('rs_dplus'), line=$('retNoAlt');
+        const cs=getComputedStyle(sheet), pad=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight);
+        const iw=inp.getBoundingClientRect().width, sw=sheet.clientWidth-pad;
+        const lr=line.getBoundingClientRect(), ir=inp.getBoundingClientRect();
+        return {w, dp:$('retDp').textContent, msg:line.textContent, val:inp.value, full:$('rsDplusWrap').classList.contains('full'), ratio:sw>0?iw/sw:0, under:ir.top>=lr.bottom-1, page:document.documentElement.scrollWidth>w+1, cut:line.scrollWidth>line.clientWidth+1};
+      }, w));
+    }
+    ok(c6.absent.dp==='—' && c6.absent.msg==='Altitude GPS absente' && c6.absent.val==='' && !c6.absent.box && c6.absent.full && c6.absent.parent==='retAltGrid' && c6.absent.shown && c6.typed==='420' && c6w.every(r=>r.ratio>0.9 && r.full && r.under && !r.page && !r.cut && r.msg==='Altitude GPS absente'), 'v44.9 C6 : altitude absente, tiret, mention, champ D+ vide en pleine largeur', {absent:c6.absent, c6w});
+    await p.evaluate(() => RETOUR.close());
+
+    const pin = async (y, m, d) => p.evaluate((y, m, d) => {
+      const Real = Date; const fixed = new Real(y, m, d, 8, 0, 0);
+      function F(...a){ return a.length ? new Real(...a) : new Real(fixed.getTime()); }
+      F.now = () => fixed.getTime(); F.parse = Real.parse; F.UTC = Real.UTC; F.prototype = Real.prototype;
+      window.Date = F;
+    }, y, m, d);
+    await pin(2026, 11, 12);
+    const c7soft = await p.evaluate(() => {
+      DB.objectifs[4] = Object.assign(objState(4), {statut:'À préparer', datePrevue:'2026-12-12', dateRealisee:'', updatedAt:9});
+      CLOSURES[4] = [{from:'2026-12-01', to:'2026-12-31', info:true, txt:'<img src=x onerror=window.__xss449=1>', short:'<img src=x onerror=window.__xss449=1> petit train'}];
+      save(); show('home');
+      const line=document.querySelector('#homeNext .home-clos');
+      const prev=line&&line.previousElementSibling;
+      const cs=line?getComputedStyle(line):null;
+      return {text:line?line.textContent:'', html:line?line.innerHTML:'', imgs:document.querySelectorAll('#homeNext .home-clos img').length, block:line?line.classList.contains('block'):null, color:cs?cs.color:'', under:!!(line&&prev)&&line.getBoundingClientRect().top>=prev.getBoundingClientRect().bottom-1, xss:window.__xss449||0, n:document.querySelectorAll('#homeNext .home-clos').length};
+    });
+    ok(c7soft.n===1 && !c7soft.block && c7soft.color.replace(/\s/g,'')==='rgb(124,200,234)' && c7soft.under && /petit train/.test(c7soft.text) && c7soft.imgs===0 && !c7soft.xss && /&lt;img/.test(c7soft.html), 'v44.9 C7 : fermeture non bloquante, ligne glacier sous les horaires', c7soft);
+    await pin(2026, 11, 20);
+    const c7hard = await p.evaluate(() => {
+      DB.objectifs[4] = Object.assign(objState(4), {datePrevue:'', updatedAt:10});
+      DB.objectifs[5] = Object.assign(objState(5), {statut:'À préparer', datePrevue:'2026-12-20', dateRealisee:'', updatedAt:11});
+      save(); show('home');
+      const line=document.querySelector('#homeNext .home-clos.block')||document.querySelector('#homeNext .home-clos');
+      const prev=line&&line.previousElementSibling;
+      const cs=line?getComputedStyle(line):null;
+      return {text:line?line.textContent:'', block:!!(line&&line.classList.contains('block')), color:cs?cs.color:'', under:!!(line&&prev)&&line.getBoundingClientRect().top>=prev.getBoundingClientRect().bottom-1, n:document.querySelectorAll('#homeNext .home-clos').length, glacier:document.querySelectorAll('#homeNext .home-clos:not(.block)').length};
+    });
+    ok(c7hard.n>=1 && c7hard.glacier===0 && c7hard.block && c7hard.color.replace(/\s/g,'')==='rgb(254,202,202)' && c7hard.under && /domaine skiable/.test(c7hard.text), 'v44.9 C7 : fermeture bloquante en rose #fecaca sous les horaires', c7hard);
+    const c7geo=[];
+    for (const w of [320, 390, 1280]){
+      await p.setViewport({width:w, height:w>=1000?800:874});
+      c7geo.push(await p.evaluate(w => {
+        show('home');
+        const lines=[...document.querySelectorAll('#homeNext .home-clos')];
+        const rows=lines.map(line=>{
+          const prev=line.previousElementSibling, lr=line.getBoundingClientRect(), pr=prev?prev.getBoundingClientRect():null;
+          const overlap=!!(pr && !(lr.right<=pr.left+0.5 || lr.left>=pr.right-0.5 || lr.bottom<=pr.top+0.5 || lr.top>=pr.bottom-0.5));
+          return {overlap, under:!!(pr)&&lr.top>=pr.bottom-1, cut:line.scrollWidth>line.clientWidth+1, block:line.classList.contains('block')};
+        });
+        return {w, n:rows.length, rows, page:document.documentElement.scrollWidth>w+1};
+      }, w));
+    }
+    await pin(2026, 11, 12);
+    await p.evaluate(() => {
+      CLOSURES[4] = [{from:'2026-11-01', to:'2027-03-27', until:'la saison 2027', info:true, txt:'Petit train fermé depuis le 01/11/2026 jusqu’à la saison 2027 (réouverture le 28/03/2027, jusqu’au 01/11/2027) : la montée et la descente à pied restent possibles (plus de descente en train).', short:'petit train fermé ; la marche reste possible'}];
+      DB.objectifs[5] = Object.assign(objState(5), {datePrevue:'', updatedAt:12});
+      DB.objectifs[4] = Object.assign(objState(4), {datePrevue:'2026-12-12', updatedAt:13});
+      save(); show('home');
+    });
+    for (const w of [320, 390, 1280]){
+      await p.setViewport({width:w, height:w>=1000?800:874});
+      c7geo.push(await p.evaluate(w => {
+        show('home');
+        const line=document.querySelector('#homeNext .home-clos');
+        const prev=line&&line.previousElementSibling, lr=line.getBoundingClientRect(), pr=prev?prev.getBoundingClientRect():null;
+        const overlap=!!(pr && !(lr.right<=pr.left+0.5 || lr.left>=pr.right-0.5 || lr.bottom<=pr.top+0.5 || lr.top>=pr.bottom-0.5));
+        return {w, n:line?1:0, rows:[{overlap, under:!!(pr)&&lr.top>=pr.bottom-1, cut:line.scrollWidth>line.clientWidth+1, block:line.classList.contains('block')}], page:document.documentElement.scrollWidth>w+1, color:getComputedStyle(line).color.replace(/\s/g,'')};
+      }, w));
+    }
+    const c7bad=c7geo.filter(r=>r.page || !r.n || r.rows.some(x=>x.overlap || x.cut || !x.under));
+    ok(c7bad.length===0 && c7geo.slice(0,3).every(r=>r.rows.every(x=>x.block)) && c7geo.slice(3).every(r=>r.rows.every(x=>!x.block) && r.color==='rgb(124,200,234)'), 'v44.9 C7 : à 320, 390 et 1280 px, la ligne ne chevauche pas les horaires', c7bad.slice(0,2));
+    ok(await p.evaluate(() => DATA_VERSION)===4 && realNet.length===0, 'v44.9 : DATA_VERSION 4, aucun appel réel GitHub ni Open-Meteo', realNet.slice(0,2));
+    ok(p.errs.length===0, 'v44.9 : aucune erreur JS', p.errs);
+    await ctx.close(); }
+
+  ok(pass >= 880, 'v44.9 : plancher de tests (≥ 880)', pass);
 
   await b.close();
   console.log(out.join('\n')); console.log(`\n${pass} réussis, ${fail} échoués`); process.exit(fail ? 1 : 0);
