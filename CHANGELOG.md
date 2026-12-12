@@ -1,5 +1,15 @@
 # Journal des versions
 
+## v44.9 — 12 décembre 2026
+
+Correctifs visibles, sans changer le carnet : `DATA_VERSION` reste 4, le jeton reste dans `suiviMontagne.v1.sync`, et les fonctions de la zone rouge sont identiques (seul le numéro de cache du service worker passe de v44.8 à v44.9).
+
+### Corrigé
+
+- **C5, luminosité.** Le bouton unique « Plein soleil » devient deux boutons côte à côte, « Soleil nuit » et « Plein soleil », avec `aria-pressed`. Le bouton choisi est en glacier sur fond sombre, en encre sur ivoire quand Plein soleil est actif. Ils restent alignés et entiers à 320 px.
+- **C6, D+ sans altitude GPS.** Une trace sans altitude (GPS muet, ou GPX sans `<ele>`) n’affiche plus un D+ à 0. Le chiffre devient un tiret, la mention « Altitude GPS absente » apparaît, et le champ D+ est vide, en pleine largeur, pour une saisie à la main. Une altitude présente, y compris 0 m, garde le calcul d’avant.
+- **C7, fermeture à l’accueil.** Une fermeture du jour de la prochaine sortie s’affiche sous les horaires. Non bloquante : une ligne teintée glacier. Bloquante : la même ligne en rose `#fecaca`.
+
 ## v44.8 — 7 décembre 2026
 
 Correctifs visibles, sans changer le carnet : `DATA_VERSION` reste 4, le jeton reste dans `suiviMontagne.v1.sync`, et les fonctions de la zone rouge sont identiques (seul le numéro de cache du service worker passe de v44.6 à v44.8). `planHoraire` n’est pas modifié.
