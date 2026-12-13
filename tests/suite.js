@@ -2327,7 +2327,7 @@ function FIXTURE() {
     const purposes = (man.icons||[]).map(i => i.purpose);
     ok(man.id === man.start_url && man.start_url === './index.html', 'v40.1 PWA-3 : id aligné sur start_url (./index.html)', man);
     ok(purposes.length >= 4 && purposes.every(p => p === 'any' || p === 'maskable') && !purposes.some(p => /\bany\b.+\bmaskable\b|\bmaskable\b.+\bany\b/.test(p||'')), 'v40.1 PWA-3 : any et maskable en entrées distinctes', purposes);
-    ok(/PREFIX \+ 'v44\.10'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v44.10 : cache SW v44.10, img-v1 et cache reload conservés'); }
+    ok(/PREFIX \+ 'v44\.11'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v44.11 : cache SW v44.11, img-v1 et cache reload conservés'); }
 
   // UX-3 : 0 chevauchement titre / badge
   { const [ctx, p] = await fresh(BASE + '/index.html');
@@ -3008,10 +3008,11 @@ function FIXTURE() {
       renderHome();
       const none = $('homeBody').textContent;
       OBJECTIFS.forEach(o => { if (o.n !== 4) DB.objectifs[o.n] = {statut:'Fait', dateRealisee:'2026-01-01', updatedAt:1}; });
-      DB.objectifs[4] = {statut:'À préparer', datePrevue:'2026-12-12', updatedAt:2};
+      const iso = toISO(new Date(Date.now()+20*864e5));
+      DB.objectifs[4] = {statut:'À préparer', datePrevue:iso, updatedAt:2};
       renderAll(); show('home');
       const o = OBJECTIFS.find(x => x.n === 4);
-      const P = planHoraire(o, '2026-12-12');
+      const P = planHoraire(o, iso);
       const home = $('homeNext').textContent;
       const same = (P.late || P.unfit) ? /Trop tard pour partir/.test(home) : (home.includes(fmtMinH(P.depart)) && home.includes(fmtMinH(P.turn)) && home.includes(fmtMinH(P.back)));
       const pages = {};
@@ -4460,6 +4461,187 @@ function FIXTURE() {
     await ctx.close(); }
 
   ok(pass >= 900, 'v44.10 : plancher de tests (≥ 900)', pass);
+
+  // ---------- 59. v44.11 : 13 traces par défaut et localisation Option A ----------
+  out.push('59. v44.11 : traces OpenStreetMap et localisation');
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    await p.emulateMediaFeatures([{name:'prefers-reduced-motion', value:'reduce'}]);
+    const realNet = [];
+    p.on('request', req => { if (/api\.github\.com|api\.open-meteo\.com/.test(req.url())) realNet.push(req.url()); });
+    await p.evaluate(() => {
+      const of = window.fetch;
+      window.fetch = function(u){ const s=String(u&&u.url||u); if(/api\.github\.com|api\.open-meteo\.com/.test(s)) return Promise.reject(new Error('bloqué')); return of.apply(this, arguments); };
+    });
+    const traces = await p.evaluate(() => {
+      const ids = Object.keys(DEFAULT_GPX_TRACES).map(Number).sort((a,b)=>a-b);
+      const lens = ids.map(id => DEFAULT_GPX_TRACES[id].pts.length);
+      const g10 = DEFAULT_GPX_TRACES[10];
+      const cut = sanGpx({pts:g10.pts, n0:g10.pts.length});
+      const sig = g10.pts[0].join(',');
+      const blob = JSON.stringify(DB)+snapData(DB)+(localStorage.getItem(KEY)||'')+(localStorage.getItem(SYNC_KEY)||'')+(localStorage.getItem(TERRAIN_KEY)||'')+(localStorage.getItem(REC_KEY)||'');
+      const kinds = ids.map(id => traceFor(id)&&traceFor(id).kind);
+      const same = ids.every(id => traceFor(id)&&traceFor(id).pts.length===DEFAULT_GPX_TRACES[id].pts.length&&traceFor(id).pts!==DEFAULT_GPX_TRACES[id].pts?false:traceFor(id).pts.length===DEFAULT_GPX_TRACES[id].pts.length);
+      const ref = traceFor(10).pts;
+      return {ids:ids.join(), lens, n10:g10.pts.length, cut:cut&&cut.pts.length, max:GPX_MAX_PTS, sigIn:blob.includes(sig), kinds:kinds.join(), osm:kinds.every(k=>k==='osm'), ref0:ref[0].join(), v:DATA_VERSION};
+    });
+    ok(traces.ids==='1,2,3,4,5,6,7,8,9,10,11,12,13' && traces.lens[9]===739 && traces.n10===739 && traces.osm, 'v44.11 : 13 traces par défaut, GR 441 à 739 points', {n:traces.lens, kinds:traces.kinds});
+    ok(traces.cut===traces.max && traces.max===420 && !traces.sigIn && traces.v===4, 'v44.11 : sanGpx tronque encore à 420, la trace par défaut n’est ni tronquée ni écrite', traces);
+    const prio = await p.evaluate(() => {
+      openSummitNoPush(4); sumTab='iti'; applySumTab();
+      const before = $('sumNav').textContent;
+      const fake = sanGpx({pts:[[43.33,-1.60,200],[43.32,-1.61,800],[43.31,-1.62,400]], n0:3});
+      DB.objectifs[4] = Object.assign(objState(4), {gpx:fake, updatedAt:9});
+      renderSummit(4); sumTab='iti'; applySumTab();
+      const perso = {kind:traceFor(4).kind, n:traceFor(4).pts.length, txt:$('sumNav').textContent, db:!!(DB.objectifs[4]&&DB.objectifs[4].gpx)};
+      delete DB.objectifs[4].gpx;
+      renderSummit(4); sumTab='iti'; applySumTab();
+      const back = {kind:traceFor(4).kind, n:traceFor(4).pts.length, txt:$('sumNav').textContent, add:/Ajouter une trace GPX/.test($('sumBody').textContent)};
+      const sig = DEFAULT_GPX_TRACES[10].pts[0].join(',');
+      const stored = JSON.stringify(DB).includes(sig)||snapData(DB).includes(sig)||(localStorage.getItem(KEY)||'').includes(sig);
+      return {before, perso, back, stored, def:DEFAULT_GPX_TRACES[4].pts.length};
+    });
+    ok(/Trace par défaut · © les contributeurs OpenStreetMap/.test(prio.before) && prio.perso.kind==='perso' && prio.perso.n===3 && /Trace perso · fond © les contributeurs OpenStreetMap/.test(prio.perso.txt) && prio.perso.db, 'v44.11 : la trace perso prime sur OpenStreetMap', {avant:prio.before.slice(0,80), perso:prio.perso.kind});
+    ok(prio.back.kind==='osm' && prio.back.n===prio.def && /Trace par défaut/.test(prio.back.txt) && prio.back.add && !prio.stored, 'v44.11 : retirer la trace perso ramène la trace par défaut, hors stockage', prio.back);
+
+    const math = await p.evaluate(() => {
+      const line=[[45,3,1000],[45.02,3,1800],[45,3,1000]];
+      const on=gpsProject(line, 45.005, 3);
+      const lat=45.005, mdeg=m=>m/(111320*Math.cos(lat*Math.PI/180));
+      const off68=navModel(line,{lat,lon:3+mdeg(68),acc:8,t:Date.now(),source:'gps'},false);
+      const off140=navModel(line,{lat,lon:3+mdeg(140),acc:8,t:Date.now(),source:'gps'},false);
+      const under=navModel(line,{lat,lon:3+mdeg(55),acc:60,t:Date.now(),source:'gps'},false);
+      const over=navModel(line,{lat,lon:3+mdeg(70),acc:60,t:Date.now(),source:'gps'},false);
+      const poor=navModel(line,{lat,lon:3+mdeg(200),acc:90,t:Date.now(),source:'gps'},true);
+      const hold=navModel(line,{lat,lon:3+mdeg(40),acc:8,t:Date.now(),source:'gps'},true);
+      const drop=navModel(line,{lat,lon:3+mdeg(30),acc:8,t:Date.now(),source:'gps'},true);
+      const before=gpsProject(line, 45.005, 3);
+      const after=gpsProject(line, 45.01, 3);
+      const summit=gpsProject(line, 45.02, 3);
+      const back=gpsProject(line, 45.01, 3);
+      return {on:on.dist, off68, off140, under:under.off, over:over.off, poor, hold:hold.off, drop:drop.off, before:before.remain, afterPassed:after.passed, summitRemain:summit.remain, backRemain:back.remain, summitAlong:before.summitAlong, total:before.total};
+    });
+    ok(math.on<5 && math.off68.kind==='off' && math.off68.level===1 && math.off68.dist>60 && math.off68.dist<80 && math.off140.level===2 && math.off140.dist>120, 'v44.11 : écart 68 m ambre, au-delà de 100 m rose', {d68:math.off68.dist, d140:math.off140.dist, lv:math.off140.level});
+    ok(math.under===false && math.over===true && math.poor.kind==='poor' && math.poor.off===false && math.hold===true && math.drop===false, 'v44.11 : seuil max(50, précision), précision > 80 m, hystérésis 15 m', math);
+    ok(math.before>400 && math.before<math.summitAlong && math.afterPassed===false, 'v44.11 : avant le sommet, le restant est la distance jusqu’au point le plus haut', {before:math.before, along:math.summitAlong});
+    const afterSummit = await p.evaluate(() => {
+      const line=[[45,3,100],[45.01,3,500],[45.01,3.02,100]];
+      const at=gpsProject(line, 45.01, 3);
+      const ret=gpsProject(line, 45.01, 3.01);
+      return {atPassed:at.passed, atRemain:at.remain, retPassed:ret.passed, retRemain:ret.remain, total:at.total, summit:at.summitAlong};
+    });
+    ok(afterSummit.atPassed && afterSummit.atRemain>100 && afterSummit.retPassed && afterSummit.retRemain>50 && afterSummit.retRemain<afterSummit.atRemain, 'v44.11 : une fois le sommet passé, le restant va jusqu’au bout du tracé', afterSummit);
+
+    await p.setViewport({width:390, height:844});
+    const ui = await p.evaluate(() => {
+      openSummitNoPush(1); sumTab='iti'; applySumTab();
+      const pts=traceFor(1).pts;
+      let east=pts[0]; pts.forEach(q=>{ if(q[1]>east[1]) east=q; });
+      const lat=east[0], mdeg=m=>m/(111320*Math.cos(lat*Math.PI/180));
+      const onFix={lat:pts[Math.floor(pts.length/2)][0], lon:pts[Math.floor(pts.length/2)][1], acc:8, t:Date.now(), source:'gps'};
+      GEO.fix=onFix; GEO.err=null; GEO.hyst.sum=false; paintSumNav(1);
+      const normal=$('sumNav').textContent;
+      const far={lat, lon:east[1]+mdeg(400), acc:8, t:Date.now(), source:'gps'};
+      GEO.fix=far; GEO.hyst.sum=false; paintSumNav(1);
+      const alertEl=document.querySelector('#sumNav .navalert');
+      const farTxt=$('sumNav').textContent;
+      const farCs=alertEl?getComputedStyle(alertEl):null;
+      const farClass=alertEl?alertEl.className:'';
+      const farColor=farCs?String(farCs.color):'';
+      GEO.fix={lat, lon:east[1]+mdeg(70), acc:8, t:Date.now(), source:'gps'}; GEO.hyst.sum=false; paintSumNav(1);
+      const mid=document.querySelector('#sumNav .navalert');
+      const midTxt=$('sumNav').textContent;
+      GEO.fix={lat, lon:east[1]+mdeg(400), acc:95, t:Date.now(), source:'gps'}; GEO.hyst.sum=true; paintSumNav(1);
+      const poor=$('sumNav').textContent;
+      GEO.fix=null; GEO.err='denied'; GEO.hyst.sum=false; paintSumNav(1);
+      const denied=$('sumNav').textContent;
+      GEO.err='unavailable'; paintSumNav(1);
+      const down=$('sumNav').textContent;
+      GEO.fix=onFix; GEO.err=null; GEO.hyst.sum=false; paintSumNav(1);
+      const btn=document.querySelector('#sumNav .navme').getBoundingClientRect();
+      const boxes=[...document.querySelectorAll('#sumNav .navstat')].map(el=>el.getBoundingClientRect());
+      const card=document.querySelector('#sumBody .sumpane.on .card')||$('sumNav').parentElement;
+      const cr=card.getBoundingClientRect();
+      return {normal, farTxt, farClass, farColor, farBg:farCs?String(farCs.backgroundColor):'', midTxt, midClass:mid&&mid.className, poor, denied, down, btnH:btn.height, btnW:btn.width, boxes:boxes.length, boxW:boxes.map(b=>Math.round(b.width)), in:boxes.every(b=>b.left>=cr.left-1&&b.right<=cr.right+1), page:document.documentElement.scrollWidth>390+1, cap:$('sumMapCap').textContent};
+    });
+    ok(/Sur le tracé · précision ± 8 m/.test(ui.normal) && /du tracé/.test(ui.normal) && /restants/.test(ui.normal) && /Ma position/.test(ui.normal), 'v44.11 : Itinéraire, état normal (GPS mocké)', ui.normal.slice(0,160));
+    ok(/Écart de/.test(ui.farTxt) && /Tu n’es plus sur le sentier/.test(ui.farTxt) && ui.farClass==='navalert l2' && /254,\s*202,\s*202/.test(ui.farColor) && ui.midClass==='navalert l1' && /Écart de/.test(ui.midTxt), 'v44.11 : alerte d’écart, ambre puis rose #fecaca', {cls:ui.farClass, color:ui.farColor, mid:ui.midClass});
+    ok(/Précision insuffisante/.test(ui.poor) && !/Écart de/.test(ui.poor) && /Localisation refusée/.test(ui.denied) && /Réessayer/.test(ui.denied) && /Position indisponible/.test(ui.down) && !/Sur le tracé/.test(ui.denied), 'v44.11 : précision insuffisante, refus et indisponibilité distincts', {poor:ui.poor.slice(0,60), denied:ui.denied.slice(0,40)});
+    ok(ui.btnH>=44 && ui.btnW>=280 && ui.boxes===2 && ui.in && !ui.page, 'v44.11 : à 390 px, deux cases et bouton pleine largeur', ui);
+
+    const narrow=[];
+    for(const w of [320,390]){
+      await p.setViewport({width:w, height:874});
+      narrow.push(await p.evaluate(w=>{
+        openSummitNoPush(1); sumTab='iti'; applySumTab();
+        const pts=traceFor(1).pts, q=pts[Math.floor(pts.length/2)];
+        GEO.fix={lat:q[0],lon:q[1],acc:8,t:Date.now(),source:'gps'}; GEO.err=null; GEO.hyst.sum=false; paintSumNav(1);
+        const btn=document.querySelector('#sumNav .navme').getBoundingClientRect();
+        const boxes=[...document.querySelectorAll('#sumNav .navstat')];
+        const br=boxes.map(el=>el.getBoundingClientRect());
+        const card=$('sumNav').getBoundingClientRect();
+        const hit=br.length===2 && !(br[0].right<=br[1].left+0.5||br[1].right<=br[0].left+0.5);
+        return {w, h:btn.height, bw:btn.width, hit, in:br.every(b=>b.left>=card.left-1&&b.right<=card.right+1&&b.width>70), page:document.documentElement.scrollWidth>w+1, cut:[...$('sumNav').querySelectorAll('b,small,p,button')].some(el=>el.scrollWidth>el.clientWidth+2)};
+      }, w));
+    }
+    ok(narrow.length===2 && narrow.every(r=>r.h>=44 && r.bw>=r.w-80 && !r.hit && r.in && !r.page && !r.cut), 'v44.11 : à 320 et 390 px, le bandeau ne coupe ni ne chevauche', narrow);
+
+    await p.setViewport({width:390, height:844});
+    const terr = await p.evaluate(() => {
+      const pts=traceFor(1).pts, q=pts[Math.floor(pts.length/2)];
+      TERRAIN.pendingN=1; TERRAIN.focus=OBJECTIFS.find(o=>o.n===1);
+      TERRAIN.obs={lat:45.7,lon:2.9,alt:1000,accuracy:5,source:'sim',fix:Date.now()};
+      TERRAIN.track=null; TERRAIN.rec={on:false,pts:[],t0:0}; TERRAIN.hideImport=false;
+      show('terrain'); TERRAIN.tab('trace'); TERRAIN.paint();
+      const sim=TERRAIN._drewGps;
+      TERRAIN.obs={lat:q[0],lon:q[1],alt:1200,accuracy:8,source:'gps',fix:Date.now()};
+      TERRAIN.rec={on:true,pts:[{lat:q[0],lon:q[1],alt:1100,t:Date.now()-1000,dist:0},{lat:q[0]+0.0002,lon:q[1]+0.0002,alt:1120,t:Date.now(),dist:30}],t0:Date.now()-1000};
+      document.body.classList.remove('sunmode'); TERRAIN.paint();
+      const night={drew:TERRAIN._drewGps, leg:$('trLegend').textContent, note:$('trLayerNote').textContent, name:$('trTrackName').textContent, nav:$('trNav').textContent};
+      let east=pts[0]; pts.forEach(pt=>{ if(pt[1]>east[1]) east=pt; });
+      const lat=east[0], lon=east[1]+400/(111320*Math.cos(lat*Math.PI/180));
+      TERRAIN.obs={lat,lon,alt:1000,accuracy:8,source:'gps',fix:Date.now()};
+      TERRAIN.rec={on:false,pts:[],t0:0};
+      document.body.classList.add('sunmode'); TERRAIN.paint();
+      const al=document.querySelector('#trNav .navalert'); const cs=al?getComputedStyle(al):null;
+      const sun={txt:$('trNav').textContent, color:cs&&cs.color, bg:cs&&cs.backgroundColor};
+      document.body.classList.remove('sunmode');
+      TERRAIN.track={name:'<img src=x onerror=window.__xssTr=1>', points:[{lat:q[0],lon:q[1],alt:1,dist:0},{lat:q[0]+0.001,lon:q[1],alt:2,dist:100}]};
+      TERRAIN.hideImport=false; TERRAIN.obs={lat:q[0],lon:q[1],alt:1,accuracy:8,source:'gps',fix:Date.now()}; TERRAIN.paint();
+      const imp={leg:$('trLegend').textContent, note:$('trLayerNote').textContent, html:$('trLegend').innerHTML, flag:window.__xssTr||0, btn:$('trBackSummit').hidden};
+      TERRAIN.hideImport=true; TERRAIN.paint();
+      const hid=!/Import/.test($('trLegend').textContent);
+      TERRAIN.obs={lat:q[0],lon:q[1],alt:1,accuracy:8,source:'gps',fix:Date.now()-130000};
+      TERRAIN.paint();
+      const stale=TERRAIN._drewGps;
+      return {sim, night, sun, imp, hid, stale};
+    });
+    ok(terr.sim===false && terr.night.drew===true && terr.stale===false, 'v44.11 : aucun point simulé, point GPS seulement si le fix a moins de 2 minutes', {sim:terr.sim, drew:terr.night.drew, stale:terr.stale});
+    ok(/Tracé du sommet/.test(terr.night.leg) && /Enregistrement/.test(terr.night.leg) && /ne le remplace pas/.test(terr.night.note) && /Puy de Dôme/.test(terr.night.name) && /Sur le tracé/.test(terr.night.nav), 'v44.11 : Trace, nuit, enregistrement en trait ajouté', terr.night.leg);
+    ok(/Écart de/.test(terr.sun.txt) && /124,\s*45,\s*18|127,\s*29,\s*29/.test(terr.sun.color||'') && /255,\s*247,\s*237/.test(terr.sun.bg||''), 'v44.11 : alerte en Plein soleil, encre sur ivoire', terr.sun);
+    ok(/Import/.test(terr.imp.leg) && /Remplacer la trace GPX/.test(terr.imp.note) && terr.imp.flag===0 && !/<img/.test(terr.imp.html) && terr.hid && terr.imp.btn===false, 'v44.11 : import glacier, retour à la trace du sommet, texte échappé', terr.imp.leg);
+
+    const geo = await p.evaluate(() => {
+      TERRAIN.stop();
+      TERRAIN.gpsId=null; GEO.id=null; GEO.listeners.length=0; GEO.fix=null; GEO.err=null; GEO._sumL=null;
+      let errFn=null;
+      navigator.geolocation.watchPosition=function(ok,err){ errFn=err; return 11; };
+      navigator.geolocation.clearWatch=function(){};
+      TERRAIN.running=true; TERRAIN.focus=OBJECTIFS.find(o=>o.n===1); TERRAIN.startGPS();
+      const has=typeof errFn==='function';
+      errFn({code:1}); TERRAIN.paint();
+      const denied={err:TERRAIN.obs.err, src:TERRAIN.obs.source, drew:TERRAIN._drewGps, txt:$('trNav').textContent};
+      errFn({code:2}); TERRAIN.paint();
+      const unavail={err:TERRAIN.obs.err, txt:$('trNav').textContent};
+      TERRAIN.stop();
+      return {has, denied, unavail};
+    });
+    ok(geo.has && geo.denied.err==='denied' && geo.denied.src==='err' && geo.denied.drew===false && /Localisation refusée/.test(geo.denied.txt) && geo.unavail.err==='unavailable' && /Position indisponible/.test(geo.unavail.txt), 'v44.11 : watchPosition distingue refus et position indisponible', geo.denied.err);
+
+    ok(realNet.length===0 && await p.evaluate(()=>DATA_VERSION)===4, 'v44.11 : DATA_VERSION 4, aucun appel GitHub ni Open-Meteo', realNet.slice(0,2));
+    ok(p.errs.length===0, 'v44.11 : aucune erreur JS', p.errs);
+    await ctx.close(); }
+
+  ok(pass >= 928, 'v44.11 : plancher de tests (≥ 928)', pass);
 
   await b.close();
   console.log(out.join('\n')); console.log(`\n${pass} réussis, ${fail} échoués`); process.exit(fail ? 1 : 0);

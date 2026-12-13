@@ -1,5 +1,15 @@
 # Journal des versions
 
+## v44.11 — 13 décembre 2026
+
+Traces et position, sans changer le carnet : `DATA_VERSION` reste 4, le jeton reste dans `suiviMontagne.v1.sync`, et les fonctions de la zone rouge sont identiques (seul le numéro de cache du service worker passe de v44.10 à v44.11). `GPX_MAX_PTS` reste 420 pour les imports.
+
+### Ajouté
+
+- **13 traces par défaut OpenStreetMap.** Une table statique, en lecture seule. Elle n’entre pas dans les objectifs, le gist, l’export ni la synchro. Si une trace perso existe, elle s’affiche. La retirer ramène la trace par défaut. Le GR 441 (n° 10) garde ses 739 points : il ne passe pas dans `sanGpx`.
+- **Localisation, option A.** Sous la carte de l’itinéraire et dans l’onglet Trace : distance au tracé, distance restante (jusqu’au point le plus haut, puis jusqu’au parking), seuil 50 m avec la précision GPS, hystérésis de 15 m. Au-delà de 80 m de précision : « Précision insuffisante », sans alerte d’écart. Le point n’est dessiné que pour un vrai GPS de moins de 2 minutes. Refus et indisponibilité sont deux messages, avec « Réessayer ».
+- **Mention ODbL.** « Trace par défaut · © les contributeurs OpenStreetMap », ou « Trace perso · fond © les contributeurs OpenStreetMap ».
+
 ## v44.10 — 12 décembre 2026
 
 Correctifs visibles, sans changer le carnet : `DATA_VERSION` reste 4, le jeton reste dans `suiviMontagne.v1.sync`, et les fonctions de la zone rouge sont identiques (seul le numéro de cache du service worker passe de v44.9 à v44.10).
