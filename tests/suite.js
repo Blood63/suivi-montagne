@@ -754,9 +754,15 @@ function FIXTURE() {
     // statut par numéro : modifier le n° 12 depuis la liste triée ne touche que le Taillon
     await p.select('select[data-obj="12"][data-k="statut"]', 'Prêt'); await W(300);
     ok(await p.evaluate(() => objState(12).statut === 'Prêt' && objState(8).statut === 'À préparer' && objState(4).statut === 'À préparer'), 'statut modifié dans la liste triée : enregistré sur le bon numéro');
-    const nx = await p.evaluate(() => { DB.objectifs[1]={statut:'Fait',dateRealisee:'2026-10-01',datePrevue:'',updatedAt:1}; DB.objectifs[2]={statut:'Fait',dateRealisee:'2026-10-02',datePrevue:'',updatedAt:1};
-      const a=nextObjective().n; DB.objectifs[4]={statut:'Fait',dateRealisee:'2026-10-03',datePrevue:'',updatedAt:1}; const b=nextObjective().n;
-      const f=new Date(); f.setDate(f.getDate()+10); DB.objectifs[12]={statut:'Prêt',datePrevue:toISO(f),dateRealisee:'',updatedAt:1}; const c=nextObjective().n; return [a,b,c]; });
+    const nx = await p.evaluate(() => { // v44.12 : date figée au 18/12/2026 (veille de la fermeture ski du Sancy), sans changer nextObjective
+      const RealDate = Date, frozen = new RealDate(2026, 11, 18, 12, 0, 0);
+      Date = class extends RealDate { constructor(...a){ if (a.length) super(...a); else super(frozen.getTime()); } static now(){ return frozen.getTime(); } };
+      Date.UTC = RealDate.UTC; Date.parse = RealDate.parse;
+      try {
+        DB.objectifs[1]={statut:'Fait',dateRealisee:'2026-10-01',datePrevue:'',updatedAt:1}; DB.objectifs[2]={statut:'Fait',dateRealisee:'2026-10-02',datePrevue:'',updatedAt:1};
+        const a=nextObjective().n; DB.objectifs[4]={statut:'Fait',dateRealisee:'2026-10-03',datePrevue:'',updatedAt:1}; const b=nextObjective().n;
+        const f=new Date(); f.setDate(f.getDate()+10); DB.objectifs[12]={statut:'Prêt',datePrevue:toISO(f),dateRealisee:'',updatedAt:1}; const c=nextObjective().n; return [a,b,c];
+      } finally { Date = RealDate; } });
     ok(nx.join() === '4,3,12', 'Prochaine ascension : la plus facile non faite et non fermée (Vache en travaux ignorée), fermeture bloquante seulement (téléphérique du Sancy ≠ randonnée fermée), sauf date prévue', nx);
     for (const n of [11, 12]) { const t = await p.evaluate(n => { renderSummit(n); return $('sumBody').innerText; }, n);
       ok(/Variantes/.test(t) && /Technique, carte et secours/.test(t) && /Bons plans/.test(t) && /difficulté \d+\/13/i.test(t) && /112/.test(t), 'fiche ' + n + ' : variantes, technique, secours, bons plans, difficulté'); }
@@ -1779,6 +1785,21 @@ function FIXTURE() {
     ok(store[IMGC] && store[IMGC].size === imgs.length && calls.length === imgs.length, 'v38 sw.js : ensure-cache recrée ' + IMGC + ' (seulement les images manquantes)', calls.length);
     store[IMGC].delete(U('./img/jeu/rhune.webp')); calls = []; const rn = await sw.fetch('./img/jeu/rhune.webp'); await W(5);
     ok(rn.ok && calls.length === 1 && store[IMGC].has(U('./img/jeu/rhune.webp')), 'v38 sw.js : image pas encore en cache → réseau, puis gardée dans ' + IMGC, calls);
+    // v44.12 : navigation non-HTML non mise en cache ; sw.js ne se met pas en cache lui-même
+    const htmlBefore = store[swCache] && store[swCache].get(U('./index.html'));
+    const htmlTxt = htmlBefore ? await htmlBefore.clone().text() : '';
+    sw = mkSW(store, async u => new Response('portail-captif', {status:200, headers:{'content-type':'text/plain'}}));
+    const cap = await sw.fetch('./index.html', 'navigate'); await W(5);
+    const cachedNav = store[swCache] && store[swCache].get(U('./index.html'));
+    const cachedNavTxt = cachedNav ? await cachedNav.clone().text() : '';
+    ok(cap.ok && (await cap.clone().text()) === 'portail-captif' && cachedNavTxt === htmlTxt && cachedNavTxt !== 'portail-captif', 'v44.12 sw.js : navigation non-HTML non mise en cache', {cap: cap.status, cached: cachedNavTxt.slice(0, 40)});
+    sw = mkSW(store, async u => new Response('self-sw', {status:200, headers:{'content-type':'application/javascript'}}));
+    const swr = await sw.fetch('./sw.js'); await W(5);
+    ok(swr.ok && !(store[swCache] && store[swCache].has(U('./sw.js'))), 'v44.12 sw.js : le service worker ne se met pas en cache lui-même');
+    sw = mkSW(store, async u => new Response('<!doctype html><title>ok</title>', {status:200, headers:{'content-type':'text/html; charset=utf-8'}}));
+    const htmlNav = await sw.fetch('./index.html', 'navigate'); await W(5);
+    const htmlKept = store[swCache] && store[swCache].get(U('./index.html'));
+    ok(htmlNav.ok && htmlKept && /<!doctype html>/i.test(await htmlKept.clone().text()), 'v44.12 sw.js : navigation HTML toujours mise en cache');
   }
   { const [ctx, p] = await fresh(BASE + '/index.html'); await withFix(p);
     // 36b. bandeaux « info » hors de .warnc
@@ -2327,7 +2348,7 @@ function FIXTURE() {
     const purposes = (man.icons||[]).map(i => i.purpose);
     ok(man.id === man.start_url && man.start_url === './index.html', 'v40.1 PWA-3 : id aligné sur start_url (./index.html)', man);
     ok(purposes.length >= 4 && purposes.every(p => p === 'any' || p === 'maskable') && !purposes.some(p => /\bany\b.+\bmaskable\b|\bmaskable\b.+\bany\b/.test(p||'')), 'v40.1 PWA-3 : any et maskable en entrées distinctes', purposes);
-    ok(/PREFIX \+ 'v44\.11'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v44.11 : cache SW v44.11, img-v1 et cache reload conservés'); }
+    ok(/PREFIX \+ 'v44\.12'/.test(sw) && /img-v1/.test(sw) && (sw.match(/cache:\s*'reload'/g)||[]).length >= 2, 'v44.12 : cache SW v44.12, img-v1 et cache reload conservés'); }
 
   // UX-3 : 0 chevauchement titre / badge
   { const [ctx, p] = await fresh(BASE + '/index.html');
@@ -4642,6 +4663,152 @@ function FIXTURE() {
     await ctx.close(); }
 
   ok(pass >= 928, 'v44.11 : plancher de tests (≥ 928)', pass);
+
+  // ---------- 60. v44.12 : correctifs techniques (CI, GPS, solaire, hors-ligne, sync, SW) ----------
+  out.push('60. v44.12 : correctifs techniques');
+  { const [ctx, p] = await fresh(BASE + '/index.html');
+    const realNet = [];
+    p.on('request', req => { if (/api\.github\.com|api\.open-meteo\.com/.test(req.url())) realNet.push(req.url()); });
+    await p.evaluate(() => {
+      const of = window.fetch;
+      window.fetch = function(u){ const s=String(u&&u.url||u); if(/api\.github\.com|api\.open-meteo\.com/.test(s)) return Promise.reject(new Error('bloqué')); return of.apply(this, arguments); };
+    });
+
+    const frozen = await p.evaluate(() => {
+      const RealDate = Date, day = iso => { const [y,m,d] = iso.split('-').map(Number); return new RealDate(y, m - 1, d, 12, 0, 0); };
+      const run = iso => {
+        const frozen = day(iso);
+        Date = class extends RealDate { constructor(...a){ if (a.length) super(...a); else super(frozen.getTime()); } static now(){ return frozen.getTime(); } };
+        Date.UTC = RealDate.UTC; Date.parse = RealDate.parse;
+        try {
+          DB.objectifs = {};
+          DB.objectifs[1]={statut:'Fait',dateRealisee:'2026-10-01',datePrevue:'',updatedAt:1};
+          DB.objectifs[2]={statut:'Fait',dateRealisee:'2026-10-02',datePrevue:'',updatedAt:1};
+          DB.objectifs[4]={statut:'Fait',dateRealisee:'2026-10-03',datePrevue:'',updatedAt:1};
+          const n = nextObjective().n;
+          const closed3 = closuresFor(OBJECTIFS.find(o => o.n === 3), todayISO(), todayISO()).some(c => c.block);
+          return {n, today: todayISO(), closed3};
+        } finally { Date = RealDate; }
+      };
+      return {before: run('2026-12-18'), ski: run('2026-12-19')};
+    });
+    ok(frozen.before.n === 3 && frozen.before.today === '2026-12-18' && !frozen.before.closed3, 'v44.12 : au 18/12/2026, Sancy n°3 reste proposable (fermeture ski pas encore active)', frozen.before);
+    ok(frozen.ski.n !== 3 && frozen.ski.today === '2026-12-19' && frozen.ski.closed3, 'v44.12 : au 19/12/2026, la fermeture ski du Sancy reste bloquante', frozen.ski);
+
+    const gps = await p.evaluate(async () => {
+      TERRAIN.stop();
+      TERRAIN.gpsId = null; GEO.id = null; GEO.listeners.length = 0; GEO.fix = null; GEO.err = null; GEO._sumL = null;
+      let watchN = 0, clearN = 0, lastId = null, errFn = null, okFn = null;
+      navigator.geolocation.watchPosition = function(ok, err){ watchN++; okFn = ok; errFn = err; lastId = 77; return 77; };
+      navigator.geolocation.clearWatch = function(id){ if (id === lastId) clearN++; };
+      openSummitNoPush(1); sumTab = 'iti'; applySumTab();
+      sumLocate();
+      const started = {id: GEO.id, watchN, listening: GEO.listeners.length};
+      okFn({coords:{latitude:45.764, longitude:2.956, altitude:1100, accuracy:8}});
+      const hadFix = !!(GEO.fix && GEO.fix.source === 'gps');
+      closeSummit();
+      await new Promise(r => setTimeout(r, 80));
+      const left = {id: GEO.id, clearN, page: curPage, listening: GEO.listeners.length};
+      openSummitNoPush(1); sumTab = 'iti'; applySumTab();
+      sumLocate();
+      okFn({coords:{latitude:45.764, longitude:2.956, altitude:1100, accuracy:8}});
+      show('obj');
+      const changed = {id: GEO.id, clearN, page: curPage};
+      openSummitNoPush(1); sumTab = 'iti'; applySumTab();
+      sumLocate();
+      okFn({coords:{latitude:45.764, longitude:2.956, altitude:1100, accuracy:8}});
+      sumTab = 'apercu'; applySumTab();
+      const tab = {id: GEO.id, clearN};
+      return {started, hadFix, left, changed, tab, watchN, hasErr: typeof errFn === 'function'};
+    });
+    ok(gps.started.id === 77 && gps.started.watchN >= 1 && gps.hadFix, 'v44.12 : Ma position démarre watchPosition', gps.started);
+    ok(gps.left.id == null && gps.left.clearN >= 1 && gps.left.page !== 'sum', 'v44.12 : quitter la fiche coupe le suivi GPS', gps.left);
+    ok(gps.changed.id == null && gps.changed.page === 'obj' && gps.tab.id == null, 'v44.12 : changer de vue ou d’onglet coupe le suivi GPS', {changed: gps.changed, tab: gps.tab});
+
+    const tout = await p.evaluate(() => {
+      TERRAIN.stop();
+      GEO.id = null; GEO.listeners.length = 0; GEO.fix = null; GEO.err = null; GEO._sumL = null;
+      let errFn = null, okFn = null;
+      navigator.geolocation.watchPosition = function(ok, err){ okFn = ok; errFn = err; return 88; };
+      navigator.geolocation.clearWatch = function(){};
+      geoWatch();
+      okFn({coords:{latitude:45.77, longitude:2.96, altitude:1000, accuracy:7}});
+      const t0 = GEO.fix && GEO.fix.t;
+      errFn({code:3});
+      const kept = {fix: !!(GEO.fix && GEO.fix.t === t0), err: GEO.err, lat: GEO.fix && GEO.fix.lat};
+      GEO.fix.t = Date.now() - 130000;
+      errFn({code:3});
+      const stale = {fix: GEO.fix, err: GEO.err};
+      geoWatch();
+      okFn({coords:{latitude:45.77, longitude:2.96, altitude:1000, accuracy:7}});
+      errFn({code:2});
+      const down = {fix: GEO.fix, err: GEO.err};
+      geoStop();
+      return {kept, stale, down};
+    });
+    ok(tout.kept.fix && tout.kept.err == null && tout.kept.lat === 45.77, 'v44.12 : timeout GPS conserve un fix de moins de 2 minutes', tout.kept);
+    ok(tout.stale.fix == null && tout.stale.err === 'unavailable', 'v44.12 : timeout GPS après 2 minutes → position indisponible', tout.stale);
+    ok(tout.down.fix == null && tout.down.err === 'unavailable', 'v44.12 : code 2 efface toujours le fix', tout.down);
+
+    const solar = await p.evaluate(() => {
+      const dWin = new Date(2026, 11, 21, 12, 0, 0), dSum = new Date(2026, 5, 21, 12, 0, 0);
+      const offWin = parisOffsetMin(dWin), offSum = parisOffsetMin(dSum);
+      const sWin = calcSolarNOAA(45.7639, 2.9559, dWin), sSum = calcSolarNOAA(45.7639, 2.9559, dSum);
+      const P = planHoraire(OBJECTIFS.find(o => o.n === 1), '2026-12-21');
+      return {offWin, offSum, setWin: sWin.sunset, setSum: sSum.sunset, planSet: P.solar && P.solar.sunset, src: String(calcSolarNOAA)};
+    });
+    ok(solar.offWin === 60 && solar.offSum === 120, 'v44.12 : décalage Europe/Paris +60 en hiver, +120 en été', solar);
+    ok(solar.planSet === solar.setWin && /parisOffsetMin/.test(solar.src) && !/getTimezoneOffset/.test(solar.src), 'v44.12 : calcSolarNOAA / planHoraire utilisent Europe/Paris', solar);
+    const solarTz = [];
+    for (const tz of ['UTC', 'America/New_York', 'Asia/Tokyo']) {
+      await p.emulateTimezone(tz);
+      solarTz.push(await p.evaluate(tz => {
+        const s = calcSolarNOAA(45.7639, 2.9559, new Date(2026, 11, 21, 12, 0, 0));
+        return {tz, set: Math.round(s.sunset), rise: Math.round(s.sunrise), off: parisOffsetMin(new Date(2026, 11, 21, 12, 0, 0))};
+      }, tz));
+    }
+    ok(solarTz.length === 3 && solarTz.every(x => x.off === 60 && x.set === solarTz[0].set && x.rise === solarTz[0].rise), 'v44.12 : horaires solaires identiques hors fuseau Paris', solarTz);
+
+    const off = await p.evaluate(() => {
+      const before = JSON.stringify(DB) + (localStorage.getItem(KEY) || '') + (localStorage.getItem(SYNC_KEY) || '');
+      const rows = OBJECTIFS.map(o => {
+        const pts = offPts(o.n), tr = traceFor(o.n), tiles = tileList(pts);
+        return {n: o.n, pts: pts.length, tr: tr && tr.pts.length, kind: tr && tr.kind, tiles: tiles.tiles.length, zmax: tiles.zmax};
+      });
+      const perso = sanGpx({pts:[[45.76,2.95,1000],[45.77,2.96,1400],[45.76,2.95,1000]], n0:3});
+      DB.objectifs[1] = Object.assign(objState(1), {gpx: perso, updatedAt: 3});
+      const withPerso = offPts(1);
+      delete DB.objectifs[1].gpx;
+      const after = JSON.stringify(DB) + (localStorage.getItem(KEY) || '') + (localStorage.getItem(SYNC_KEY) || '');
+      const sig = DEFAULT_GPX_TRACES[10].pts[0].join(',');
+      return {rows, persoN: withPerso.length, persoKind: traceFor(1).kind, leaked: after.includes(sig) || before.includes(sig), v: DATA_VERSION};
+    });
+    ok(off.rows.length === 13 && off.rows.every(r => r.kind === 'osm' && r.tr >= 2 && r.pts === r.tr + 2 && r.tiles > 0 && r.tiles <= 180 && r.zmax >= 11 && r.zmax <= 15), 'v44.12 : hors-ligne, trace par défaut incluse, ≤ 180 tuiles pour les 13 objectifs', off.rows);
+    ok(off.persoN === 5 && off.persoKind === 'osm' && !off.leaked && off.v === 4, 'v44.12 : trace perso prioritaire pour offPts, traces par défaut hors stockage', off);
+
+    const sync = await p.evaluate(() => {
+      const before = localStorage.getItem(SYNC_KEY);
+      saveSyncCfg({token:'ghp_test', gistId:'g12', lastSync: 12, auto: false});
+      const saved = JSON.parse(localStorage.getItem(SYNC_KEY) || '{}');
+      const proto = Object.getPrototypeOf(localStorage), orig = proto.setItem;
+      let threw = false;
+      proto.setItem = function(k, v){ if (k === SYNC_KEY) throw new DOMException('quota', 'QuotaExceededError'); return orig.call(this, k, v); };
+      try { saveSyncCfg({token:'ghp_other', gistId:'gx', lastSync: 99, auto: true}); } catch (e) { threw = true; }
+      proto.setItem = orig;
+      const after = JSON.parse(localStorage.getItem(SYNC_KEY) || '{}');
+      if (before == null) localStorage.removeItem(SYNC_KEY); else localStorage.setItem(SYNC_KEY, before);
+      return {saved, threw, after, src: String(saveSyncCfg)};
+    });
+    ok(sync.saved.token === 'ghp_test' && sync.saved.gistId === 'g12' && sync.saved.lastSync === 12 && sync.saved.auto === false, 'v44.12 : saveSyncCfg conserve le format nominal', sync.saved);
+    ok(!sync.threw && sync.after.token === 'ghp_test' && /try\{/.test(sync.src), 'v44.12 : saveSyncCfg n’élève pas si le quota est plein', sync);
+
+    const sw = require('fs').readFileSync(require('path').join(__dirname, '..', 'sw.js'), 'utf8');
+    ok(/PREFIX \+ 'v44\.12'/.test(sw) && /PREFIX \+ 'img-v1'/.test(sw) && /PREFIX \+ 'tiles-v1'/.test(sw) && /PREFIX \+ 'ext-v2'/.test(sw), 'v44.12 : cache SW v44.12, préfixes et img-v1 intacts');
+    ok(await p.evaluate(() => DATA_VERSION) === 4 && realNet.length === 0, 'v44.12 : DATA_VERSION 4, aucun appel GitHub ni Open-Meteo', realNet.slice(0, 2));
+    ok(p.errs.length === 0, 'v44.12 : aucune erreur JS', p.errs);
+    await ctx.close(); }
+
+  ok(pass >= 940, 'v44.12 : plancher de tests (≥ 940)', pass);
 
   await b.close();
   console.log(out.join('\n')); console.log(`\n${pass} réussis, ${fail} échoués`); process.exit(fail ? 1 : 0);

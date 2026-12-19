@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Suivi Montagne v44.11 -->
+<!-- Suivi Montagne v44.12 -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -2697,7 +2697,7 @@ async function equipClick(e){
 // Le jeton reste dans ce navigateur (localStorage) et n'est envoyé qu'à https://api.github.com.
 const SYNC_KEY = KEY+'.sync'; const GIST_FILE='suivi-montagne-data.json'; const GIST_BAK='suivi-montagne-data.avant-v44.3.json'; const GIST_BAK_FLAG=KEY+'.gistBak443'; const GH_API='https://api.github.com';
 function syncCfg(){ const d={token:'',gistId:'',lastSync:0,auto:true}; try{ return Object.assign(d,JSON.parse(localStorage.getItem(SYNC_KEY)||'{}')); }catch(e){ return d; } }
-function saveSyncCfg(c){ localStorage.setItem(SYNC_KEY,JSON.stringify(c)); if(typeof sbSoon==='function') sbSoon(); }
+function saveSyncCfg(c){ try{ localStorage.setItem(SYNC_KEY,JSON.stringify(c)); }catch(e){} if(typeof sbSoon==='function') sbSoon(); }
 class SyncError extends Error{ constructor(m,status){ super(m); this.status=status; } }
 async function gh(token,path,opt={}){
   if(navigator.onLine===false) throw new SyncError('Pas de connexion internet : synchronisation impossible pour le moment.');
@@ -3314,7 +3314,11 @@ function geoWatch(){
       GEO.fix={lat:pos.coords.latitude, lon:pos.coords.longitude, alt:(typeof alt==='number'&&!isNaN(alt))?alt:null, acc:pos.coords.accuracy, t:Date.now(), source:'gps'};
       GEO.err=null; geoEmit();
     }, err=>{
-      GEO.err=(err&&err.code===1)?'denied':'unavailable'; GEO.fix=null; geoEmit();
+      const code=err&&err.code;
+      if(code===1){ GEO.err='denied'; GEO.fix=null; geoEmit(); return; }
+      // Timeout (code 3) : un fix encore frais (< 2 min) reste affiché, le suivi continue.
+      if(code===3&&GEO.fix&&GEO.fix.source==='gps'&&+GEO.fix.t>0&&Date.now()-GEO.fix.t<GPS_FIX_MS){ geoEmit(); return; }
+      GEO.err='unavailable'; GEO.fix=null; geoEmit();
     }, {enableHighAccuracy:true, maximumAge:5000, timeout:15000});
   }catch(e){ GEO.id=null; GEO.err='unavailable'; GEO.fix=null; geoEmit(); }
   return GEO.id;
@@ -3366,6 +3370,10 @@ function syncSumGps(center){
 function sumLocate(){
   if(!GEO._sumL){ GEO._sumL=()=>{ if(curSum) paintSumNav(curSum); }; geoListen(GEO._sumL); }
   geoWatch(); paintSumNav(curSum); syncSumGps(true);
+}
+function sumGeoRelease(){
+  if(GEO._sumL){ geoUnlisten(GEO._sumL); GEO._sumL=null; }
+  if(!GEO.listeners.length) geoStop();
 }
 
 async function handleGpxFile(n,file){ if(!file) return; if(file.size>GPX_MAX_BYTES){ askAlert('Fichier GPX trop volumineux (5 Mo max).'); return; }
@@ -3448,7 +3456,7 @@ function tileList(pts){ const la=pts.map(p=>p[0]), lo=pts.map(p=>p[1]); let s=Ma
   for(let zmax=TILE_ZMAX;zmax>=TILE_ZMIN;zmax--){ const out=[]; for(let z=TILE_ZMIN;z<=zmax;z++) for(let x=tx(w,z);x<=tx(e,z);x++) for(let y=ty(nn,z);y<=ty(s,z);y++) out.push(z+'/'+x+'/'+y);
     if(out.length<=TILE_MAX) return {tiles:out,zmax}; }
   return {tiles:[],zmax:0}; }
-function offPts(n){ const I=OBJ_INFO[+n], g=sanGpx(objState(n).gpx); return g? g.pts.concat([I.sum,I.start.ll]) : [I.sum,I.start.ll]; }
+function offPts(n){ const I=OBJ_INFO[+n], tr=traceFor(n); return tr&&tr.pts&&tr.pts.length? tr.pts.concat([I.sum,I.start.ll]) : [I.sum,I.start.ll]; }
 async function prepOffline(n){ const I=OBJ_INFO[+n]; if(!I||!I.sum) return; const btn=$('offPrep'), msg=$('offMsg'); const say=t=>{ if(msg&&curSum===+n) msg.textContent=t; };
   if(navigator.onLine===false){ say('📴 Connexion nécessaire pour préparer le hors-ligne.'); return; }
   if(btn) btn.disabled=true; say('Météo…');
@@ -3619,6 +3627,7 @@ function layoutSummit(o){
 function applySumTab(){
   document.querySelectorAll('#sumBody .sumpane').forEach(p=>p.classList.toggle('on', p.dataset.stab===sumTab));
   document.querySelectorAll('#sumBody [data-stabbtn]').forEach(b=>{ const on=b.dataset.stabbtn===sumTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on?'true':'false'); });
+  if(sumTab!=='iti') sumGeoRelease();
   if(sumTab==='iti'){ const m=$('sumMap'); if(m&&m._map) setTimeout(()=>{ try{ m._map.invalidateSize(); if(m._fit) m._map.fitBounds(m._fit,{padding:[18,18],maxZoom:16}); }catch(e){} if(curSum) paintSumNav(curSum); },80); else if(curSum) paintSumNav(curSum); }
   if(sumTab==='iti'||sumTab==='sortie'){ const g=curSum&&traceFor(curSum); if(g) terrainDrawSheet({pts:g.pts}); }
 }
@@ -4867,12 +4876,24 @@ function terrainCardinal(deg){
   const dirs=['N','NE','E','SE','S','SO','O','NO'];
   return dirs[Math.round(((deg%360)+360)%360/45)%8];
 }
-// NOAA hors-ligne (mêmes coefficients que SUMMIT 14T) : minutes locales depuis minuit.
+// v44.12 : décalage Europe/Paris (heure d’hiver / d’été), indépendant du fuseau du téléphone.
+function parisOffsetMin(dateObj){
+  const d=dateObj||new Date();
+  try{
+    const parts=tz=>{
+      const F=new Intl.DateTimeFormat('en-GB',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+      const p=F.formatToParts(d), g=t=>+((p.find(x=>x.type===t)||{}).value||0);
+      return Date.UTC(g('year'), g('month')-1, g('day'), g('hour')%24, g('minute'), g('second'));
+    };
+    return Math.round((parts('Europe/Paris')-parts('UTC'))/60000);
+  }catch(e){ return -d.getTimezoneOffset(); }
+}
+// NOAA hors-ligne (mêmes coefficients que SUMMIT 14T) : minutes depuis minuit, heure de Paris.
 function calcSolarNOAA(lat,lon,dateObj){
   const d=dateObj||new Date();
   const start=new Date(d.getFullYear(),0,0);
   const doy=Math.floor((d-start)/86400000);
-  const tzOffsetMin=-d.getTimezoneOffset();
+  const tzOffsetMin=parisOffsetMin(d);
   const gamma=(2*Math.PI/365)*(doy-1);
   const eqtime=229.18*(0.000075+0.001868*Math.cos(gamma)-0.032077*Math.sin(gamma)-0.014615*Math.cos(2*gamma)-0.040849*Math.sin(2*gamma));
   const decl=0.006918-0.399912*Math.cos(gamma)+0.070257*Math.sin(gamma)-0.006758*Math.cos(2*gamma)+0.000907*Math.sin(2*gamma)-0.002697*Math.cos(3*gamma)+0.00148*Math.sin(3*gamma);
@@ -4914,7 +4935,7 @@ function planHoraire(o, when, llOverride){
   const turnRaw=sunset==null?null:sunset-Math.round(totalMin*0.4)-PLAN_MARGIN;
   const back=sunset==null?null:sunset-PLAN_MARGIN;
   const unfit=depart==null||depart<0||turnRaw==null||turnRaw<0||(sunset!=null&&turnRaw>=sunset);
-  const now=new Date(), nowMin=now.getHours()*60+now.getMinutes();
+  const now=new Date(), hm=PARIS_HM(now), nowMin=hm[0]*60+hm[1];
   const late=!unfit&&iso===todayISO()&&nowMin>depart;
   const turn=unfit||sunset==null?null:terrainTurnaround(sunset,totalMin);
   return {iso,ll,totalMin,solar,depart,turn,turnRaw,back,late,unfit,margin:PLAN_MARGIN};
@@ -5921,7 +5942,7 @@ function show(p){
   const wasSheet=document.body.classList.contains('sheet-open'); closeSheet();
   const prev=curPage; const changed=prev!==p||!document.querySelector('.page.on:not(#p-add)'); curPage=p;
   if(prev!=='sum'&&p==='sum') sumFrom=prev; if(IMP.isOpen()&&p!==prev) IMP.close();
-  if(prev==='sum'&&p!=='sum'){ freeSumMap(); if(!$('jjMode').hidden) jjClose(true); } // v30 / v39 : quitter la fiche ferme aussi le Jour J (sans history.back)
+  if(prev==='sum'&&p!=='sum'){ freeSumMap(); sumGeoRelease(); if(!$('jjMode').hidden) jjClose(true); } // v30 / v39 : quitter la fiche ferme aussi le Jour J (sans history.back) ; v44.12 : coupe le suivi GPS
   if(prev==='sum'&&p!=='sum'&&p!=='terrain'&&history.state&&history.state.sum){ try{ history.back(); }catch(e){} } // quitte la fiche par un onglet : retire l'entrée d'historique (pas vers le mode Terrain)
   const dir=p==='sum'&&prev!=='sum'?'r':prev==='sum'&&p!=='sum'?'l':tabIdx(p)>tabIdx(prev)?'r':tabIdx(p)<tabIdx(prev)?'l':'u';
   document.querySelectorAll('.page:not(#p-add)').forEach(x=>{ const on=x.id==='p-'+p; if(on&&changed){ x.classList.remove('on'); void x.offsetWidth; x.dataset.dir=dir; } x.classList.toggle('on',on); });
@@ -5940,7 +5961,7 @@ function renderAll(){ renderJournal(); renderObj(); renderPrep(); renderEvo(); r
 let sumFrom='obj';
 function openSummit(n){ if(!renderSummit(n)) return; try{ history.pushState({sum:+n},''); }catch(e){} show('sum'); }
 function openSummitNoPush(n){ if(renderSummit(n)) show('sum'); }
-function closeSummit(){ freeSumMap(); if(history.state&&history.state.sum){ history.back(); } else show(sumFrom||'obj'); }
+function closeSummit(){ freeSumMap(); sumGeoRelease(); if(history.state&&history.state.sum){ history.back(); } else show(sumFrom||'obj'); }
 
 /* ---------- Couche UI (navigation, feuille, animations) — n'altère pas les données ---------- */
 const TABS=['home','journal','obj','evo','plus']; // v43 : 5 entrées. Prépa, Équipement, Poids, Données et Terrain restent des pages, atteintes depuis Plus.
