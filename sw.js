@@ -2,7 +2,7 @@
 // Plusieurs applis partagent l'origine blood63.github.io (ex. « Ma bibliothèque ») : on ne touche QU'AUX caches
 // préfixés « suivi-montagne- » (jamais aux caches des autres applis).
 const PREFIX = 'suivi-montagne-';
-const CACHE = PREFIX + 'v44.11';             // fichiers de l'appli (renouvelé à chaque version)
+const CACHE = PREFIX + 'v44.12';             // fichiers de l'appli (renouvelé à chaque version)
 const EXT = PREFIX + 'ext-v2';          // polices + moteur OCR Tesseract + Leaflet (stables ; v2 : réponses CORS pour la vérification d'intégrité)
 const TILES = PREFIX + 'tiles-v1';       // v23 : tuiles OSM préparées à la demande (« Préparer hors-ligne »), remplies par la page
 const IMG = PREFIX + 'img-v1';           // v38 : photos des sommets + décors du bandeau, gardées d'une version à l'autre (changer le nom d'une image, ou passer à img-v2, pour la renouveler)
@@ -57,7 +57,17 @@ self.addEventListener('fetch', e => {
   }
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
-    const net = fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()).catch(() => {}); return r; });
+    // v44.12 : ne pas mettre en cache sw.js, ni une navigation dont la réponse n'est pas HTML (portail captif, etc.)
+    const isSw = /\/sw\.js$/i.test(url.pathname);
+    const keep = r => {
+      if (!r || !r.ok || isSw) return false;
+      if (nav) {
+        const ct = String(r.headers && r.headers.get && r.headers.get('content-type') || '').toLowerCase();
+        return ct.indexOf('text/html') >= 0 || ct.indexOf('application/xhtml+xml') >= 0;
+      }
+      return true;
+    };
+    const net = fetch(e.request).then(r => { if (keep(r)) c.put(e.request, r.clone()).catch(() => {}); return r; });
     const fromCache = () => c.match(e.request, {ignoreSearch: true}).then(r => r || (nav ? c.match('./index.html') : undefined));
     let r = null;
     try { r = await Promise.race([net, new Promise(ok => setTimeout(() => ok(null), 4000))]); } catch (err) { r = null; }

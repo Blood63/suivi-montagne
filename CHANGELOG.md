@@ -1,5 +1,19 @@
 # Journal des versions
 
+## v44.12 — 19 décembre 2026
+
+Correctifs techniques, sans changer le carnet : `DATA_VERSION` reste 4, le jeton reste dans `suiviMontagne.v1.sync`, et les fonctions de la zone rouge sont identiques (seul le numéro de cache du service worker passe de v44.11 à v44.12). Aucun changement éditorial.
+
+### Corrigé
+
+- **CI du 19/12/2026.** Le test de la prochaine ascension (`4,3,12`) fige la date au 18/12/2026, veille de la fermeture ski du Sancy. La logique métier de fermeture n’est pas modifiée.
+- **Batterie GPS.** « Ma position » coupe `watchPosition` dès qu’on quitte la fiche ou l’onglet Itinéraire. Le mode Terrain garde son propre suivi.
+- **Timeout GPS (code 3).** Un fix encore frais (moins de 2 minutes) est conservé. Passé ce délai, le comportement d’indisponibilité reste le même.
+- **Fuseau solaire.** `calcSolarNOAA` et `planHoraire` utilisent le décalage `Europe/Paris` (heure d’hiver / d’été), plus le fuseau du téléphone.
+- **Hors-ligne.** `offPts` prend la trace par défaut s’il n’y a pas de trace perso. Les 13 objectifs restent sous 180 tuiles. Les traces par défaut restent en lecture seule.
+- **`saveSyncCfg`.** L’écriture dans `localStorage` est protégée si le quota est plein. Format et comportement nominal inchangés.
+- **Service worker.** Une navigation ne met en cache qu’une réponse HTML. `sw.js` ne se met pas en cache lui-même. Préfixes de cache et `img-v1` inchangés.
+
 ## v44.11 — 13 décembre 2026
 
 Traces et position, sans changer le carnet : `DATA_VERSION` reste 4, le jeton reste dans `suiviMontagne.v1.sync`, et les fonctions de la zone rouge sont identiques (seul le numéro de cache du service worker passe de v44.10 à v44.11). `GPX_MAX_PTS` reste 420 pour les imports.
